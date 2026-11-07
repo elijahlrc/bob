@@ -4,6 +4,11 @@ Player-facing notes, newest first, shown on the Patch notes screen of the main m
 would notice. Plain text: no markdown emphasis or code, no first person, no file names or internal terms, nothing that did not
 change, and our own names only. Dash bullets under plain headings.
 
+## 2026-11-07
+
+- Winning a run lets you keep one piece of gear you wear as an heirloom, which any later run can take from the new-run screen.
+- Choose it on the victory screen before leaving, or it is lost; a character wearing an heirloom is marked on the high scores and in duels.
+
 ## Battle of Builds version .2 — 2026-11-06
 
 This update makes major changes to emphasize the role of attrition within and between levels. That means there is much less health regen across the board. Kills no longer refill flasks, and healing which can top your character up to full is much weaker: life leech, life on hit and other healing in a fight become Replenish, which wins back part of the damage just taken but never more. Your health and mana pools are much larger to make up for it. Respites, stops and relics (That's right, this build also adds relics, see the end of this paragraph!) also act to mitigate this difficulty. Monsters have under half their life, hit harder and swing slower, and far more of their damage is now elemental or chaos, so resistances matter more. Energy shield is much weaker, flasks drop less often, and the passive tree is redesigned from scratch, with every run's passive points handed back. Relics are game altering rewards gained from killing bosses & in other rare events. As usual, see the full patch notes for details.
