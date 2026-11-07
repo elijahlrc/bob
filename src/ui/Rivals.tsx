@@ -1,4 +1,5 @@
 import { useEffect, useState } from 'preact/hooks';
+import { HeirMark } from './Heirloom';
 import { classDef } from '../data/classes';
 import type { Controller } from '../run/controller';
 import { buildSignature, type Rival } from '../run/rivals';
@@ -24,6 +25,7 @@ function RivalCard({ c, rival, myId }: { c: Controller; rival: Rival; myId: stri
       <span class="rc-head">
         <b class="rc-name">{rival.name}</b>
         {rival.bot && <span class="rc-bot">bot</span>}
+        {rival.heirloom && <HeirMark />}
       </span>
       <span>
         {classDef(rival.classId).name} · level {rival.level}

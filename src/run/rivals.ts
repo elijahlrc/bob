@@ -1,4 +1,5 @@
 import { SURGEON_TRADES } from '../data/stops';
+import { wornHeirloom } from './heirloom';
 import { isRelicId, relicDef } from '../data/runRewards';
 import { Rng } from '../core/rng';
 import { family } from '../data/affixes';
@@ -58,6 +59,8 @@ export type Rival = {
   fights: number;
   wins: number;
   build: Build;
+  /** It wears an heirloom (docs/HEIRLOOM.md), read from `build`; a card marks it. */
+  heirloom?: true;
 };
 
 /** A line of the high score list: a rival snapshot with the standing the ranking job has given it (docs/DUEL.md 6.3). */
@@ -76,6 +79,8 @@ export type HighScore = {
   postedOn: string;
   /** Its place on the whole list, from the functions that rank (`high_scores_page`, `high_score_standing`). */
   rank?: number;
+  /** It wore an heirloom when its run ended (docs/HEIRLOOM.md); the list marks it. */
+  heirloom?: true;
 };
 
 /** The row that is posted: the table's columns, and nothing of the run but `build`. */
@@ -92,6 +97,8 @@ export type RivalRecord = {
   /** SHA-256 of the browser's random token, 64 hex characters (`hashToken`). */
   token_hash: string;
   build: Build;
+  /** Sent only when the character wears an heirloom (docs/HEIRLOOM.md); the column defaults to false. */
+  heirloom?: true;
 };
 
 // ---------------------------------------------------------------------------------------------------------------------------
@@ -156,6 +163,7 @@ export function rivalRecord(run: RunState, _res: MapResult | null, opts: RivalOp
     bot: opts.bot === true,
     token_hash: opts.tokenHash,
     build: run.build,
+    ...(wornHeirloom(run.build) ? { heirloom: true as const } : {}),
   };
 }
 
@@ -822,6 +830,7 @@ export function validateRival(row: unknown, saveVersion: number): Rival | null {
     fights: isInt(row.fights, 0, 1e9) ? row.fights : 0,
     wins: isInt(row.wins, 0, 1e9) ? row.wins : 0,
     build,
+    ...(wornHeirloom(build) ? { heirloom: true as const } : {}),
   };
 }
 
@@ -897,5 +906,6 @@ function highScoreOf(row: unknown): HighScore | null {
     gameVersion,
     postedOn: posted_on,
     ...(isInt(row.rank, 1, 1e9) ? { rank: row.rank as number } : {}),
+    ...(row.heirloom === true ? { heirloom: true as const } : {}),
   };
 }

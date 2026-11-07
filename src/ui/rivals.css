@@ -251,3 +251,9 @@ html.leaf .rivals-block .duel-cta {
     padding-right: 6px;
   }
 }
+
+/* A run that started with an heirloom (docs/HEIRLOOM.md). */
+.heir-mark {
+  flex: none;
+  color: var(--gold-hi);
+}

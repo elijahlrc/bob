@@ -64,6 +64,7 @@ import { REPRIEVES } from '../data/reprieves';
 import { PROVISIONS, type ProvisionId } from '../data/provisions';
 import { CURRENCY_DROPS } from '../data/constants';
 import { bossForMap } from '../data/bosses';
+import { asHeirloom } from './heirloom';
 
 export { rollThemes } from './offers';
 
@@ -153,6 +154,8 @@ export type RunState = {
   difficulty: Difficulty;
   /** Stops, provisions and the Reprieve (docs/WAYSIDE.md); read it with `waysideOf`. */
   wayside?: Wayside;
+  /** The run started with an heirloom (docs/HEIRLOOM.md): the run record says so (the high scores mark only one worn). */
+  heirloom?: boolean;
 };
 
 const BODY_FOR_CLASS: Record<string, string> = {
@@ -169,7 +172,12 @@ export function uidSource(run: RunState): () => number {
 }
 
 /** A fresh run for a class (§5.2 starting kit). */
-export function newRun(classId: string, seed: number, difficulty: Difficulty = DEFAULT): RunState {
+export function newRun(
+  classId: string,
+  seed: number,
+  difficulty: Difficulty = DEFAULT,
+  heirloom: Item | null = null,
+): RunState {
   const cls = classDef(classId);
   const run: RunState = {
     version: SAVE_VERSION,
@@ -229,6 +237,13 @@ export function newRun(classId: string, seed: number, difficulty: Difficulty = D
     makeFlask(uid, 'flask_life_1', 1),
     makeFlask(uid, 'flask_mana_1', 1),
   ];
+  // An heirloom (docs/HEIRLOOM.md): a copy in the bag, its sockets empty, starred so it is not salvaged by accident.
+  if (heirloom) {
+    const copy: Item = { ...asHeirloom(heirloom), uid: uid(), heirloom: true };
+    run.inventory.push(copy);
+    run.favourites.push(copy.uid);
+    run.heirloom = true;
+  }
   stampAll(run, 1);
   return run;
 }

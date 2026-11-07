@@ -113,6 +113,8 @@ export type Item = {
   polished?: string[];
   /** Socket contents; length = socket count. */
   sockets: (GemItem | null)[];
+  /** A copy of an heirloom, brought into the run from a won one (docs/HEIRLOOM.md). */
+  heirloom?: true;
 };
 
 export type FlaskItem = {

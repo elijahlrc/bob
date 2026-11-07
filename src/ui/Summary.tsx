@@ -25,6 +25,7 @@ import { MapReportView } from './MapReport';
 import { Leaderboard } from './Leaderboard';
 import { DUEL_TITLE } from './Rivals';
 import { RivalsOptIn } from './RivalsOptIn';
+import { HeirloomPick } from './Heirloom';
 
 const f0 = (v: number) => Math.round(v).toLocaleString();
 const cap = (s: string) => s.charAt(0).toUpperCase() + s.slice(1);
@@ -227,6 +228,7 @@ export function Summary({ c }: { c: Controller }) {
         ])}
         {medal('Kills', kills, 'vermilion,4')}
       </div>
+      {won && <HeirloomPick c={c} run={run} />}
       <div class="menu row">
         <button
           class="btn primary"

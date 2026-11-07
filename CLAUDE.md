@@ -64,6 +64,9 @@
   false (open since 2026-10-28; with it shut, `?sound` in the address opens it for one visit). Change a recipe only by ear.
   The music is `music.ts` (one layered piece blended by an intensity, `musicIntensity` in `hooks.ts`), also changed
   only by ear; judge a change from offline renders measured through a 150 Hz high-pass and from spectrograms.
+- **Heirlooms** (2026-11-07): [docs/HEIRLOOM.md](docs/HEIRLOOM.md). A won run keeps one worn piece in the browser
+  (`src/run/heirloom.ts`, key `bob.heirlooms`, with its own version for stored items); a new run may take a copy
+  (`newRun`'s `heirloom`, `Item.heirloom`, `RunState.heirloom`), and a character wearing it is marked (`wornHeirloom`: the rival row, the high scores, a rival's card).
 - **Strategy tab** (2026-10-09): `Build.strategy` gives each skill a role, a condition and an order, plus target priority,
   spacing (hold, close in, kite) and flask thresholds (`src/data/strategy.ts`, `src/calc/strategy.ts`, `src/ui/Strategy.tsx`).
   `Character.mains` / `rotation` hold the resolved order; the sim's `chooseSkill` (`src/sim/ai.ts`) walks it. The sheet

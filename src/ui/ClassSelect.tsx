@@ -1,6 +1,8 @@
 import { CLASSES } from '../data/classes';
 import { itemBase } from '../data/bases';
 import type { Controller } from '../run/controller';
+import { useState } from 'preact/hooks';
+import { HeirloomChoice } from './Heirloom';
 
 export function hex(c: number): string {
   return '#' + c.toString(16).padStart(6, '0');
@@ -9,9 +11,11 @@ export function hex(c: number): string {
 /** A new run: each class an arched lapis niche, its name in the arch. */
 export function ClassSelect({ c }: { c: Controller }) {
   const sep = <i class="pay-sep" data-paint="sep" />;
+  const [heirloom, setHeirloom] = useState<number | null>(null);
   return (
     <div class="screen class-select">
       <h2>Choose a class</h2>
+      <HeirloomChoice c={c} chosen={heirloom} choose={setHeirloom} />
       <div class="class-grid">
         {CLASSES.map((cls) => (
           <button
@@ -21,7 +25,7 @@ export function ClassSelect({ c }: { c: Controller }) {
             data-arch
             data-pearls
             data-foot
-            onClick={() => c.beginRun(cls.id, Math.floor(Math.random() * 0x7fffffff))}
+            onClick={() => c.beginRun(cls.id, Math.floor(Math.random() * 0x7fffffff), heirloom)}
           >
             <div class="class-name">{cls.name}</div>
             <div class="class-style">{cls.style}</div>

@@ -1,4 +1,5 @@
 import { useEffect, useState } from 'preact/hooks';
+import { HeirMark } from './Heirloom';
 import { classDef } from '../data/classes';
 import type { Controller } from '../run/controller';
 import type { HighScore } from '../run/rivals';
@@ -92,7 +93,10 @@ function ScoreList({ got, onMore }: { got: Loaded | null; onMore?: () => void })
           {got.scores.map((s, i) => (
             <tr key={s.id} class={mine.has(s.id) ? 'hs-me' : ''}>
               <td class="num">{s.rank ?? i + 1}</td>
-              <td class="hs-name">{s.name}</td>
+              <td class="hs-name">
+                {s.name}
+                {s.heirloom && <HeirMark />}
+              </td>
               <td>{className(s.classId)}</td>
               <td class="num hs-val">{s.level}</td>
               <td class="num hs-val">{s.rating}</td>

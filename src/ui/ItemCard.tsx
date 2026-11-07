@@ -321,6 +321,11 @@ export function ItemCard({
     <div class={`item-card ${it.rarity}`}>
       <NamePlaque it={it} name={it.name} />
       {it.name !== b.name && <div class="ic-base">{b.name}</div>}
+      {it.heirloom && (
+        <div class="ic-heirloom" {...infoProps(GLOSSARY.heirloom)}>
+          Heirloom
+        </div>
+      )}
       {isWeaponClass(b.itemClass) && <div class="ic-type">{WEAPON_TYPE_NAME[b.itemClass]}</div>}
       {wl && (
         <div class="muted">

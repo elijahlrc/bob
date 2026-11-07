@@ -21,7 +21,7 @@ import type { RunState } from '../run/run';
 import { joinNames, socketBrief, socketsMatter } from '../run/socketText';
 import { modsText } from '../mods/text';
 import { triggerText } from '../data/triggers';
-import { TAG_GLOSSARY } from '../data/glossary';
+import { GLOSSARY, TAG_GLOSSARY } from '../data/glossary';
 import { gemCardData } from './gemText';
 import {
   armourLine,
@@ -343,6 +343,11 @@ function ItemSheet({
   return (
     <div class="ix-sheet">
       <NamePlaque it={it} name={it.name} />
+      {it.heirloom && (
+        <div class="ic-heirloom" {...infoProps(GLOSSARY.heirloom)}>
+          Heirloom
+        </div>
+      )}
       {base && (
         <div class="ix-subrow">
           <span class="ic-base">{base}</span>

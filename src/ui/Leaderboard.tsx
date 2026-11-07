@@ -1,4 +1,5 @@
 import { useEffect, useState } from 'preact/hooks';
+import { HeirMark } from './Heirloom';
 import { classDef } from '../data/classes';
 import type { HighScore, MySnapshot } from '../run/rivals';
 import type { RunState } from '../run/run';
@@ -17,6 +18,8 @@ export type BoardRow = {
   /** Its place on the board; null for the player's character before its first rated duel. */
   rank: number | null;
   me: boolean;
+  /** The run started with an heirloom (docs/HEIRLOOM.md). */
+  heirloom?: true;
 };
 
 export type Board = {
@@ -34,6 +37,7 @@ const rowOf = (s: HighScore | MySnapshot, rank: number | null, me: boolean): Boa
   rating: s.rating,
   rank,
   me,
+  ...('heirloom' in s && s.heirloom ? { heirloom: true as const } : {}),
 });
 
 /**
@@ -110,7 +114,10 @@ export function LeaderboardView({ got }: { got: Standing | null }) {
             ) : (
               <tr key={r.id} class={r.me ? 'hs-me' : ''}>
                 <td class="num">{r.rank ?? '–'}</td>
-                <td class="hs-name">{r.name}</td>
+                <td class="hs-name">
+                  {r.name}
+                  {r.heirloom && <HeirMark />}
+                </td>
                 <td>{className(r.classId)}</td>
                 <td class="num hs-x hs-val">{r.level}</td>
                 <td class="num hs-val">{r.rating}</td>

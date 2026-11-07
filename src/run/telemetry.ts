@@ -1,4 +1,5 @@
 import { EQUIP_SLOTS, type Build } from '../data/types';
+import { wornHeirloom } from './heirloom';
 import type { MapResult } from '../sim/runMap';
 import { buildSignature } from './metrics';
 import type { RunState } from './run';
@@ -73,6 +74,9 @@ export function runRecord(run: RunState, res: MapResult, version: string): RunRe
     build: buildSignature(run.build),
     map_status: res.status,
   };
+  // The run started with an heirloom (docs/HEIRLOOM.md), still worn at the end or not: in `details`, so the table needs no
+  // new column.
+  if (run.heirloom) details.heirloom = wornHeirloom(run.build) ? 'worn' : 'carried';
   details.gear = gearOf(run.build);
   const strat = run.build.strategy;
   if (strat)

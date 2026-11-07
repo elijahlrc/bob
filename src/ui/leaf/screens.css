@@ -731,3 +731,70 @@ html.leaf .class-select > h2 {
   border-radius: 6px;
   background: radial-gradient(ellipse at center, #f6e7bcf2 55%, #f6e7bc00 100%);
 }
+
+/* ---- Heirlooms: the pick on the victory screen and the choice on the new-run screen (docs/HEIRLOOM.md) ---- */
+html.leaf .heir-pick {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 10px;
+  width: min(560px, 100%);
+  padding: 20px 24px 24px;
+  color: var(--pearl);
+  text-align: center;
+  text-shadow: var(--text-shadow);
+}
+html.leaf .heir-pick h3 {
+  margin: 0;
+  color: var(--gold-hi);
+  text-wrap: balance;
+}
+html.leaf .heir-pick p {
+  margin: 0;
+}
+html.leaf .heir-list {
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+  width: 100%;
+}
+html.leaf .heir-entry {
+  display: flex;
+  gap: 4px;
+}
+html.leaf .heir-row {
+  display: flex;
+  flex: 1;
+  justify-content: space-between;
+  gap: 12px;
+  min-height: 40px;
+  padding: 6px 10px;
+  border: 0;
+  border-radius: 0;
+  background-color: var(--lapis-d);
+  color: var(--pearl);
+  font: inherit;
+  font-size: var(--size);
+  text-align: left;
+}
+html.leaf .heir-row.magic .heir-name {
+  color: #b9cbe6;
+}
+html.leaf .heir-row.rare .heir-name {
+  color: var(--gold-hi);
+}
+html.leaf .heir-row.unique .heir-name {
+  color: #ffa040;
+}
+html.leaf .heir-row.sel {
+  background-color: #2c4185;
+  box-shadow: inset 3px 0 0 var(--gold-hi);
+}
+html.leaf .heir-remove {
+  min-width: 40px;
+  min-height: 40px;
+}
+html.leaf .heir-pick .item-card {
+  width: 100%;
+  text-align: left;
+}

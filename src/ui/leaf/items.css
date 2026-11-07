@@ -1321,3 +1321,12 @@ html.leaf :is(.ix-slot, .ix-flask).fresh {
     }
   }
 }
+
+/* An heirloom's copy (docs/HEIRLOOM.md): a gold word on its bag row and under its name on the card. */
+html.leaf .badge.heir,
+html.leaf .item-card .ic-heirloom {
+  color: var(--gold-hi);
+}
+html.leaf .ix-sheet .ic-heirloom {
+  color: var(--gold-hi);
+}

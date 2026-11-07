@@ -20,7 +20,8 @@
 --     `outdated` those of older versions; without one, all of them (what builds before 2026-10-20 ask for).
 --
 --   high_scores_page(save_version, outdated, start, k) and high_score_standing(snapshot_id, span)
---     the same list a page at a time, and the rows around one snapshot, each row with its rank (section 15c).
+--     the same list a page at a time, and the rows around one snapshot, each row with its rank and whether the character
+--     wore an heirloom (section 15c).
 --
 --   my_snapshots(token_hash)
 --     the caller's own snapshots, newest first (at most 50), by the token hash that only its browser knows: id, created_at,
@@ -70,8 +71,14 @@ create table if not exists public.rivals (
   rating        int         not null default 1000,
   fights        int         not null default 0,
   wins          int         not null default 0,
-  rated_at      timestamptz
+  rated_at      timestamptz,
+  -- The character wore an heirloom when its run ended (docs/HEIRLOOM.md, 2026-11-07): the high scores mark it. (A rival's
+  -- card reads the same from `build`.)
+  heirloom      boolean     not null default false
 );
+
+-- (Added 2026-11-07 to a table made before it.)
+alter table public.rivals add column if not exists heirloom boolean not null default false;
 
 -- 2. Indexes: `rivals_for` looks at one save version near one map; the caps look at one token or one address over the last day.
 create index if not exists rivals_version_map_idx on public.rivals (save_version, map);
@@ -564,7 +571,8 @@ create type public.ranked_score_row as (
   wins          int,
   game_version  text,
   posted_on     date,
-  rank          int
+  rank          int,
+  heirloom      boolean
 );
 
 create index if not exists rivals_board_idx on public.rivals (save_version, rating desc, wins desc, created_at, id)
@@ -578,9 +586,10 @@ stable
 security definer
 set search_path = public
 as $$
-  select b.id, b.name, b.class_id, b.level, b.map, b.outcome, b.rating, b.fights, b.wins, b.game_version, b.posted_on, b.rank
+  select b.id, b.name, b.class_id, b.level, b.map, b.outcome, b.rating, b.fights, b.wins, b.game_version, b.posted_on, b.rank,
+         b.heirloom
   from (
-    select r.id, r.name, r.class_id, r.level, r.map, r.outcome, r.rating, r.fights, r.wins, r.game_version,
+    select r.id, r.name, r.class_id, r.level, r.map, r.outcome, r.rating, r.fights, r.wins, r.game_version, r.heirloom,
            (r.created_at at time zone 'utc')::date as posted_on,
            (row_number() over (order by r.rating desc, r.wins desc, r.created_at asc, r.id asc))::int as rank
     from public.rivals r
@@ -610,7 +619,7 @@ as $$
     where r.id = high_score_standing.snapshot_id
   ),
   board as (
-    select r.id, r.name, r.class_id, r.level, r.map, r.outcome, r.rating, r.fights, r.wins, r.game_version,
+    select r.id, r.name, r.class_id, r.level, r.map, r.outcome, r.rating, r.fights, r.wins, r.game_version, r.heirloom,
            (r.created_at at time zone 'utc')::date as posted_on, r.created_at,
            (row_number() over (order by r.rating desc, r.wins desc, r.created_at asc, r.id asc))::int as rank
     from public.rivals r, me
@@ -622,7 +631,8 @@ as $$
     where (-b.rating, -b.wins, b.created_at, b.id) < (-me.rating, -me.wins, me.created_at, me.id)
   ),
   reach as (select least(greatest(coalesce(high_score_standing.span, 0), 0), 10) as s)
-  select b.id, b.name, b.class_id, b.level, b.map, b.outcome, b.rating, b.fights, b.wins, b.game_version, b.posted_on, b.rank
+  select b.id, b.name, b.class_id, b.level, b.map, b.outcome, b.rating, b.fights, b.wins, b.game_version, b.posted_on, b.rank,
+         b.heirloom
   from board b, ahead, reach, me
   where b.rank between ahead.n + 1 - reach.s and ahead.n + reach.s + (case when me.ranked then 1 else 0 end)
   order by b.rank;

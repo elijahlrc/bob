@@ -167,6 +167,7 @@ export function ItemRow(p: RowProps) {
       </span>
       <RowIcon it={it} info={info} />
       <span class="ix-row-sub">
+        {it.kind === 'item' && it.heirloom && <span class="badge heir">Heirloom</span>}
         <span class="muted">{info.slotLabel}</span>
         {slots.length > 1 && info.slot && <span class="ix-best">→ {slotName(info.slot)}</span>}
         {info.fillsFlask && <span class="badge up">▲ empty flask slot</span>}

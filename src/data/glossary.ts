@@ -28,6 +28,8 @@ export const GLOSSARY = {
   flask:
     'Flasks are drunk by themselves (the Strategy tab says when). A Respite, a fallen boss, or gear that says so refills them.',
   relic: 'Kept for the rest of the run. It changes how the game plays, not just a number.',
+  heirloom:
+    'A piece worn by a character who won, kept for good. A new run can take one, as it was but for its gems.',
   taken: 'Changes how much damage reaches you, after your other defences.',
   damage: 'How hard your character hits.',
   speed: 'How often your character attacks or casts.',

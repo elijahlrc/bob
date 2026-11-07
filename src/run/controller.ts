@@ -20,7 +20,8 @@ import {
 } from '../sim/duel';
 import { buildReport, type MapReport } from '../sim/ledger';
 import { CRAWL_SEGMENTS } from '../data/mapTypes';
-import type { Build } from '../data/types';
+import type { Build, EquipSlot } from '../data/types';
+import { keepHeirloom, listHeirlooms, removeHeirloom, type Heirloom } from './heirloom';
 import type { Vitals } from '../sim/types';
 import { CLASSES, classDef } from '../data/classes';
 import { botCamp } from './bot';
@@ -199,6 +200,28 @@ export class Controller {
   /** The gems and uniques this browser has found (the Codex). */
   found(): Set<string> {
     return loadFound(this.store);
+  }
+
+  /** The heirlooms this browser keeps from won runs (docs/HEIRLOOM.md). */
+  heirlooms(): Heirloom[] {
+    return listHeirlooms(this.store);
+  }
+
+  /** The name of the piece the run just won passed on as its heirloom, once it has: one per win. */
+  keptHeirloom: string | null = null;
+
+  /** Keep a worn piece of the run just won as an heirloom (once per win). */
+  keepHeirloom(slot: EquipSlot): void {
+    const item = this.run?.build.equipment[slot];
+    if (this.run?.phase !== 'victory' || this.keptHeirloom !== null || !item) return;
+    if (keepHeirloom(this.store, item)) this.keptHeirloom = item.name;
+    this.changed();
+  }
+
+  /** Remove an heirloom from this browser's collection. */
+  removeHeirloom(id: number): void {
+    removeHeirloom(this.store, id);
+    this.changed();
   }
 
   /** Called once when a run ends, by a death or a win (anonymous run statistics: docs/TELEMETRY.md). */
@@ -654,8 +677,11 @@ export class Controller {
     this.changed();
   }
 
-  startRun(classId: string, seed: number): void {
-    this.run = newRun(classId, seed, this.startDifficulty);
+  /** `heirloom` is the id of an heirloom to bring (docs/HEIRLOOM.md); the run gets a copy of it. */
+  startRun(classId: string, seed: number, heirloom: number | null = null): void {
+    const kept = heirloom === null ? null : this.heirlooms().find((h) => h.id === heirloom);
+    this.run = newRun(classId, seed, this.startDifficulty, kept?.item ?? null);
+    this.keptHeirloom = null;
     this.rivals = null;
     // A new run gets a slot of its own: the saves of earlier runs stay as they are.
     this.slot = null;
@@ -677,8 +703,8 @@ export class Controller {
    * Start a run from the menus: straight into its first map (docs/STREAMLINE.md S1). At map 1 the offers differ in
    * nothing a new character can weigh, so the first plain map is taken; the choice of map starts at map 2.
    */
-  beginRun(classId: string, seed: number): void {
-    this.startRun(classId, seed);
+  beginRun(classId: string, seed: number, heirloom: number | null = null): void {
+    this.startRun(classId, seed, heirloom);
     const offers = this.run!.offers;
     const plain = offers.findIndex((o) => o.kind === 'map' && o.type === 'plain');
     this.startMap(Math.max(0, plain));

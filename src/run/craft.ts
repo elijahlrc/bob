@@ -535,7 +535,12 @@ function remake(run: RunState, loc: Located, made: Item): Item {
   const old = loc.item;
   const gems = old.sockets.filter(Boolean);
   const sockets = made.sockets.length >= old.sockets.length ? made.sockets : made.sockets;
-  const next: Item = { ...made, uid: old.uid, sockets: [...sockets] };
+  const next: Item = {
+    ...made,
+    uid: old.uid,
+    sockets: [...sockets],
+    ...(old.heirloom ? { heirloom: true as const } : {}),
+  };
   // Move gems into the new sockets in order; any that do not fit go back to the inventory.
   next.sockets = next.sockets.map(() => null);
   gems.forEach((g, i) => {

@@ -51,7 +51,7 @@ Loose ends to come back to. Plans with milestones live in `docs/`; this is the s
 ## Meta progression
 
 - **A winner's heirloom** (asked 2026-10-26). A save that wins its run passes one item on to a future character, as a
-  first step of progression from one run to the next.
+  first step of progression from one run to the next. Built 2026-11-07: docs/HEIRLOOM.md.
 
 ## Balance
 
