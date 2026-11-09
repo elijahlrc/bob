@@ -7,6 +7,8 @@ change, and our own names only. Dash bullets under plain headings.
 ## 2026-11-08
 
 - Added additional tutorial dialogs and streamlined equipping flow.
+- The Last map tab shows all the life you gained on a map, by source.
+- Fixed characters and monsters vanishing on phones late in a long session.
 
 ## 2026-11-07
 
