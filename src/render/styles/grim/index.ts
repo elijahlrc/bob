@@ -224,7 +224,11 @@ export class GrimStyle extends StyleBase {
   }
 
   // ---- Textures --------------------------------------------------------------------------------
-  /** Textures only this map uses (the baked floor chunks): removed with the map, or they pile up in the GPU map after map. */
+  /**
+   * Textures made for this map: the baked floor chunks, the wall atlas and every figure frame drawn. Removed with the map, or
+   * they pile up in the GPU map after map: by map 30 of a long session on a phone the figures stopped drawing until a reload
+   * (2026-11-08). The next map draws what it needs again.
+   */
   private mapTextures: string[] = [];
 
   private addTex(key: string, cv: HTMLCanvasElement, nearest = true, perMap = false): void {
@@ -247,7 +251,12 @@ export class GrimStyle extends StyleBase {
     const who = look ? `${look.type}_${look.variant}${look.stance ? `_${look.stance}` : ''}` : '';
     const key = `gf_${kind}_${who}_${acc}_${anim}_${i}${hero ? `_v${view}` : ''}`;
     if (!this.scene.textures.exists(key))
-      this.addTex(key, rasterFigure(kind, anim, i / FRAMES[anim], acc, FIG_PX, look, view));
+      this.addTex(
+        key,
+        rasterFigure(kind, anim, i / FRAMES[anim], acc, FIG_PX, look, view),
+        true,
+        true,
+      );
     return key;
   }
 
@@ -414,7 +423,7 @@ export class GrimStyle extends StyleBase {
       cv.height = ch * Math.ceil(cubes.length / 16);
       const ctx = cv.getContext('2d')!;
       cubes.forEach(({ c }, i) => ctx.drawImage(c, (i % 16) * cw + 1, Math.floor(i / 16) * ch + 1));
-      this.addTex(wallAtlas, cv);
+      this.addTex(wallAtlas, cv, true, true);
       const tex = s.textures.get(wallAtlas);
       cubes.forEach(({ name, c }, i) =>
         tex.add(name, 0, (i % 16) * cw + 1, Math.floor(i / 16) * ch + 1, c.width, c.height),
