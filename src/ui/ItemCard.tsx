@@ -15,7 +15,7 @@ import type { Mod } from '../mods/types';
 import { modsText } from '../mods/text';
 import { slotsFor, withEquipped } from '../run/inventory';
 import { GemCard } from './GemCard';
-import { GLOSSARY } from '../data/glossary';
+import { FLASK_REFILL, GLOSSARY } from '../data/glossary';
 import { infoProps } from './info';
 
 export function rarityClass(it: InventoryItem): string {
@@ -305,6 +305,7 @@ export function ItemCard({
               {l}
             </div>
           ))}
+        <div class="muted ic-refill">{FLASK_REFILL}</div>
       </div>
     );
   }

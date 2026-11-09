@@ -29,8 +29,10 @@ import { MapReportView } from './MapReport';
 import { OfferInfo, OfferTable } from './OfferInfo';
 import { Rehearsal } from './rehearsal';
 import { CampGems, startGuarded } from './GemFlow';
-import { introSeen } from './intro';
-import { RunIntro } from './RunIntro';
+import { introSeen, seeIntro } from './intro';
+import { FLASK_REFILL } from '../data/glossary';
+import { RunIntro, TABS } from './RunIntro';
+import { SupportIntro } from './SupportIntro';
 import { BossAhead, BossCard } from './BossCard';
 import { BOSSES, bossForMap } from '../data/bosses';
 import type { OfferPreview } from '../run/preview';
@@ -64,10 +66,33 @@ const WALK_NAME: Partial<Record<Tab, string>> = {
   items: 'Items',
   skills: 'Skills',
   tree: 'Passive tree',
+  strategy: 'Strategy',
+  sheet: 'Character',
+  report: 'Last map',
 };
 
-/** The step after `tab` on the walk. The passive tree is a step only while there are points to spend. */
-function nextStep(tab: Tab, points: number): Tab {
+/**
+ * A player's first walk (docs/PLAYTEST.md 11): every tab once, each with its line, until each has been opened; then the
+ * short walk. The tabs opened are kept per device (`walk.visited`); the walk is done when `walk` is seen.
+ */
+const FIRST_WALK_MAPS = 5;
+const FIRST_WALK: Tab[] = ['items', 'skills', 'strategy', 'tree', 'sheet', 'report'];
+/** The line of the run intro (`TABS`) for each tab of the first walk. */
+const WALK_LINE: Partial<Record<Tab, string>> = Object.fromEntries(
+  FIRST_WALK.map((t) => [t, TABS.find(([name]) => name === WALK_NAME[t])?.[1] ?? '']),
+);
+
+/**
+ * The step after `tab` on the walk. The passive tree is a step only while there are points to spend. On the first walk,
+ * the next tab not yet opened (`unseen`), in the walk's order.
+ */
+function nextStep(tab: Tab, points: number, unseen?: Tab[]): Tab {
+  if (unseen && unseen.length > 0) {
+    const at = FIRST_WALK.indexOf(tab);
+    return (
+      unseen.find((t) => FIRST_WALK.indexOf(t) > at) ?? unseen.find((t) => t !== tab) ?? 'next'
+    );
+  }
   const at = WALK.indexOf(tab);
   if (at < 0) return 'next';
   return WALK.slice(at + 1).find((t) => t !== 'tree' || points > 0) ?? 'next';
@@ -175,6 +200,29 @@ function RespiteAhead({ run }: { run: RunState }) {
   );
 }
 
+/** The first time the worn flasks run low, once per device (docs/PLAYTEST.md 2): what refills them. */
+function FlasksLow({ run }: { run: RunState }) {
+  const [seen, setSeen] = useState(() => introSeen('flasks'));
+  const low = run.build.flasks.some((f) => f && (run.vitals.flasks[f.uid] ?? 1) < FLASKS_LOW);
+  if (seen || !low) return null;
+  return (
+    <div class="tip" data-paint="panel" data-thin>
+      <div class="tip-text">Your flasks are running low. {FLASK_REFILL}</div>
+      <button
+        class="btn small"
+        onClick={() => {
+          seeIntro('flasks');
+          setSeen(true);
+        }}
+      >
+        Got it
+      </button>
+    </div>
+  );
+}
+/** A worn flask holding less than this share of its charges is low. */
+const FLASKS_LOW = 1 / 3;
+
 /** What the character carries into the next map (docs/MAPS.md section 8). */
 function Arriving({ run, ch }: { run: RunState; ch: Character }) {
   const v = run.vitals;
@@ -250,11 +298,32 @@ export function Camp({ c }: { c: Controller }) {
     const drops = new Set(run?.lastDrops ?? []);
     return fromMap && run!.inventory.some((x) => drops.has(x.uid));
   });
+  // The first walk through every tab, until each has been opened once (docs/PLAYTEST.md 11).
+  const [visited, setVisited] = useState<Tab[]>(() =>
+    introSeen('walk') ? FIRST_WALK : loadPref<Tab[]>('walk.visited', []),
+  );
+  const hasReport = !!c.lastResult?.report;
+  const unseen = FIRST_WALK.filter((t) => !visited.includes(t) && (t !== 'report' || hasReport));
+  // Early in a run only, so a player in the middle of a run when this came in is not walked.
+  const firstWalk =
+    unseen.length > 0 && !introSeen('walk') && !!run && run.history.length <= FIRST_WALK_MAPS;
   const [tab, setTabState] = useState<Tab>(() => {
     if (!run || !fromMap) return 'next';
-    if (run.reward || hasDrops) return 'items';
+    if (run.reward || hasDrops || firstWalk) return 'items';
     return nextStep('items', passivePoints(run));
   });
+  // The walk's last tab keeps its line while it is open, after the walk is marked done.
+  const [walkEnded, setWalkEnded] = useState(false);
+  useEffect(() => {
+    if (!firstWalk || visited.includes(tab) || !FIRST_WALK.includes(tab)) return;
+    const next = [...visited, tab];
+    setVisited(next);
+    savePref('walk.visited', next);
+    if (FIRST_WALK.every((t) => next.includes(t) || (t === 'report' && !hasReport))) {
+      seeIntro('walk');
+      setWalkEnded(true);
+    }
+  }, [tab]);
   // The Items tab shows the upgrades the first time it is opened after a map (the drops when there are none), then the
   // player's own view again.
   const [showDrops, setShowDrops] = useState(fromMap);
@@ -435,53 +504,58 @@ export function Camp({ c }: { c: Controller }) {
   const last = c.lastResult;
   const pts = passivePoints(run);
   const newCount = unseenItems(run).length;
+  // The camp's state and notices, the map choices, and the foot: a column on a narrow screen; on a wide one the state and
+  // the foot are a column at the left of the choices, so all of it is in view (docs/PLAYTEST.md 9).
   const side = (
     <>
-      <UpdateNotice />
-      <div class="camp-head">
-        <h2>Camp</h2>
-        <div class="camp-who">
-          {classDef(run.classId).name} · Level {run.build.level}
+      <div class="camp-status">
+        <UpdateNotice />
+        <div class="camp-head">
+          <h2>Camp</h2>
+          <div class="camp-who">
+            {classDef(run.classId).name} · Level {run.build.level}
+          </div>
+          <div class="xp">
+            <div
+              class="xp-fill"
+              style={{ width: `${Math.min(100, (run.xp / xpToNext(run.build.level)) * 100)}%` }}
+            />
+          </div>
+          <div class="nextmap" data-paint="panel" data-thin>
+            Next: map {run.map} of 100 · {run.dust} Bone Dust
+          </div>
         </div>
-        <div class="xp">
-          <div
-            class="xp-fill"
-            style={{ width: `${Math.min(100, (run.xp / xpToNext(run.build.level)) * 100)}%` }}
+        <Arriving run={run} ch={ch} />
+        {run.offers.some((o) => o.kind === 'stop') && <Tip c={c} id="stop" />}
+        <Satchel c={c} />
+        <BossAhead map={run.map} />
+        <RespiteAhead run={run} />
+        <FlasksLow run={run} />
+        {last && (last.status === 'cleared' || last.status === 'abandoned') && (
+          <div class="camp-last" data-paint="panel" data-thin>
+            Last map{last.status === 'abandoned' ? ' (abandoned)' : ''}: {last.time.toFixed(0)} s ·{' '}
+            {last.kills} kills
+            {(last.reprieves ?? []).map(
+              (id) =>
+                ` · ${reprieveDef(id).name} ${reprieveDef(id).family === 'retreat' ? 'pulled you out' : 'saved you'}`,
+            )}
+          </div>
+        )}
+        {!run.reward && (
+          <CampGems
+            c={c}
+            ch={ch}
+            taken={taken}
+            onSkills={() => setTab('skills')}
+            onDismiss={() => setTaken(null)}
           />
-        </div>
-        <div class="nextmap" data-paint="panel" data-thin>
-          Next: map {run.map} of 100 · {run.dust} Bone Dust
-        </div>
+        )}
+        {pts > 0 && (
+          <button class="btn notice" data-paint="panel" data-thin onClick={() => setTab('tree')}>
+            You have {pts} unspent passive point{pts > 1 ? 's' : ''}.
+          </button>
+        )}
       </div>
-      <Arriving run={run} ch={ch} />
-      {run.offers.some((o) => o.kind === 'stop') && <Tip c={c} id="stop" />}
-      <Satchel c={c} />
-      <BossAhead map={run.map} />
-      <RespiteAhead run={run} />
-      {last && (last.status === 'cleared' || last.status === 'abandoned') && (
-        <div class="camp-last" data-paint="panel" data-thin>
-          Last map{last.status === 'abandoned' ? ' (abandoned)' : ''}: {last.time.toFixed(0)} s ·{' '}
-          {last.kills} kills
-          {(last.reprieves ?? []).map(
-            (id) =>
-              ` · ${reprieveDef(id).name} ${reprieveDef(id).family === 'retreat' ? 'pulled you out' : 'saved you'}`,
-          )}
-        </div>
-      )}
-      {!run.reward && (
-        <CampGems
-          c={c}
-          ch={ch}
-          taken={taken}
-          onSkills={() => setTab('skills')}
-          onDismiss={() => setTaken(null)}
-        />
-      )}
-      {pts > 0 && (
-        <button class="btn notice" data-paint="panel" data-thin onClick={() => setTab('tree')}>
-          You have {pts} unspent passive point{pts > 1 ? 's' : ''}.
-        </button>
-      )}
       {bossForMap(run.map) && run.offers.length === 1 ? (
         <BossOffer c={c} o={offersFor(run)[0]} />
       ) : (
@@ -683,7 +757,8 @@ export function Camp({ c }: { c: Controller }) {
     </>
   );
   const shown: Tab = tab;
-  const after = nextStep(shown, pts);
+  const after = nextStep(shown, pts, firstWalk ? unseen : undefined);
+  const walkLine = (firstWalk || walkEnded) && WALK_LINE[shown];
   return (
     <div class="screen camp tabbed">
       <div class="camp-main">
@@ -772,9 +847,15 @@ export function Camp({ c }: { c: Controller }) {
           )}
         </div>
         <div class="camp-bar">
-          <span class="camp-bar-who">
-            {classDef(run.classId).name} · Level {run.build.level}
-          </span>
+          {walkLine ? (
+            <span class="camp-walk-note">
+              <b>{WALK_NAME[shown]}:</b> {walkLine}
+            </span>
+          ) : (
+            <span class="camp-bar-who">
+              {classDef(run.classId).name} · Level {run.build.level}
+            </span>
+          )}
           {CRAFTING_OPEN && run.pendingCraft && shown !== 'workbench' && (
             <button
               class="btn small"
@@ -797,6 +878,16 @@ export function Camp({ c }: { c: Controller }) {
       {/* The reward pick waits over the camp until a card is taken; the first run's intro, when it shows, comes first. */}
       {run.reward && <Reward c={c} onTaken={setTaken} />}
       {runIntro && <RunIntro onDone={() => setRunIntro(false)} />}
+      {!run.reward && !runIntro && (
+        <SupportIntro
+          run={run}
+          ch={ch}
+          onSocket={(uid) => {
+            setGemPick({ uid, n: (gemPick?.n ?? 0) + 1 });
+            setTab('skills');
+          }}
+        />
+      )}
     </div>
   );
 }

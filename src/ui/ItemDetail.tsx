@@ -1,5 +1,5 @@
 import type { ComponentChildren } from 'preact';
-import { useEffect, useMemo, useState } from 'preact/hooks';
+import { useMemo } from 'preact/hooks';
 import type { Character, SheetDiff } from '../calc/character';
 import { flaskSpec } from '../calc/flasks';
 import { isWeaponClass, itemBase, WEAPON_TYPE_NAME } from '../data/bases';
@@ -8,7 +8,7 @@ import { flaskBase } from '../data/flasks';
 import { gemDef } from '../data/gems';
 import type { EquipSlot, FlaskItem, GemItem, InventoryItem, Item } from '../data/types';
 import { salvageValue } from '../run/craft';
-import { canEquip, slotsFor, type EquipCheck, type SocketOutcome } from '../run/inventory';
+import { slotsFor, type EquipCheck, type SocketOutcome } from '../run/inventory';
 import {
   compareFlasks,
   compareSlots,
@@ -567,6 +567,9 @@ function ItemCompare({
   fit,
   onAim,
   a,
+  back,
+  extra,
+  more,
 }: {
   run: RunState;
   item: Item;
@@ -575,6 +578,11 @@ function ItemCompare({
   fit: EquipSlot | null;
   onAim: (slot: EquipSlot) => void;
   a: Actions;
+  back: string;
+  /** Previous/next and the favourite star, at the right of the header. */
+  extra?: ComponentChildren;
+  /** Discard (and Craft), after the swap in the bar. */
+  more?: ComponentChildren;
 }) {
   const slots = useMemo(() => compareSlots(run, item.uid), [run.build, run.inventory, item.uid]);
   const best = slots.find((s) => s.best) ?? slots[0];
@@ -597,9 +605,14 @@ function ItemCompare({
       }
       extra={
         // The sockets before and after, and what happens to the gems, in the header's room at the right.
-        ok && <SocketLine was={active.equipped} o={active.sockets} primary={run.build.primaryGem} />
+        <>
+          {ok && (
+            <SocketLine was={active.equipped} o={active.sockets} primary={run.build.primaryGem} />
+          )}
+          {extra}
+        </>
       }
-      back="‹ Item"
+      back={back}
       a={a}
       bar={
         <>
@@ -611,6 +624,7 @@ function ItemCompare({
             {wearLabel(active.label, !!active.equipped)}
           </button>
           {!ok && <span class="ix-why">{whyNot(active.check)}</span>}
+          {more}
         </>
       }
     >
@@ -633,6 +647,9 @@ function FlaskCompareView({
   fit,
   onAim,
   a,
+  back,
+  extra,
+  more,
 }: {
   run: RunState;
   flask: FlaskItem;
@@ -641,6 +658,9 @@ function FlaskCompareView({
   fit: number | null;
   onAim: (idx: number) => void;
   a: Actions;
+  back: string;
+  extra?: ComponentChildren;
+  more?: ComponentChildren;
 }) {
   const slots = useMemo(() => compareFlasks(run, flask.uid), [run.build, run.inventory, flask.uid]);
   const chosen = slots.find((s) => s.chosen) ?? slots[0];
@@ -652,8 +672,9 @@ function FlaskCompareView({
   return (
     <Page
       head={<span class="ix-where">Compare</span>}
-      back="‹ Item"
+      back={back}
       a={a}
+      extra={extra}
       bar={
         <>
           <button
@@ -664,6 +685,7 @@ function FlaskCompareView({
             {active.equipped ? `Swap into ${label}` : `Carry as ${label}`}
           </button>
           {!active.ok && <span class="ix-why">{active.reason}.</span>}
+          {more}
         </>
       }
     >
@@ -728,13 +750,6 @@ function Page({
  */
 export function ItemDetail(p: Props) {
   const { run, sel, selected } = p;
-  const [compare, setCompare] = useState(false);
-  const key = sel ? JSON.stringify(sel) : '';
-  useEffect(() => setCompare(false), [key]);
-  // A lit slot on the reliquary (a wider screen) compares the picked item with what that slot holds.
-  useEffect(() => {
-    if (p.aimSlot !== null || p.aimFlask !== null) setCompare(true);
-  }, [p.aimSlot, p.aimFlask]);
   const a: Actions = p;
   if (!sel || !selected) {
     // The keys, for a keyboard; the empty column needs no instructions.
@@ -756,29 +771,6 @@ export function ItemDetail(p: Props) {
     );
   }
   const inBag = sel.from === 'inv';
-  if (compare && inBag && selected.kind === 'item')
-    return (
-      <ItemCompare
-        run={run}
-        item={selected}
-        aim={p.aimSlot}
-        fit={p.fitSlot}
-        onAim={(slot) => p.onAim(slot, undefined)}
-        a={{ ...a, onBack: () => setCompare(false) } as Actions}
-      />
-    );
-  if (compare && inBag && selected.kind === 'flask')
-    return (
-      <FlaskCompareView
-        run={run}
-        flask={selected}
-        aim={p.aimFlask}
-        fit={p.fitFlask}
-        onAim={(idx) => p.onAim(undefined, idx)}
-        a={{ ...a, onBack: () => setCompare(false) } as Actions}
-      />
-    );
-
   const where =
     sel.from === 'slot'
       ? `Worn: ${slotName(sel.slot)}`
@@ -816,6 +808,47 @@ export function ItemDetail(p: Props) {
       Discard
     </button>
   );
+  // A bag item or flask opens on its compare, which holds the page's controls too (docs/PLAYTEST.md 3).
+  const back = p.phone ? '‹ Bag' : '×';
+  const ctl = (
+    <>
+      {steps}
+      {star}
+    </>
+  );
+  if (inBag && selected.kind === 'item')
+    return (
+      <ItemCompare
+        run={run}
+        item={selected}
+        aim={p.aimSlot}
+        fit={p.fitSlot}
+        onAim={(slot) => p.onAim(slot, undefined)}
+        a={a}
+        back={back}
+        extra={ctl}
+        more={
+          <>
+            {craft}
+            {discard}
+          </>
+        }
+      />
+    );
+  if (inBag && selected.kind === 'flask')
+    return (
+      <FlaskCompareView
+        run={run}
+        flask={selected}
+        aim={p.aimFlask}
+        fit={p.fitFlask}
+        onAim={(idx) => p.onAim(undefined, idx)}
+        a={a}
+        back={back}
+        extra={ctl}
+        more={discard}
+      />
+    );
   let bar: ComponentChildren;
   if (sel.from === 'pile')
     bar = (
@@ -849,37 +882,7 @@ export function ItemDetail(p: Props) {
         {discard}
       </>
     );
-  else {
-    // The bag narrowed to an empty slot this item can go in: nothing there to compare with, so it goes straight in.
-    const into =
-      selected.kind === 'flask'
-        ? p.fitFlask !== null && p.info?.equippable
-          ? {
-              label: `Carry as Flask ${p.fitFlask + 1}`,
-              go: () => a.onEquipFlask(selected.uid, p.fitFlask!),
-            }
-          : null
-        : p.fitSlot && canEquip(run, selected, p.fitSlot).ok
-          ? {
-              label: wearLabel(slotName(p.fitSlot), false),
-              go: () => a.onEquip(selected.uid, p.fitSlot!),
-            }
-          : null;
-    bar = (
-      <>
-        {into && (
-          <button class="btn primary" onClick={into.go}>
-            {into.label}
-          </button>
-        )}
-        <button class={into ? 'btn small' : 'btn primary'} onClick={() => setCompare(true)}>
-          Compare
-        </button>
-        {craft}
-        {discard}
-      </>
-    );
-  }
+  else bar = discard;
   // Why a bag item cannot be worn, beside its requirements: the check of the slot it would go in.
   const bad =
     inBag && selected.kind === 'item' && p.info && !p.info.equippable

@@ -1,7 +1,7 @@
 import { seeIntro } from './intro';
 
 /** One line for each camp tab, in the tab bar's order. */
-const TABS: [string, string][] = [
+export const TABS: [string, string][] = [
   ['Character', 'your life, defences and damage.'],
   ['Passive tree', 'a point every level, spent on lasting bonuses.'],
   ['Items', 'the gear you found; ▲ marks an upgrade.'],

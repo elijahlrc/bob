@@ -2,6 +2,21 @@
 
 Loose ends to come back to. Plans with milestones live in `docs/`; this is the short list.
 
+## Playtest notes (2026-11-08)
+
+The owner's notes from watching a playtest, as written. Taken one by one into [docs/PLAYTEST.md](docs/PLAYTEST.md).
+
+- Should say non-interactive on first screen.
+- Should say about replenish of flasks?
+- "Compare" is a confusing button label for "equip".
+- On PC, should show node effects on hover.
+- The skill tree leads to an "oh no" impulse in the player. Incremental upgrades are just boring to some players. Feels
+  like it's hiding simplicity in mess. Choices are often unsatisfying.
+- The map screen needs to show maps clearly when loaded.
+- The map screen's choice details are appreciated.
+- Force looking at the tabs (the Strategy tab was missed).
+- Support gems should have a popup explaining them on first open.
+
 ## Writing
 
 - **Rewrite the class blurbs** (`style` in `src/data/classes.ts`). All six are plain weapon descriptions ("Two daggers, quick

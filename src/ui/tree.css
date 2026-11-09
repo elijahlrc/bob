@@ -367,3 +367,22 @@ html.leaf .tv-zoom .btn.small {
   text-shadow: var(--text-shadow, 0 2px 0 #000);
   pointer-events: none;
 }
+
+/* A hovered node's card beside the pointer (a mouse only): its name, its lines and what its path costs. */
+.tv-hovercard {
+  position: absolute;
+  z-index: 3;
+  max-width: 280px;
+  padding: 10px 14px 12px;
+  pointer-events: none;
+}
+.tv-hovername {
+  font: 400 21px / 1.1 var(--title-font);
+  color: var(--gold-hi);
+}
+.tv-hovercard .tv-lines {
+  margin-top: 6px;
+}
+.tv-hovercost {
+  margin-top: 6px;
+}

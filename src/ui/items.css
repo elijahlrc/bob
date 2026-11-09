@@ -564,3 +564,8 @@
 .ic-aug {
   color: #9ab8ff;
 }
+
+/* What refills a flask, under its lines. */
+.ic-refill {
+  margin-top: 6px;
+}

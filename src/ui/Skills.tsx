@@ -4,8 +4,6 @@ import { sheetDps, type Character } from '../calc/character';
 import { naturalGemLevel } from '../calc/gems';
 import { weaponBar } from '../data/weaponFit';
 import { gemDef, type GemDef } from '../data/gems';
-import { typesAllow } from '../data/skillTypes';
-import { supportLive } from '../calc/reach';
 import { EQUIP_SLOTS, type EquipSlot, type GemItem } from '../data/types';
 import type { Controller } from '../run/controller';
 import { setPrimary, socketGem, unsocketGem } from '../run/inventory';
@@ -33,7 +31,6 @@ import { gemCardData } from './gemText';
 import { loadPref, savePref } from './prefs';
 import { matchesTerms, searchTerms } from './search';
 import { useRehearsal } from './rehearsal';
-import { introSeen, seeIntro } from './intro';
 import { SupportsPicker } from './SupportsPicker';
 import { sfx } from './sound/engine';
 
@@ -161,7 +158,6 @@ export function Skills({
   const [supportsFor, setSupportsFor] = useState<SocketRef | null>(null);
   const [filtersOpen, setFiltersOpen] = useState(false);
   const [hint, setHint] = useState(() => !loadPref<boolean>('skills.hintSeen', false));
-  const [supportSeen, setSupportSeen] = useState(() => introSeen('support'));
   // A copy painted ahead out of sight (rehearsal.ts) has not been seen.
   const rehearsal = useRehearsal();
   useEffect(() => {
@@ -593,16 +589,6 @@ export function Skills({
             {!ch.hasMainSkill && (
               <div class="sk-warn">No usable skill: using the default attack.</div>
             )}
-            {!supportSeen && !rehearsal && (
-              <FirstSupport
-                gems={gems}
-                ch={ch}
-                onSeen={() => {
-                  seeIntro('support');
-                  setSupportSeen(true);
-                }}
-              />
-            )}
             <div class="sk-grid">
               {EQUIP_SLOTS.map((slot) => {
                 const it = run.build.equipment[slot];
@@ -871,41 +857,6 @@ export function Skills({
         <SupportsPicker c={c} at={supportsFor} onClose={() => setSupportsFor(null)} />
       )}
       {tip && <GemTip {...tip} />}
-    </div>
-  );
-}
-
-/**
- * The first support gem in the bag, explained once per device (docs/NEWPLAYER.md N7): what a support does, and whether this one
- * works with the main skill.
- */
-function FirstSupport({
-  gems,
-  ch,
-  onSeen,
-}: {
-  gems: GemItem[];
-  ch: Character;
-  onSeen: () => void;
-}) {
-  const g = gems.find((x) => gemDef(x.gemId).kind === 'support');
-  if (!g) return null;
-  const sup = gemDef(g.gemId);
-  const main = ch.primary.gemUid !== null ? ch.primary.skill : null;
-  const fits =
-    sup.kind === 'support' &&
-    !!main &&
-    typesAllow(sup, new Set(main.types)) &&
-    supportLive(sup, main).live;
-  return (
-    <div class="tip" data-paint="panel" data-thin>
-      <div class="tip-text">
-        Support gems modify the skills socketed in the same item.
-        {fits && ` Try placing ${main!.name} with ${sup.name} in the same item.`}
-      </div>
-      <button class="btn small" onClick={onSeen}>
-        Got it
-      </button>
     </div>
   );
 }

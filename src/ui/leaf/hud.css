@@ -930,7 +930,6 @@ html.leaf .speeds .btn.small {
   position: fixed;
   inset: 0;
   z-index: 40;
-  cursor: pointer;
   /* The HUD lets taps through to the map (pointer-events: none); this layer must catch them. */
   pointer-events: auto;
 }
@@ -954,6 +953,12 @@ html.leaf .speeds .btn.small {
   font: 400 34px / 1.05 var(--title-font);
   font-size-adjust: none;
   color: var(--gold-hi);
+}
+.intro-foot {
+  display: flex;
+  align-items: center;
+  gap: 16px;
+  margin-top: 4px;
 }
 .intro-tag {
   position: absolute;

@@ -1,15 +1,16 @@
-import { ABANDON_FROM_MAP, ABANDON_SECONDS, AUTO_ABANDON_AFTER } from '../data/constants';
+import { ABANDON_SECONDS, AUTO_ABANDON_AFTER } from '../data/constants';
 import { CRESCENDO_LIMIT } from '../data/mapTypes';
 import { lifeCap } from './combat';
 import type { AbandonPolicy, World } from './types';
 
 /**
  * Abandon (docs/MAPS.md section 7): the player leaves a map early and keeps what it picked up. It is not
- * available on the first four maps, on a mini-boss or boss map (every tenth), or once the exit is open.
+ * available on a mini-boss or boss map (every tenth), or once the exit is open; it is open from map 1 (the owner,
+ * 2026-11-08).
  */
 export function canAbandon(w: World): boolean {
   const map = w.plan.map;
-  return w.status === 'running' && !w.exitOpen && map >= ABANDON_FROM_MAP && map % 10 !== 0;
+  return w.status === 'running' && !w.exitOpen && map % 10 !== 0;
 }
 
 /** A boss map takes twice as long before it is left on its own (docs/BOSSES.md 10): a boss is a long fight. */

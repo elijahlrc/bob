@@ -1,5 +1,8 @@
 import { BASE_CRIT_MULTI, ES_RECHARGE_DELAY, REPLENISH_SHARE, REPLENISH_WINDOW } from './constants';
 
+/** What refills the worn flasks (kills do not; docs/ATTRITION.md): the flask's hover, its card and the first-time notes. */
+export const FLASK_REFILL = 'Refilled by a Respite, a fallen boss or the Quartermaster.';
+
 /**
  * Plain words for what a newcomer meets on the Character tab, the HUD and the cards (docs/NEWPLAYER.md N13): one line each,
  * saying what a thing is for, in our own words. Shown on hover or tap.

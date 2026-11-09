@@ -37,6 +37,7 @@ import { SkillBar } from './SkillBar';
 import { manaStarved } from './skillStatus';
 import { FirstMap } from './FirstMap';
 import { introSeen } from './intro';
+import { FLASK_REFILL } from '../data/glossary';
 import { ringProps } from './leaf/ring';
 
 /**
@@ -527,7 +528,7 @@ function AbandonButton({ c, w }: { c: Controller; w: World }) {
         <button
           class="btn small"
           disabled
-          title="Not available on the first four maps, on mini-boss and boss maps, or once the exit is open."
+          title="Not available on mini-boss and boss maps, or once the exit is open."
         >
           Abandon map
         </button>
@@ -767,7 +768,7 @@ export function Hud({ c }: { c: Controller }) {
                       class="flask"
                       data-st={st}
                       {...infoProps(
-                        `${f.spec.name} (${kindLabel}) · ${f.charges.toFixed(0)}/${f.spec.maxCharges} charges, ${Math.round(f.spec.perUse * 10) / 10} per use. Used automatically.`,
+                        `${f.spec.name} (${kindLabel}) · ${f.charges.toFixed(0)}/${f.spec.maxCharges} charges, ${Math.round(f.spec.perUse * 10) / 10} per use. Used automatically. ${FLASK_REFILL}`,
                       )}
                     >
                       <div

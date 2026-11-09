@@ -57,13 +57,13 @@ html.leaf .nextmap {
   color: var(--pearl);
   text-shadow: var(--text-shadow);
 }
-html.leaf .camp-next > .notice {
+html.leaf .camp-status > .notice {
   align-self: center;
   padding: 10px 22px;
   color: var(--gold-hi);
   text-shadow: var(--text-shadow);
 }
-html.leaf .camp-next > .muted {
+html.leaf .camp-status > .muted {
   align-self: center;
   color: #2e2010;
   font-weight: 600;
@@ -316,4 +316,62 @@ html.leaf .camp-last {
   padding: 8px 20px 9px;
   color: var(--pearl);
   text-shadow: var(--text-shadow);
+}
+
+/* The camp's state and notices (docs/PLAYTEST.md 9): a column above the choices on a narrow screen; from 1100 px a column
+   at the left of the choices, with the foot under the choices, so the choices are in view when the tab opens. */
+html.leaf .camp-status {
+  display: flex;
+  flex-direction: column;
+  gap: 14px;
+}
+@media (min-width: 1100px) {
+  html.leaf .camp-next:has(> .camp-status) {
+    display: grid;
+    grid-template-columns: minmax(300px, 380px) minmax(0, 1fr);
+    grid-template-rows: auto 1fr;
+    grid-template-areas:
+      'status offers'
+      'status foot';
+    align-items: start;
+    column-gap: 28px;
+    row-gap: 18px;
+  }
+  html.leaf .camp-status {
+    grid-area: status;
+    gap: 12px;
+  }
+  html.leaf .camp-next > .theme-choice,
+  html.leaf .camp-next > .boss-offer-wrap {
+    grid-area: offers;
+    margin: 0;
+  }
+  html.leaf .camp-next > .camp-foot {
+    grid-area: foot;
+    margin-top: 0;
+  }
+  html.leaf .camp-head h2 {
+    font-size: 40px;
+  }
+  html.leaf .camp-head .xp {
+    width: 100%;
+    margin: 4px 0 6px;
+  }
+  html.leaf .camp-status .arriving,
+  html.leaf .camp-status .boss-ahead {
+    max-width: 100%;
+  }
+  html.leaf .camp-status .boss-ahead {
+    margin: 0;
+  }
+  html.leaf .camp-status .camp-last {
+    text-align: center;
+  }
+  html.leaf .camp-next .theme-choice {
+    gap: 16px;
+  }
+  html.leaf .camp-next .btn.theme {
+    min-height: 0;
+    padding: 60px 18px 32px;
+  }
 }

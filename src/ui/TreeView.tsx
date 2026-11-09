@@ -18,6 +18,7 @@ import { relicDef, type RunRewardId } from '../data/runRewards';
 import { useViewport } from './device';
 import { infoProps } from './info';
 import { introSeen, seeIntro } from './intro';
+import { loadPref, savePref } from './prefs';
 import { searchMatches } from './treeSearch';
 import {
   fitView,
@@ -50,8 +51,15 @@ import { passiveSound } from './sound/hooks';
 /** On a coarse pointer a node is hit within this many screen pixels, however small it is drawn; a mouse within this. */
 const FINGER_PX = 22;
 const MOUSE_PX = 9;
+/** Where the tree was last looked at, kept per device for the latest run so the tab reopens there. */
+const TREE_VIEW_PREF = 'treeView';
+
 /** The view is never fitted to less than this scale, so a late-game tree still opens at a readable size. */
 const FIT_MIN_K = 0.15;
+/** The closest the view opens on a build, and the margin kept around it in tree units: a new character's tree opens close
+ * on its start, so only the first few nodes are on screen (docs/PLAYTEST.md 5). */
+const FIT_MAX_K = 0.75;
+const FIT_PAD = 300;
 
 const F_NOTE = "600 15px Grenze, 'Palatino Linotype', Georgia, serif";
 const F_SMALL = "400 15px Grenze, 'Palatino Linotype', Georgia, serif";
@@ -533,26 +541,55 @@ export function TreeView({ c }: { c: Controller }) {
       ? 0
       : (wrapRef.current?.querySelector<HTMLElement>('.tv-ledger')?.offsetWidth ?? 0) + 16;
     const room = Math.max(200, W - panel);
-    const k = Math.min(0.42, Math.max(FIT_MIN_K, fitView(box, room, H, 450).k));
+    const k = Math.min(FIT_MAX_K, Math.max(FIT_MIN_K, fitView(box, room, H, FIT_PAD).k));
     const cx = (box.minX + box.maxX) / 2;
     const cy = (box.minY + box.maxY) / 2;
     view.current = { k, x: room / 2 - cx * k, y: H / 2 - cy * k };
     draw();
   };
+  // Where the player last looked, for this run: the tree point at the middle of the box and the zoom.
+  const runKey = `${run.seed}.${run.classId}`;
+  const keepView = () => {
+    const { W, H } = size.current;
+    const { k, x, y } = view.current;
+    if (!W || !H || !(k > 0)) return;
+    savePref(TREE_VIEW_PREF, { run: runKey, cx: (W / 2 - x) / k, cy: (H / 2 - y) / k, k });
+  };
+  const lastView = () => {
+    const v = loadPref<{ run?: string; cx?: number; cy?: number; k?: number } | null>(
+      TREE_VIEW_PREF,
+      null,
+    );
+    const { W, H } = size.current;
+    if (!v || v.run !== runKey || !W || !H) return false;
+    const { cx, cy, k } = v;
+    if (![cx, cy, k].every((n) => typeof n === 'number' && Number.isFinite(n)) || !(k! > 0))
+      return false;
+    view.current = { k: k!, x: W / 2 - cx! * k!, y: H / 2 - cy! * k! };
+    draw();
+    return true;
+  };
   useEffect(() => {
     fit();
-    home();
+    if (!lastView()) home();
+    window.addEventListener('pagehide', keepView);
     const wrap = wrapRef.current;
-    if (!wrap || typeof ResizeObserver === 'undefined') return;
-    const ro = new ResizeObserver(() => {
-      if (wrap.clientWidth !== size.current.W || wrap.clientHeight !== size.current.H) fit();
-    });
-    ro.observe(wrap);
+    const ro =
+      wrap && typeof ResizeObserver !== 'undefined'
+        ? new ResizeObserver(() => {
+            if (wrap.clientWidth !== size.current.W || wrap.clientHeight !== size.current.H) fit();
+          })
+        : null;
+    if (wrap) ro?.observe(wrap);
     document.fonts?.ready.then(() => {
       clearWidths();
       draw();
     });
-    return () => ro.disconnect();
+    return () => {
+      keepView();
+      window.removeEventListener('pagehide', keepView);
+      ro?.disconnect();
+    };
   }, [run.classId]);
   useEffect(draw, [allocSet, picked, hover, matches, phone, sumOpen, showAll, targets, edges]);
 
@@ -619,6 +656,7 @@ export function TreeView({ c }: { c: Controller }) {
       const dy = p.y - d.y;
       if (Math.abs(dx) + Math.abs(dy) > (coarse ? 10 : 5)) d.moved = true;
       if (d.moved) {
+        if (hover !== null) setHover(null);
         view.current.x = d.vx + dx;
         view.current.y = d.vy + dy;
         draw();
@@ -662,6 +700,7 @@ export function TreeView({ c }: { c: Controller }) {
     if (!art) return;
     const onWheel = (e: WheelEvent) => {
       e.preventDefault();
+      setHover(null);
       const p = local(e as unknown as PointerEvent);
       view.current = zoomAt(view.current, Math.exp(-e.deltaY * 0.0015), p.x, p.y);
       draw();
@@ -685,6 +724,46 @@ export function TreeView({ c }: { c: Controller }) {
     view.current = { k, x: W / 2 - n.x * k, y: H / 2 - n.y * k };
     draw();
   };
+
+  // ---- The card beside the pointer (a mouse only; docs/PLAYTEST.md 4) ----
+  let hoverCard = null;
+  if (hover !== null && hover !== picked) {
+    const h = tree.nodes[hover];
+    const { k, x, y } = view.current;
+    const sx = h.x * k + x;
+    const sy = h.y * k + y;
+    const left = sx + 290 > size.current.W - 16;
+    // A small node has no name: its lines are what it is.
+    const name = h.kind === 'start' ? classDef(h.classStart!).name : h.name;
+    const cost = allocSet.has(h.id)
+      ? 'Taken'
+      : h.kind === 'start' || graph.burned.has(h.id)
+        ? null
+        : path && path.size > 0
+          ? `${path.size} point${path.size === 1 ? '' : 's'}`
+          : 'Not connected yet';
+    hoverCard = (
+      <div
+        class="tv-hovercard"
+        data-paint="panel"
+        data-thin
+        style={{
+          top: `${Math.max(8, sy - 12)}px`,
+          ...(left ? { right: `${size.current.W - sx + 18}px` } : { left: `${sx + 18}px` }),
+        }}
+      >
+        {name && <div class="tv-hovername">{name}</div>}
+        {h.kind !== 'start' && (
+          <ul class="tv-lines">
+            {linesOf(h.id).map((l, i) => (
+              <li key={i}>{l}</li>
+            ))}
+          </ul>
+        )}
+        {cost && <div class="muted tv-hovercost">{cost}</div>}
+      </div>
+    );
+  }
 
   // ---- The panel ----
   const n = picked !== null ? tree.nodes[picked] : null;
@@ -844,6 +923,7 @@ export function TreeView({ c }: { c: Controller }) {
       <div class="tv-labels" data-nopaint aria-hidden="true">
         <div class="tv-words" ref={labelsRef} />
       </div>
+      {hoverCard}
       {/* On a phone the panel at the foot covers where the cue sits: the cue waits while it is open. */}
       {cue && !(phone && (picked !== null || sumOpen)) && (
         <div class="tv-cue" data-paint="panel" data-thin>
