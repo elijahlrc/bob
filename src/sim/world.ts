@@ -61,7 +61,7 @@ import { tickTriggers } from './triggers';
 import { noteRecover, tickRecover } from './recovery';
 import { Grid } from './grid';
 import { newActor } from './actor';
-import { newLedger } from './ledger';
+import { newLedger, noteGain } from './ledger';
 import { tickAbandon } from './abandon';
 import { duelStage, newReprieveState, tickReprieve } from './reprieve';
 import { tickCollapse } from './collapse';
@@ -311,7 +311,7 @@ function makeSide(plan: MapPlan, id: number, inp: SideInput): Side {
     shell: null,
     virulence: 0,
     surgeMana: 0,
-    relicRegen: { t: 0, me: 0, minions: 0 },
+    relicRegen: { name: '', t: 0, me: 0, minions: 0 },
     relicT: -1,
     trailT: 0,
     vortex: null,
@@ -464,6 +464,7 @@ function useFlask(w: World, side: Side, i: number): void {
       const heal = s.life * bossFlaskRecovery(w, p) * drinkLifeMult(w, side, s.uid);
       p.life = Math.min(lifeCap(p), p.life + heal);
       noteRecover(p, 'life', p.life - l0);
+      noteGain(p, s.name, p.life - l0);
       brim(side, l0 + heal - p.life);
     } else {
       f.activeT = s.duration;
@@ -584,6 +585,7 @@ function tickFlasks(w: World, s: Side, dt: number, policy: FlaskPolicy): void {
     if (f.manaRate)
       p.mana = Math.min(p.def.maxMana - reservedMana(s), p.mana + f.manaRate * step * k);
     noteRecover(p, 'life', p.life - l0);
+    noteGain(p, f.spec.name, p.life - l0);
     noteRecover(p, 'mana', p.mana - m0);
     if (f.activeT <= 0) {
       f.activeT = 0;

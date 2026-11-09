@@ -202,7 +202,7 @@ export type Side = {
   /** The mana the supported skills have spent toward Arcane Tide. */
   surgeMana: number;
   /** The relic's regeneration: seconds left, and the life a second for the character and for the minions; and its nova's cooldown. */
-  relicRegen: { t: number; me: number; minions: number };
+  relicRegen: { name: string; t: number; me: number; minions: number };
   relicT: number;
   trailT: number;
   /** The blades of Orbiting Blades: seconds left of each, the time toward the next round, and the skill's area multiplier of radius. */

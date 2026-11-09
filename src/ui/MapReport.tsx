@@ -1,5 +1,7 @@
+import { STAT_TEXT } from '../data/statText';
+import { GLOSSARY } from '../data/glossary';
 import { DAMAGE_TYPES } from '../mods/types';
-import type { LedgerRow, MapReport } from '../sim/ledger';
+import type { GainRow, LedgerRow, MapReport } from '../sim/ledger';
 import { TypeBar } from './TypeBar';
 
 const f0 = (v: number) => Math.round(v).toLocaleString();
@@ -118,12 +120,57 @@ function Dealt({ r }: { r: MapReport }) {
   );
 }
 
-/** Life replenish won back on the map and what its limit held back (docs/REPLENISH.md); empty when it did nothing. */
-function replenishLine(r: MapReport): string {
-  const won = r.replenish?.won ?? 0;
-  const held = r.replenish?.held ?? 0;
-  if (won < 1 && held < 1) return '';
-  return `Replenish won back ${f0(won)} life${held >= 1 ? `; its limit held back ${f0(held)} more` : ''}.`;
+/** A source of life by name; life won back on an event is named as its stat says it ("Life on Kill", "Life when you Block"). */
+const gainName = (name: string): string =>
+  name.startsWith('recover.')
+    ? `Life ${(STAT_TEXT[name]?.base ?? '').replace(/^Replenish \{v\}%? (of maximum )?Life /, '')}`
+    : name;
+
+/** The life the character gained on the map, one row per source, and what replenish's limit held back (docs/REPLENISH.md). */
+function Gained({ rows, held }: { rows: GainRow[]; held: number }) {
+  const all = rows.reduce((s, x) => s + x.life, 0);
+  if (all < 1 && held < 1) return <p class="muted">No life was gained.</p>;
+  return (
+    <>
+      {all >= 1 && (
+        <div class="mr-scroll">
+          <table class="mr-table">
+            <thead>
+              <tr>
+                <th>Source</th>
+                <th>Life</th>
+                <th>Share</th>
+              </tr>
+            </thead>
+            <tbody>
+              {rows
+                .filter((x) => x.life >= 1)
+                .map((x) => (
+                  <tr key={x.name}>
+                    <td class="mr-name">
+                      {gainName(x.name)}
+                      {x.replenish && (
+                        <span class="muted" title={GLOSSARY.replenish}>
+                          {' '}
+                          (replenish)
+                        </span>
+                      )}
+                    </td>
+                    <td class="num">{f0(x.life)}</td>
+                    <td class="num">{pct((x.life / all) * 100)}</td>
+                  </tr>
+                ))}
+            </tbody>
+          </table>
+        </div>
+      )}
+      {held >= 1 && (
+        <p class="muted mr-line" title={GLOSSARY.replenish}>
+          Replenish's limit held back {f0(held)} more.
+        </p>
+      )}
+    </>
+  );
 }
 
 /** What the character took, one row per monster kind or effect, and what it came out of. `who` is what it is called ("you"). */
@@ -152,7 +199,6 @@ function Taken({ r, who }: { r: MapReport; who: string }) {
                 .join(', ')}.`}
         </p>
       )}
-      {replenishLine(r) && <p class="muted mr-line">{replenishLine(r)}</p>}
       {aimed > 0 && (
         <p class="muted mr-line">
           {f0(aimed)} attacks were aimed at {who}: {f0(hitsTaken)} landed, {f0(r.evaded)} missed{' '}
@@ -211,6 +257,7 @@ export function MapReportView({
 }) {
   const dealt = r.dealt.reduce((s, x) => s + sum(x.dmg), 0);
   const taken = r.taken.reduce((s, x) => s + sum(x.dmg), 0);
+  const healed = r.gained?.reduce((s, x) => s + x.life, 0) ?? 0;
   /** One of the few big numbers at the top: a medallion with its name and value. */
   const medal = (label: string, value: string, field = 'lapis,4') => (
     <div class="mr-medal" data-paint="medal" data-field={field} data-medal="big" data-pk={label}>
@@ -226,6 +273,7 @@ export function MapReportView({
         {medal('Dealt', short(dealt))}
         {r.time > 0 && medal('Per second', short(dealt / r.time))}
         {medal('Took', short(taken), 'vermilion,4')}
+        {r.gained && medal('Healed', short(healed), 'teal,4')}
       </div>
       <div class="mr-panel" data-paint="panel">
         <h4 class="lf-h">Damage {who} dealt</h4>
@@ -235,6 +283,12 @@ export function MapReportView({
         <h4 class="lf-h">Damage {who} took</h4>
         <Taken r={r} who={who} />
       </div>
+      {r.gained && (
+        <div class="mr-panel" data-paint="panel">
+          <h4 class="lf-h">Life {who} gained</h4>
+          <Gained rows={r.gained} held={r.replenish?.held ?? 0} />
+        </div>
+      )}
     </div>
   );
 }

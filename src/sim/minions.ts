@@ -14,6 +14,7 @@ import { noteRecover } from './recovery';
 import { takeCorpse, type Corpse } from './factions';
 import { auraNow, minionStrike, refreshMinionDef } from './minionFx';
 import type { MinionSup } from './minionSup';
+import { noteGain } from './ledger';
 import type { Actor, World } from './types';
 import { livingEnemiesOf } from './side';
 import type { Side } from './side';
@@ -289,6 +290,7 @@ function tithe(s: Side, m: Minion, share: number): void {
   const l0 = p.life;
   p.life = Math.min(lifeCap(p), p.life + m.def.maxLife * share);
   noteRecover(p, 'life', p.life - l0);
+  noteGain(p, 'Tithe of the Servants', p.life - l0);
 }
 
 export function tickMinions(w: World, s: Side, dt: number): void {

@@ -1,5 +1,6 @@
 import { reprieveDef } from '../data/reprieves';
 import { knockBack, lifeCap, refreshPlayerDefence } from './combat';
+import { noteGain } from './ledger';
 import type { World } from './types';
 import type { DuelSideOpts, Side } from './side';
 
@@ -80,7 +81,9 @@ export function reprieveFires(w: World, s: Side): boolean {
     Object.assign(s, duelStage(s.opts.duel, s.reprieve.fired.length));
     refreshPlayerDefence(w, s);
   }
+  const l0 = Math.max(0, p.life);
   p.life = Math.max(1, def.life * lifeCap(p));
+  noteGain(p, def.name, p.life - l0);
   p.overkill = 0;
   for (const f of s.flasks) f.charges = f.spec.maxCharges;
   if (def.family === 'retreat') {

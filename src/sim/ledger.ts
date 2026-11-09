@@ -33,6 +33,12 @@ export type DmgSrc = {
 /** Damage over time of one kind of ailment that one side's hits put on an actor: the side (none for no owner) and its dps. */
 export type DotShare = { side: Side | undefined; dps: number };
 
+/**
+ * Life a character gained on a map from one source (flasks, regeneration, leech, a curse...); `replenish` when it was replenish
+ * (docs/REPLENISH.md). A name `recover.<event>.life` is the stat of life won back on that event; the report words it.
+ */
+export type GainRow = { name: string; life: number; replenish: boolean };
+
 /** The rows of one side, a map for each kind of source (so a hit finds its row without building a key). */
 type Rows = Record<RowKind, Map<string, LedgerRow>>;
 
@@ -47,6 +53,8 @@ export type Ledger = {
   /** Life replenish won back, and life it was offered past its limit (docs/REPLENISH.md). */
   replenished: number;
   heldBack: number;
+  /** Life gained, by source. */
+  gained: Map<string, GainRow>;
 };
 
 /** The finished report of a map (or a whole Crawl), biggest first. */
@@ -59,6 +67,8 @@ export type MapReport = {
   blocked: number;
   /** Life replenish won back and held back (none in reports from before 2026-11-06). */
   replenish?: { won: number; held: number };
+  /** Life gained, by source, most first (none in reports from before 2026-11-08). */
+  gained?: GainRow[];
 };
 
 export function newLedger(): Ledger {
@@ -70,6 +80,7 @@ export function newLedger(): Ledger {
     blocked: 0,
     replenished: 0,
     heldBack: 0,
+    gained: new Map(),
   };
 }
 
@@ -204,6 +215,17 @@ export function notePools(s: Side, es: number, mana: number, life: number): void
   s.ledger.pools.life += life;
 }
 
+/** Life a character gained (what its life actually rose by), by source. */
+export function noteGain(a: Actor, name: string, life: number, replenish = false): void {
+  if (!a.isPlayer || !(life > 0)) return;
+  const m = a.side!.ledger.gained;
+  const r = m.get(name);
+  if (r) r.life += life;
+  else m.set(name, { name, life, replenish });
+}
+
+const byLife = (a: GainRow, b: GainRow) => b.life - a.life;
+
 /** The monster that hit, named by its kind (a pack of the same kind is one row); a boss by its own name. */
 export function monsterSrc(a: Actor): DmgSrc {
   const boss = a.rarity === 'boss' || a.rarity === 'miniboss';
@@ -279,6 +301,7 @@ export function buildReport(w: World, s: Side): MapReport {
     evaded: l.evaded,
     blocked: l.blocked,
     replenish: { won: l.replenished, held: l.heldBack },
+    gained: [...l.gained.values()].map((r) => ({ ...r })).sort(byLife),
   };
 }
 
@@ -314,5 +337,15 @@ export function combineReports(parts: MapReport[]): MapReport {
       won: parts.reduce((s, r) => s + (r.replenish?.won ?? 0), 0),
       held: parts.reduce((s, r) => s + (r.replenish?.held ?? 0), 0),
     },
+    gained: (() => {
+      const m = new Map<string, GainRow>();
+      for (const part of parts)
+        for (const r of part.gained ?? []) {
+          const t = m.get(r.name);
+          if (t) t.life += r.life;
+          else m.set(r.name, { ...r });
+        }
+      return [...m.values()].sort(byLife);
+    })(),
   };
 }

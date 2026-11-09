@@ -125,6 +125,7 @@ export function hexHit(w: World, s: Side, dst: Actor, melee = false): void {
       p.life += replenish(
         p,
         Math.min(Math.max(0, lifeCap(p) - p.life), atLevel(give.life, h.level)),
+        def.name,
       );
     if (give.mana)
       p.mana = Math.min(
@@ -152,6 +153,7 @@ export function hexKill(w: World, dead: Actor): number {
       p.life += replenish(
         p,
         Math.min(Math.max(0, lifeCap(p) - p.life), atLevel(give.life, h.level)),
+        HEXES[h.id].name,
       );
     if (give.mana)
       p.mana = Math.min(

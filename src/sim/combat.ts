@@ -30,6 +30,7 @@ import {
   noteDamage,
   noteDealt,
   noteHit,
+  noteGain,
   noteMiss,
   notePools,
   type DmgSrc,
@@ -426,7 +427,7 @@ function addLeech(
   if (instant) {
     // A character's instant leech pays out what the replenish pool holds at once.
     if (list === 'life' && replenishes(src))
-      amount = replenish(src, Math.max(0, Math.min(amount, lifeCap(src) - src.life)));
+      amount = replenish(src, Math.max(0, Math.min(amount, lifeCap(src) - src.life)), 'Leech');
     if (list === 'life') src.life += amount;
     else if (list === 'es') src.es = Math.min(src.def.maxEs, src.es + amount);
     else src.mana += amount;
@@ -752,7 +753,7 @@ export function applyHit(w: World, src: Actor, dst: Actor, p: SkillProfile, res:
     const l0 = src.life;
     src.life = Math.min(
       lifeCap(src),
-      src.life + replenish(src, Math.min(p.lifeOnHit, lifeCap(src) - src.life)),
+      src.life + replenish(src, Math.min(p.lifeOnHit, lifeCap(src) - src.life), 'recover.hit.life'),
     );
     noteRecover(src, 'life', src.life - l0);
   }
@@ -1256,6 +1257,7 @@ function blocked(
     dst.life += replenish(
       dst,
       Math.min(room, dst.def.maxLife * dst.def.lifeOnBlockPct + dst.def.lifeOnBlock),
+      'recover.block.life',
     );
     if (dst.isPlayer) noteRecover(dst, 'life', dst.life - l0);
   }
@@ -1525,7 +1527,7 @@ function killGains(
     (fs.char.db.sum('base', 'lifeOnKillPct', kctx) / 100) * p.def.maxLife;
   if (lok > 0) {
     const l0 = p.life;
-    p.life += replenish(p, Math.max(0, Math.min(lok, lifeCap(p) - p.life)));
+    p.life += replenish(p, Math.max(0, Math.min(lok, lifeCap(p) - p.life)), 'recover.kill.life');
     noteRecover(p, 'life', p.life - l0);
   }
   const mok = fs.char.db.sum('base', 'manaOnKill', kctx);
@@ -1883,7 +1885,11 @@ export function tickActor(w: World, a: Actor, dt: number): void {
   const regen = def.lifeRegen * (a.fx.regenLess ? 1 - a.fx.regenLess.v / 100 : 1) * recovery;
   if (!suppressed && regen > 0 && !a.fx.scar) {
     if (def.regenToEs) a.es = Math.min(def.maxEs, a.es + regen * dt);
-    else a.life = Math.min(cap, a.life + regen * dt);
+    else {
+      const r0 = a.life;
+      a.life = Math.min(cap, a.life + regen * dt);
+      noteGain(a, 'Regeneration', a.life - r0);
+    }
   }
   if (a.isPlayer && !suppressed) {
     const manaCap = Math.max(0, def.maxMana - reservedMana(a.side!));
@@ -1915,7 +1921,7 @@ export function tickActor(w: World, a: Actor, dt: number): void {
   else
     leechTick(
       a.leech.life,
-      (x) => (a.life = Math.min(cap, a.life + replenish(a, Math.min(x, cap - a.life)))),
+      (x) => (a.life = Math.min(cap, a.life + replenish(a, Math.min(x, cap - a.life), 'Leech'))),
       def.maxLife,
       dt,
       a.life >= cap,

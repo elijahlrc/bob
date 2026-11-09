@@ -2,6 +2,7 @@ import { noteLifeLost, replenish } from './replenish';
 import type { SkillChoice } from '../calc/character';
 import { reservedMana } from './reserve';
 import type { TriggerDef, TriggerEffect } from '../data/triggers';
+import type { EquipSlot } from '../data/types';
 import { DAMAGE_TYPES, maskOr, maskSubset, tagBit, type DamageType } from '../mods/types';
 import { applyFlatDot } from './skillDots';
 import { fire } from './actions';
@@ -76,7 +77,7 @@ export function fireTriggers(w: World, s: Side, ev: TriggerEvent): void {
     const cdKey = skill ? `${src.key}:${skill.key}` : src.key;
     if ((s.trig.cooldown[cdKey] ?? 0) > 0) continue;
     if (d.chance < 100 && !w.rngTrig.chance(d.chance / 100)) continue;
-    if (!perform(w, s, d.effect, ev, skill)) continue;
+    if (!perform(w, s, d.effect, ev, skill, src.slot)) continue;
     s.trig.cooldown[cdKey] = d.cooldown;
     s.trig.next[src.key] = turn + 1;
     if (d.on === 'hitTaken') s.trig.taken[src.key] = 0;
@@ -90,6 +91,7 @@ function perform(
   e: TriggerEffect,
   ev: TriggerEvent,
   skill: SkillChoice | undefined,
+  slot: EquipSlot,
 ): boolean {
   switch (e.kind) {
     case 'castSocketed':
@@ -118,7 +120,7 @@ function perform(
       );
       return true;
     case 'recover':
-      return recover(s, e);
+      return recover(s, e, s.build.equipment[slot]?.name ?? 'Other');
     case 'sacrifice':
       return sacrifice(w, s, e);
   }
@@ -303,13 +305,15 @@ function sacrifice(w: World, s: Side, e: Extract<TriggerEffect, { kind: 'sacrifi
   return true;
 }
 
-function recover(s: Side, e: Extract<TriggerEffect, { kind: 'recover' }>): boolean {
+/** A triggered heal; `name` is the item it comes from, for the map report. */
+function recover(s: Side, e: Extract<TriggerEffect, { kind: 'recover' }>, name: string): boolean {
   const p = s.player;
   const amount = (e.value / 100) * (e.pctOf === 'armour' ? p.def.armour : p.def.maxLife);
   if (amount <= 0) return false;
   const before = p[e.pool];
   // A triggered heal of life is replenish (src/sim/replenish.ts).
-  if (e.pool === 'life') p.life += replenish(p, Math.min(Math.max(0, lifeCap(p) - p.life), amount));
+  if (e.pool === 'life')
+    p.life += replenish(p, Math.min(Math.max(0, lifeCap(p) - p.life), amount), name);
   else if (e.pool === 'es') p.es = Math.min(p.def.maxEs, p.es + amount);
   else p.mana = Math.min(p.def.maxMana - reservedMana(s), p.mana + amount);
   noteRecover(p, e.pool, p[e.pool] - before);

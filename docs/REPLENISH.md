@@ -34,10 +34,13 @@ A first-time tip was offered and not chosen.
    up to where the room left would take it (`replenishRoom`, `src/sim/replenish.ts`), never into the part auras reserve.
    It shrinks as replenish uses it and as old losses leave the window. The orb's tooltip adds "Replenish can win back N
    more".
-2. **A line in the map report** (`src/ui/MapReport.tsx`, under what the damage came out of): "Replenish won back 1,234
-   life; its limit held back 567 more." The map's ledger counts both in `replenish()` (`Ledger.replenished`,
+2. **The map report's Life gained section** (`src/ui/MapReport.tsx`; 2026-11-08, it replaced a line under the damage
+   taken): a Healed medallion and a table of every source of life on the map (flasks, regeneration, leech, life on an
+   event, curses, skills, the Tithe, reprieves; `noteGain` and `Ledger.gained`, `src/sim/ledger.ts`), replenish rows
+   marked, with "Replenish's limit held back 567 more." under it. `replenish()` counts both (`Ledger.replenished`,
    `heldBack`); held back is what a source offered, after the life the character was missing, beyond the room left.
-   Reports from before have no line.
+   Leech that goes to energy shield is counted as replenish but is not life, so it has no row. Reports from before have
+   no section.
 3. **A Replenish section on the character sheet** (`src/ui/Sheet.tsx`), after Recovery: Limit (the share and the
    window), From Damage (leech), On Hit, On Kill, On Block, the shares of life on kill and on block, every other event
    the gear and tree give life on, and the multipliers to replenish (its speed and window). Mana keeps its rows in

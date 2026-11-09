@@ -4,6 +4,7 @@ import { noteRecover } from './recovery';
 import { replenish } from './replenish';
 import { statusTaken } from './statuses';
 import { applyStatus } from './statuses';
+import { skillName } from './ledger';
 import type { Actor, World } from './types';
 import { hunted } from './side';
 import type { Side } from './side';
@@ -215,6 +216,7 @@ export function sumSkillDots(w: World, a: Actor, out: number[], dt: number): voi
       p.life += replenish(
         p,
         Math.min(Math.max(0, p.def.maxLife - p.life), (d.raw * d.regen * dt) / 100),
+        skillName(d.src),
       );
       noteRecover(p, 'life', p.life - l0);
     }

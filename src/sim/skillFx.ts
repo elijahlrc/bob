@@ -14,6 +14,7 @@ import { MINIONS, MINION_ENEMY_RES } from '../data/minions';
 import { spellBaseDamage } from '../data/constants';
 import { applySkillDot } from './skillDots';
 import type { Field } from './fields';
+import { noteGain } from './ledger';
 import type { Action, Actor, Projectile, World } from './types';
 import { eachEnemy, enemiesWithin, foeMinions, hunted, livingEnemiesOf } from './side';
 import type { Side } from './side';
@@ -728,7 +729,7 @@ function tickSiphon(w: World, s: Side, dt: number): void {
     const l0 = p.life;
     const m0 = p.mana;
     // The siphon's life is replenish (src/sim/replenish.ts).
-    p.life += replenish(p, Math.min(Math.max(0, lifeCap(p) - p.life), life * dt));
+    p.life += replenish(p, Math.min(Math.max(0, lifeCap(p) - p.life), life * dt), c.skill.name);
     p.mana = Math.min(p.def.maxMana - s.char.reservedMana, p.mana + mana * dt);
     noteRecover(p, 'life', p.life - l0);
     noteRecover(p, 'mana', p.mana - m0);
@@ -840,6 +841,7 @@ export function relicNova(w: World, s: Side): void {
       rawHit(w, e, amount, 0, s, 'Relic', 'minion');
   });
   s.relicRegen = {
+    name: c.skill.name,
     t: spec.seconds,
     me: levelValue(spec.regen, level),
     minions: levelValue(spec.minionRegen, level),
@@ -854,6 +856,7 @@ function tickRelicRegen(s: Side, dt: number): void {
     const l0 = p.life;
     p.life = Math.min(lifeCap(p), p.life + g.me * dt);
     noteRecover(p, 'life', p.life - l0);
+    noteGain(p, g.name, p.life - l0);
   }
   for (const m of s.minions) if (m.alive) m.life = Math.min(m.def.maxLife, m.life + g.minions * dt);
 }

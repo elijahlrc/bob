@@ -14,6 +14,7 @@ import { noteRecover } from './recovery';
 import { scaleProfile } from './shots';
 import { FLOOR } from '../gen/labyrinth';
 import { ICE } from './grid';
+import { noteGain } from './ledger';
 import type { Action, Actor, World } from './types';
 import { enemiesWithin, hunted, livingEnemiesOf } from './side';
 import type { Side } from './side';
@@ -699,6 +700,7 @@ export function tickFields(w: World, s: Side, dt: number): void {
         const l0 = p.life;
         p.life = Math.min(lifeCap(p), p.life + p.def.maxLife * REGEN_CONSECRATED * dt);
         noteRecover(p, 'life', p.life - l0);
+        noteGain(p, 'Consecrated ground', p.life - l0);
       }
     } else if (f.kind === 'pod' && f.profile) {
       const spec = f.profile.skill.pods!;

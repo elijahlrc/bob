@@ -8,6 +8,7 @@
  *
  * Only characters replenish: monsters and minions leech as before.
  */
+import { noteGain } from './ledger';
 import type { Actor, World } from './types';
 
 type Ledger = {
@@ -65,8 +66,11 @@ export function replenishRoom(a: Actor): number {
   return Math.max(0, lost * a.def.replenishShare - got);
 }
 
-/** Take up to `amount` from the pool: returns what may be recovered, and counts it as won back. */
-export function replenish(a: Actor, amount: number): number {
+/**
+ * Take up to `amount` from the pool: returns what may be recovered, and counts it as won back. `src` names the source in the
+ * map report's life gained (none for leech that goes to energy shield, which is not life).
+ */
+export function replenish(a: Actor, amount: number, src?: string): number {
   if (!replenishes(a) || amount <= 0) return Math.max(0, amount);
   const take = Math.min(amount, replenishRoom(a));
   // The map report's line (docs/REPLENISH.md): what replenish won back, and what the limit held back.
@@ -75,6 +79,7 @@ export function replenish(a: Actor, amount: number): number {
     ledger.replenished += take;
     ledger.heldBack += amount - take;
   }
+  if (src) noteGain(a, src, take, true);
   if (take > 0) {
     const l = ledgerOf(a);
     l.got.push([l.now, take]);
