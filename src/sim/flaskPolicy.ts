@@ -90,15 +90,18 @@ export const autoFlaskPolicy: FlaskPolicy = (w, s) => {
     const k = f.spec.kind;
     const rule = rules[i];
     const idle = f.activeT <= 0 && !f.queued;
-    // A flask that cleanses is drunk for what it cleanses, as a player would (the reference game's cleansing suffixes).
+    // A flask that could cleanse something on the character is not drunk for that alone: its threshold loosens to the slot
+    // before's (`FlaskRule.cleanse`; the owner, 2026-11-08). A utility flask, which has no threshold, still cleanses by itself.
     const cleanse = f.activeT <= 0 && cleansNow(s, f.spec);
+    const lifeAt = cleanse ? Math.max(rule.life ?? 0, rule.cleanse ?? 0) : (rule.life ?? 0);
+    const manaAt = cleanse ? Math.max(rule.mana ?? 0, rule.cleanse ?? 0) : (rule.mana ?? 0);
     // Life flasks in belt order, each below its own threshold; one a tick, and one still running does not stop the next
     // (docs/ATTRITION.md: a slow flask first, the last kept for the worst moment).
     if (
       (k === 'life' || k === 'hybrid') &&
       !usedLife &&
       idle &&
-      (p.life < cap * (rule.life ?? 0) || (brace && f.spec.instant) || cleanse)
+      (p.life < cap * lifeAt || (brace && f.spec.instant))
     ) {
       out.push(i);
       usedLife = true;
@@ -107,11 +110,7 @@ export const autoFlaskPolicy: FlaskPolicy = (w, s) => {
     // Mana flasks below their own threshold only: regeneration covers a skill that can't be paid for this moment, and a
     // floor at its cost drained casters' flasks (the playtests, docs/ATTRITION.md). A hybrid flask also refills mana: it is
     // drunk for low mana as a mana flask is.
-    if ((k === 'mana' || k === 'hybrid') && idle && p.mana < manaCap * (rule.mana ?? 0)) {
-      out.push(i);
-      return;
-    }
-    if (k === 'mana' && cleanse) {
+    if ((k === 'mana' || k === 'hybrid') && idle && p.mana < manaCap * manaAt) {
       out.push(i);
       return;
     }

@@ -141,11 +141,18 @@ export const ESCAPE_LIFE_CHOICES = [0.1, 0.2, 0.3, 0.4, 0.5, 0.6, 0.7, 0.8];
  */
 export const FLASK_SLOT_AT = [0.85, 0.7, 0.5, 0.3, 0.15];
 
-export type FlaskRule = { life?: number; mana?: number; use?: UtilityFlaskUse };
+/**
+ * A life, mana or hybrid flask's threshold while it has something to cleanse (`cleanse`): one slot earlier's. A cleansing
+ * affix never has a flask drunk by itself (the owner, 2026-11-08: one emptied a third slot before the first two).
+ */
+export type FlaskRule = { life?: number; mana?: number; cleanse?: number; use?: UtilityFlaskUse };
 
 /** The threshold of a belt slot (`FLASK_SLOT_AT`). */
 export const flaskSlotAt = (slot: number): number =>
   FLASK_SLOT_AT[Math.min(slot, FLASK_SLOT_AT.length - 1)];
+
+/** A belt slot's threshold while its flask could cleanse: the slot before's, and the first slot's is full life or mana. */
+export const flaskCleanseAt = (slot: number): number => (slot <= 0 ? 1 : flaskSlotAt(slot - 1));
 
 /**
  * What each belt slot's flask is drunk for, from the kinds in the belt and the strategy: its slot's threshold of life for a
@@ -159,6 +166,7 @@ export function flaskRules(
     const rule: FlaskRule = {};
     if (k === 'life' || k === 'hybrid') rule.life = flaskSlotAt(slot);
     if (k === 'mana' || k === 'hybrid') rule.mana = flaskSlotAt(slot);
+    if (k === 'life' || k === 'mana' || k === 'hybrid') rule.cleanse = flaskCleanseAt(slot);
     if (k === 'utility')
       rule.use = s?.flasks?.use?.[slot] ?? s?.utilityFlask ?? STRATEGY_DEFAULTS.utilityFlask;
     return rule;

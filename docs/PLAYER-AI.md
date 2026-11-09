@@ -293,8 +293,10 @@ passives say so (docs/ATTRITION.md), so every drink counts. **Each belt slot has
 - **Life-to-energy-shield flask** (one that leaves you at 1 life for two seconds): only at **90%+ life**, with
   the nearest enemy **6 to 16 tiles away**, and only if your energy shield is at least 70% of your life. The
   character drinks it before a fight, not in one.
-- **Cleansing flasks** (a suffix that removes an ailment and keeps it off while the flask runs): drunk as soon as
-  that ailment is on the character, whatever the life threshold.
+- **Cleansing flasks** (a suffix that removes an ailment and keeps it off while the flask runs): while
+  that ailment is on the character, a life or mana flask is drunk one slot earlier (slot 3 below 70% instead of 50%,
+  slot 1 whenever life or mana isn't full). It is never drunk only to cleanse. A utility flask, which has no threshold,
+  is drunk as soon as it can cleanse.
 - **Before a blow it cannot dodge**: when a Sentence is about to land and would take more than the character's life and
   energy shield, an instant life flask (Bursting) is drunk at once, whatever the threshold. A slow flask is not: it would
   heal too late and waste the charges.
