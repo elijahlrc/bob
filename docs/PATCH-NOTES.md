@@ -4,6 +4,16 @@ Player-facing notes, newest first, shown on the Patch notes screen of the main m
 would notice. Plain text: no markdown emphasis or code, no first person, no file names or internal terms, nothing that did not
 change, and our own names only. Dash bullets under plain headings.
 
+## 2026-11-08
+
+- The first map opens with a few short cards on what you control and where to look for more information.
+- Abandon map can be used from the first map.
+- Flasks say what refills them, and camp points it out the first time they run low.
+- Choosing an item in the bag opens it beside the gear it would replace, ready to equip.
+- Hovering a passive shows what it does; the tree opens closer on a new character and reopens where you left it.
+- The Next map screen fits all three map choices on wider screens.
+- On a first run, camp walks you through each tab once, and the first support gem you pick up explains itself and offers to socket it.
+
 ## 2026-11-07
 
 - Winning a run lets you keep one piece of gear you wear as an heirloom, which any later run can take from the new-run screen.
