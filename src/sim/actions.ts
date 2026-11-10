@@ -961,7 +961,10 @@ export function updateProjectiles(w: World, dt: number): void {
       }
       if (pr.travelled >= pr.maxRange) {
         const b = pr.profile.skill.behaviour;
-        if (b.kind === 'projectile' && b.returns && !pr.back && owner?.alive) {
+        // A shot that comes down where it was aimed (Arrow Tempest's, a mortar's) lands there, even from a skill whose
+        // projectiles return: turning back, it would pass through everything and never burst.
+        const lands = pr.kind === 'nova' || pr.kind === 'mortar' || pr.kind === 'creep';
+        if (b.kind === 'projectile' && b.returns && !lands && !pr.back && owner?.alive) {
           // Turn around and fly back to the owner, hitting everything again on the way.
           const dx = owner.x - pr.x;
           const dy = owner.y - pr.y;
