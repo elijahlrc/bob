@@ -66,6 +66,8 @@ export const LEECH_INSTANCE_MAX = 0.1;
 export const TREE_RECOVERY_SCALE = 0.15;
 export const GEM_RECOVERY_SCALE = 0.15;
 export const ITEM_RECOVERY_SCALE = 0.25;
+/** Hallowed Relic's mending (its regeneration for the character and the minions), as a multiple of the gem's written value (the owner, 2026-11-09: a tenth). */
+export const RELIC_MEND_SCALE = 0.1;
 /** "While leeching" lines, which since replenish hold only while it recovers, are this many times as strong. */
 export const WHILE_LEECHING_SCALE = 1.35;
 /**

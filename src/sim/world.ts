@@ -311,7 +311,7 @@ function makeSide(plan: MapPlan, id: number, inp: SideInput): Side {
     shell: null,
     virulence: 0,
     surgeMana: 0,
-    relicRegen: { name: '', t: 0, me: 0, minions: 0 },
+    relicRegen: { name: '', t: 0, me: 0, minions: 0, reached: [] },
     relicT: -1,
     trailT: 0,
     vortex: null,

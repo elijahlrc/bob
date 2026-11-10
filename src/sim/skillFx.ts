@@ -840,11 +840,16 @@ export function relicNova(w: World, s: Side): void {
     if (e.phaseT <= 0 && Math.hypot(e.x - relic.x, e.y - relic.y) <= r + e.r)
       rawHit(w, e, amount, 0, s, 'Relic', 'minion');
   });
+  // The nova mends only those it reaches: the character and the minions within its radius as it goes off.
+  const reaches = (a: { x: number; y: number; r: number }) =>
+    Math.hypot(a.x - relic.x, a.y - relic.y) <= r + a.r;
+  const p = s.player;
   s.relicRegen = {
     name: c.skill.name,
     t: spec.seconds,
-    me: levelValue(spec.regen, level),
+    me: reaches(p) ? levelValue(spec.regen, level) : 0,
     minions: levelValue(spec.minionRegen, level),
+    reached: s.minions.filter((m) => m.alive && m !== relic && reaches(m)).map((m) => m.id),
   };
 }
 
@@ -858,7 +863,8 @@ function tickRelicRegen(s: Side, dt: number): void {
     noteRecover(p, 'life', p.life - l0);
     noteGain(p, g.name, p.life - l0);
   }
-  for (const m of s.minions) if (m.alive) m.life = Math.min(m.def.maxLife, m.life + g.minions * dt);
+  for (const m of s.minions)
+    if (m.alive && g.reached.includes(m.id)) m.life = Math.min(m.def.maxLife, m.life + g.minions * dt);
 }
 
 // ---- Frost Ring: cast on the character's Glacier Dart projectiles

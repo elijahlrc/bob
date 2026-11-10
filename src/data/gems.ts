@@ -8,6 +8,7 @@ import type { SkillType } from './skillTypes';
 import { GEN_ACTIVE_GEMS, GEN_AURA_GEMS, GEN_SUPPORT_GEMS } from './gemsGen';
 import { RETIRED_GEMS } from './retiredGems';
 import { sustainDeep } from './sustain';
+import { RELIC_MEND_SCALE } from './constants';
 
 /**
  * A value authored at gem level 1 and level 20 (DESIGN.md §11.5), or a table with one entry for each gem level from the first
@@ -1886,6 +1887,25 @@ AURA_GEMS.push(...GEN_AURA_GEMS);
 // The sustain pass (data/sustain.ts): a gem's recovery that heals to full is cut, its "while leeching" lines grow.
 for (const list of [ACTIVE_GEMS, SUPPORT_GEMS, AURA_GEMS, GRANTED_GEMS] as GemDef[][])
   for (let i = 0; i < list.length; i++) list[i] = sustainDeep(list[i], 'gem');
+// A relic's mending is a field of the summon, not a line the pass reads: its own cut (RELIC_MEND_SCALE).
+for (let i = 0; i < ACTIVE_GEMS.length; i++) {
+  const g = ACTIVE_GEMS[i];
+  const u = g.utility;
+  if (u?.kind !== 'summon' || !u.relic) continue;
+  const cut = (v: LevelValue): LevelValue =>
+    typeof v === 'number'
+      ? v * RELIC_MEND_SCALE
+      : Array.isArray(v)
+        ? [v[0] * RELIC_MEND_SCALE, v[1] * RELIC_MEND_SCALE]
+        : { table: (v as LevelTable).table.map((x) => x * RELIC_MEND_SCALE) };
+  ACTIVE_GEMS[i] = {
+    ...g,
+    utility: {
+      ...u,
+      relic: { ...u.relic, regen: cut(u.relic.regen), minionRegen: cut(u.relic.minionRegen) },
+    },
+  } as ActiveGemDef;
+}
 
 /** Every gem that can drop. */
 export const ALL_GEMS: GemDef[] = [...ACTIVE_GEMS, ...SUPPORT_GEMS, HEXING_STRIKES, ...AURA_GEMS];
