@@ -169,7 +169,8 @@ export const BOSSES: Record<BossId, BossDef> = {
     says: ['“Come here, dear. I can help you.”'],
     stunMult: 4,
     curseEffect: 1,
-    fightMix: [0.96, 0, 0, 0, 0.04],
+    // Not measured since her blows went to 60% chaos (2026-11-09): her blows are 40% physical and 60% chaos.
+    fightMix: [0.4, 0, 0, 0, 0.6],
   },
   unmaker: {
     id: 'unmaker',
@@ -254,6 +255,11 @@ export const REGIMENTS: { type: MonsterTypeId; n: number }[][] = [
  * each fifth of his life gone, up to this many.
  */
 export const RALLY_TYPE: MonsterTypeId = 'warrior';
+/**
+ * His soldiers deal this share of what their kind usually deals (the owner, 2026-11-09: map 20 killed about two in five of
+ * the runs that reached it, nearly all to his mages and archers, so they were cut by a fifth).
+ */
+export const SOLDIER_DAMAGE = 0.8;
 export const RALLY_MAX = 4;
 
 /**
@@ -264,20 +270,25 @@ export const REGIMENT_BANNERS: MonsterModId[] = ['withering', 'shieldbreaking', 
 
 // The Veiled Duellist (section 5b).
 /**
- * The veil is up this long, then down for the rest of the cycle. While it is up nothing crits him, he takes this much less
- * (the owner, 2026-10-29: it went unnoticed) and he cannot be leeched from.
+ * His cycle: a light veil this long (nothing crits him, he takes this much less, he cannot be leeched from), then a full veil
+ * this long (he takes nothing), then the open for the rest. The owner, 2026-11-09: he was too easy (none of the 155 runs that
+ * reached him died to him), so 3 s of each, open only a third of the time; the light veil took 60% less until then and
+ * there was no full veil.
  */
 export const VEIL_SECONDS = 3;
+export const FULL_VEIL_SECONDS = 3;
 export const VEIL_CYCLE = 9;
-export const VEIL_LESS = 0.6;
-/** When the veil drops he lunges: lanes of steel shown this long first, each a crit of this many of his blows. */
+export const VEIL_LESS = 0.7;
+/** When the veil drops he lunges this many times, each fan aimed where the character then stands (the owner, 2026-11-09). */
+export const FLURRY_LUNGES = 2;
+/** His lunge: lanes of steel shown this long first, each a crit of this many of his blows. */
 export const FLURRY_TELL = 0.9;
 export const FLURRY_LANES = 3;
 export const FLURRY_SPREAD = 0.45;
 export const FLURRY_LENGTH = 7;
 export const FLURRY_WIDTH = 1.2;
 export const FLURRY_MULT = 1.7;
-/** After the flurry he is bare: he takes more for a moment. */
+/** After the flurry he is bare: he takes more for a moment (until the veil rises, if sooner). */
 export const BARE_SECONDS = 2.5;
 export const BARE_TAKEN = 0.25;
 
@@ -292,16 +303,30 @@ export const BAR_DOT = 0.3;
 export const PLATED_LESS = 0.35;
 export const BROKEN_SECONDS = 5;
 export const BROKEN_TAKEN = 0.5;
-/** Its blows stun the character (once in the boss lock), and hold the recharge of energy shield off this much longer. */
-export const ENGINE_STUN = 0.7;
+/**
+ * Its blows throw the character back this many tiles and stun it (once in the boss lock), and hold the recharge of energy
+ * shield off this much longer. A blow that stuns brings the grind down the line it threw the character along. The owner,
+ * 2026-11-09: it was a bag of life (about one death in the 95 runs that reached it), so its test is now stun: the stun was
+ * 0.7 s, with no knockback and no grind after it.
+ */
+export const ENGINE_STUN = 1.5;
+export const ENGINE_KNOCK = 3;
 export const ENGINE_SHIELD_CRACK = 4;
 /** Every so often it grinds: a pattern of pistons on the floor. */
 export const GRIND_EVERY = 13;
 
 // The Sundered Twins (section 5d).
-/** The survivor of a pair is faster and hits harder, and from time to time sends the dead twin's own kind of blow after the character. */
-export const GRIEF_SPEED = 0.3;
-export const GRIEF_DAMAGE = 0.25;
+/**
+ * The survivor of a pair is faster and hits harder, and from time to time sends the dead twin's own kind of blow after the
+ * character. The owner, 2026-11-09: grief should be deadly (it was 30% faster and 25% harder).
+ */
+export const GRIEF_SPEED = 0.5;
+export const GRIEF_DAMAGE = 0.6;
+/**
+ * A fallen twin rises this long after, if the other still stands, with half the life it last rose with (half, then a
+ * quarter, ...: the fight always ends), so the two must fall close together (the owner, 2026-11-09).
+ */
+export const TWIN_RISE_SECONDS = 10;
 export const ECHO_EVERY = 6;
 /** Cinder is living flame: leech from it is this share of the usual. Ash's blows scar (no life regeneration for a while). */
 export const CINDER_LEECH = 0.5;
@@ -347,9 +372,12 @@ export const TRAMPLE_DRINKS = 0.5;
 // The Magistrate (section 6).
 export const SENTENCE_EVERY = 15;
 export const SENTENCE_TELL = 3;
-/** The Sentence is this many of its own blows, and each living Witness adds a share. */
+/**
+ * The Sentence is this many of its own blows, and each living Witness adds a share (0.15 until 2026-11-09, when the owner
+ * made the Witnesses weigh more: the Magistrate killed 5 of the 118 runs that reached him).
+ */
 export const SENTENCE_MULT = 3.2;
-export const WITNESS_WEIGHT = 0.15;
+export const WITNESS_WEIGHT = 0.25;
 export const WITNESSES = 4;
 /** Each Witness after the first adds this to the hex the character carries. */
 export const WITNESS_HEX_STEP = 0.1;
@@ -361,8 +389,24 @@ export const WITNESS_RECOVERY = 0.1;
 export const ATTUNE_SECONDS = 8;
 export const ATTUNE_SHIFT = 1.5;
 export const FRACTURE_SECONDS = 3;
-export const FRACTURE_TAKEN = 0.4;
+/**
+ * Fractured, it takes this much more of the element it left, before its resistance: 1 (double) against its 30%, so 40% more
+ * than an element it does not resist (0.4 until 2026-11-09, when it had no resistances).
+ */
+export const FRACTURE_TAKEN = 1;
 export const PRISM_PATTERN_EVERY = 4.5;
+/**
+ * Every so often it bursts in all three elements, a wave of each, from the one it is attuned to on: a blast where the
+ * character stands, then a ring round it, then the blast again. Each is this many of its blows (about a quarter of a
+ * character's life and energy shield on the curve, before resistance). The owner, 2026-11-09: it
+ * did too little damage to test the resistances (one death in the 70 runs that reached it).
+ */
+export const PRISM_BURST_EVERY = 12;
+export const PRISM_BURST_MULT = 3;
+export const PRISM_BURST_RADIUS = 2.6;
+export const PRISM_BURST_OUTER = 5.5;
+export const PRISM_BURST_WARN = 1;
+export const PRISM_BURST_GAP = 0.9;
 /** Attuned to cold it frostbites: the character's life and energy shield regeneration are this much less (Frostbitten). */
 export const FROSTBITE = 75;
 
@@ -372,8 +416,13 @@ export const ROT_REGEN = 0.004;
 export const MEND_PAUSE = 2;
 /** Map affixes a boss map never rolls: they would do nothing to a boss (a map's regeneration does not reach it). */
 export const BOSS_MAP_NO_AFFIX = ['mending'];
-export const ROT_PATCH_EVERY = 1.4;
-export const ROT_PATCH_SECONDS = 8;
+/**
+ * Her rot: a patch this often, lasting this long; each of her blows lays this many stacks of its ailment. The owner,
+ * 2026-11-09: heavier (a patch every 1.4 s for 8 s, one stack a blow; none of the 32 runs that reached her died to her).
+ */
+export const ROT_PATCH_EVERY = 1;
+export const ROT_PATCH_SECONDS = 12;
+export const ROT_STACKS = 2;
 export const ROT_ROTATION = ['bleed', 'poison', 'ignite', 'freeze', 'shock'] as const;
 /** While the character is poisoned in her fight, flasks recover this much less. */
 export const ROT_FLASK_LESS = 0.3;
@@ -384,7 +433,12 @@ export const THEFT_AT = [0.8, 0.6, 0.4, 0.2];
 export type TheftKind = 'resistance' | 'defence' | 'supports' | 'flasks';
 export const THEFT_ORDER: TheftKind[] = ['resistance', 'defence', 'supports', 'flasks'];
 export const THEFT_RES = 50;
-export const SHARD_LIFE = 0.04;
+/**
+ * A shard's life as a share of the Unmaker's, and how long a new shard cannot be touched: a theft is lived with for a while
+ * before it can be undone (the owner, 2026-11-09: shards were 4% of its life and could be broken at once).
+ */
+export const SHARD_LIFE = 0.08;
+export const SHARD_SEALED_SECONDS = 6;
 export const SHARD_ORBIT = 2.6;
 export const STAGGER_SECONDS = 2;
 export const EXPOSED_SECONDS = 4;

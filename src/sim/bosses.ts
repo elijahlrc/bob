@@ -1,7 +1,7 @@
 import { mapPlayerMods } from './mapMods';
 import { rollVariant } from '../gen/population';
 import { Character, scenarioDps } from '../calc/character';
-import { buildMonster } from '../calc/monster';
+import { buildMonster, type MonsterSpec } from '../calc/monster';
 import { MONSTER_ATTACK_SPEED } from '../data/constants';
 import {
   ADAPT_MAX,
@@ -26,7 +26,9 @@ import {
   COURSER_CHILL,
   DRINK_REGEN,
   ECHO_EVERY,
+  TWIN_RISE_SECONDS,
   ENGINE_SHIELD_CRACK,
+  ENGINE_KNOCK,
   ENGINE_STUN,
   EXPOSED_SECONDS,
   EXPOSED_TAKEN,
@@ -49,13 +51,21 @@ import {
   LANE_BURN_SECONDS,
   LANE_WIDTH,
   PLATED_LESS,
+  PRISM_BURST_EVERY,
+  PRISM_BURST_GAP,
+  PRISM_BURST_MULT,
+  PRISM_BURST_OUTER,
+  PRISM_BURST_RADIUS,
+  PRISM_BURST_WARN,
   PRISM_PATTERN_EVERY,
   RALLY_MAX,
   RALLY_TYPE,
   REGIMENTS,
   REGIMENT_BANNERS,
+  SOLDIER_DAMAGE,
   ROT_PATCH_EVERY,
   ROT_PATCH_SECONDS,
+  ROT_STACKS,
   MEND_PAUSE,
   ROT_FLASK_LESS,
   ROT_REGEN,
@@ -67,6 +77,7 @@ import {
   SENTENCE_STUN,
   SENTENCE_TELL,
   SHARD_LIFE,
+  SHARD_SEALED_SECONDS,
   SHARD_ORBIT,
   STAGGER_SECONDS,
   THEFT_AT,
@@ -87,6 +98,8 @@ import {
   TOLL_TELL,
   TRAMPLE_DRINKS,
   VEIL_CYCLE,
+  FULL_VEIL_SECONDS,
+  FLURRY_LUNGES,
   VEIL_LESS,
   VEIL_SECONDS,
   SOLDIERS_MAX,
@@ -109,8 +122,16 @@ import {
 } from '../data/monsters';
 import { afflictPlayer, stunPlayer } from './afflict';
 import { castPattern } from './blasts';
+import { scaleProfile } from './shots';
 import { rebuildForTheft } from './charges';
-import { hit, monsterConds, monsterAccuracyOf, monsterHitOf, refreshPlayerDefence } from './combat';
+import {
+  hit,
+  knockBack,
+  monsterConds,
+  monsterAccuracyOf,
+  monsterHitOf,
+  refreshPlayerDefence,
+} from './combat';
 import { monsterHexEffect, openZone, speedMult } from './factions';
 import { monsterHexesPlayer } from './hexes';
 import { setTheft, theftBuild, theftOf, type Theft } from './theft';
@@ -164,6 +185,9 @@ export type BossState = {
   fractured: number;
   fracturedT: number;
   patT: number;
+  /** Seconds to its next burst in all three elements, and whether one waits for a free moment. */
+  burstT: number;
+  burstDue: boolean;
   // The Rotwife.
   rot: number;
   patchT: number;
@@ -185,6 +209,12 @@ export type BossState = {
   routedT: number;
   // The Veiled Duellist.
   veiled: boolean;
+  /** The full veil (a part of `veiled`): he takes nothing. */
+  fullVeil: boolean;
+  /** What he was immune to before the full veil, given back when it drops. */
+  unveiledImmune: boolean[];
+  /** Lunges left in this open. */
+  lunges: number;
   phaseT: number;
   flurryT: number;
   bareT: number;
@@ -198,6 +228,18 @@ export type BossState = {
   twin: 'ash' | 'cinder';
   grief: boolean;
   echoT: number;
+  /** The share of its life this twin rose with (1 at the start), and the fallen twin's rising, while the other waits. */
+  riseShare: number;
+  rising: {
+    t: number;
+    share: number;
+    spec: MonsterSpec;
+    x: number;
+    y: number;
+    room: number;
+    pack: number;
+    name: string;
+  } | null;
 };
 
 const states = new WeakMap<Actor, BossState>();
@@ -271,6 +313,8 @@ export function initBoss(w: World, a: Actor): void {
     fractured: 0,
     fracturedT: 0,
     patT: PRISM_PATTERN_EVERY * 0.6,
+    burstT: PRISM_BURST_EVERY * 0.75,
+    burstDue: false,
     rot: 0,
     patchT: ROT_PATCH_EVERY,
     regrowing: false,
@@ -287,6 +331,9 @@ export function initBoss(w: World, a: Actor): void {
     soldiers: [],
     routedT: 0,
     veiled: true,
+    fullVeil: false,
+    unveiledImmune: [],
+    lunges: 0,
     phaseT: VEIL_SECONDS,
     flurryT: 0,
     bareT: 0,
@@ -298,6 +345,8 @@ export function initBoss(w: World, a: Actor): void {
     twin: a.mon!.spec.type === 'cinder' ? 'cinder' : 'ash',
     grief: false,
     echoT: ECHO_EVERY,
+    riseShare: 1,
+    rising: null,
   });
   const list = bossesOf.get(w) ?? [];
   list.push(a);
@@ -333,7 +382,7 @@ export function tickBoss(w: World, m: Actor, dt: number): void {
       tickEngine(w, m, st, dt);
       break;
     case 'twins':
-      tickTwins(st, dt);
+      tickTwins(w, st, dt);
       break;
     case 'tollkeeper':
       tickToll(w, m, st, dt);
@@ -390,6 +439,11 @@ export function bossAI(w: World, m: Actor, dt: number): boolean {
       if (st.countT > 0) m.facing = Math.atan2(p.y - m.y, p.x - m.x);
       return st.countT > 0;
     case 'prismWarden':
+      if (st.burstDue && st.shiftT <= 0 && p.alive) {
+        st.burstDue = false;
+        prismBurst(w, m, st, p);
+        return false;
+      }
       if (st.due && st.shiftT <= 0 && p.alive) {
         st.due = false;
         const act = { profile: m.mon!.profile(0), aimX: p.x, aimY: p.y } as Action;
@@ -457,7 +511,8 @@ export function bossTaken(dst: Actor, dmg: number[]): void {
     for (let i = 0; i < 5; i++) dmg[i] *= k;
   }
   if (st.id === 'duellist' && st.bareT > 0) for (let i = 0; i < 5; i++) dmg[i] *= 1 + BARE_TAKEN;
-  if (st.id === 'duellist' && st.veiled) for (let i = 0; i < 5; i++) dmg[i] *= 1 - VEIL_LESS;
+  if (st.id === 'duellist' && st.veiled && !st.fullVeil)
+    for (let i = 0; i < 5; i++) dmg[i] *= 1 - VEIL_LESS;
   if (st.id === 'bulwarkEngine') {
     if (st.brokenT > 0) for (let i = 0; i < 5; i++) dmg[i] *= 1 + BROKEN_TAKEN;
     else {
@@ -488,7 +543,12 @@ export function bossHitPlayer(w: World, s: Side, src: Actor): void {
   // The Engine's blows knock the character senseless for a moment (once in the boss lock), and crack its shield: the
   // recharge waits longer (docs/ATTRITION.md).
   if (st?.id === 'bulwarkEngine') {
-    stunPlayer(w, s, ENGINE_STUN);
+    // Its blows throw the character back; one that stuns brings the grind down the line it was thrown along.
+    knockBack(w, src, s.player, ENGINE_KNOCK);
+    if (stunPlayer(w, s, ENGINE_STUN)) {
+      st.due = true;
+      st.grindT = GRIND_EVERY;
+    }
     s.player.since.damaged = Math.min(s.player.since.damaged, -ENGINE_SHIELD_CRACK);
   }
   // The Tollkeeper's flail and Ash's blows scar: no life regeneration for a while.
@@ -500,13 +560,13 @@ export function bossHitPlayer(w: World, s: Side, src: Actor): void {
   const hit = monsterHitOf(src);
   switch (kind) {
     case 'bleed':
-      afflictPlayer(w, s, 'bleed', hit * 0.18, 5, true);
+      for (let i = 0; i < ROT_STACKS; i++) afflictPlayer(w, s, 'bleed', hit * 0.18, 5, true);
       break;
     case 'poison':
-      afflictPlayer(w, s, 'poison', hit * 0.12, 4, true);
+      for (let i = 0; i < ROT_STACKS; i++) afflictPlayer(w, s, 'poison', hit * 0.12, 4, true);
       break;
     case 'ignite':
-      afflictPlayer(w, s, 'ignite', hit * 0.3, 4, true);
+      for (let i = 0; i < ROT_STACKS; i++) afflictPlayer(w, s, 'ignite', hit * 0.3, 4, true);
       break;
     case 'freeze':
       // A chill first; the freeze itself is short, and kept from coming back by the lock.
@@ -994,12 +1054,48 @@ function tickPrism(w: World, m: Actor, st: BossState, dt: number): void {
     w.events.push({ t: 'window', id: m.id, kind: 'shift' });
     return;
   }
+  st.burstT -= dt;
+  if (st.burstT <= 0 && !st.burstDue) {
+    st.burstT = PRISM_BURST_EVERY;
+    st.burstDue = true;
+  }
   if (st.due) return;
   st.patT -= dt;
   if (st.patT <= 0) {
     st.patT = PRISM_PATTERN_EVERY;
     st.due = true;
   }
+}
+
+/**
+ * Its burst in all three elements, from the one it is attuned to on: a blast where the character stands, then a ring round
+ * that spot (step back in), then the blast again (step out). Each is a spell, so spell block and spell dodge work.
+ */
+function prismBurst(w: World, m: Actor, st: BossState, p: Actor): void {
+  const dmg = monsterHitOf(m) * PRISM_BURST_MULT;
+  let el = st.element;
+  for (let k = 0; k < 3; k++, el = NEXT_ELEMENT[el]) {
+    const ring = k === 1;
+    w.effects.push({
+      id: w.nextId++,
+      x: p.x,
+      y: p.y,
+      radius: ring ? PRISM_BURST_OUTER : PRISM_BURST_RADIUS,
+      ...(ring ? { inner: PRISM_BURST_RADIUS } : {}),
+      t: PRISM_BURST_WARN,
+      total: PRISM_BURST_WARN,
+      delay: k > 0 ? k * PRISM_BURST_GAP : undefined,
+      kind: 'slam',
+      damage: dmg,
+      dtype: el,
+      team: 1,
+      shape: ring ? 'donut' : 'circle',
+      label: 'Prism burst',
+      owner: m.id,
+      blockedBy: 'spell',
+    });
+  }
+  w.events.push({ t: 'window', id: m.id, kind: 'burst' });
 }
 
 // ---------------------------------------------------------------------------------------------------------------------
@@ -1054,6 +1150,27 @@ function callRegiment(w: World, m: Actor, st: BossState): void {
   w.events.push({ t: 'window', id: m.id, kind: 'horn' });
 }
 
+/**
+ * A soldier deals `SOLDIER_DAMAGE` of what its kind deals: its profiles are scaled, so its blows, its spells and the blasts
+ * of its patterns all are.
+ */
+function weaken(a: Actor): void {
+  const mon = a.mon!;
+  const side = mon.sidearm;
+  a.mon = {
+    ...mon,
+    profile: (c) => scaleProfile(mon.profile(c), SOLDIER_DAMAGE),
+    ...(side
+      ? {
+          sidearm: {
+            ...side,
+            profile: (c: number) => scaleProfile(side.profile(c), SOLDIER_DAMAGE),
+          },
+        }
+      : {}),
+  };
+}
+
 /** A regiment takes its places round the arena, and starts for the character. */
 function marchIn(w: World, m: Actor, st: BossState): void {
   const room = w.plan.lab.rooms[m.room];
@@ -1076,7 +1193,9 @@ function marchIn(w: World, m: Actor, st: BossState): void {
         x: cx,
         y: cy,
       };
-      st.soldiers.push(bring(w, m, g.type, at.x, at.y, [banner]));
+      const x = bring(w, m, g.type, at.x, at.y, [banner]);
+      weaken(x);
+      st.soldiers.push(x);
     }
   st.wave++;
   st.waveT = WAVE_PUSH_SECONDS;
@@ -1120,22 +1239,39 @@ function tickDuel(w: World, m: Actor, st: BossState, dt: number): void {
   if (st.flurryT > 0) {
     st.flurryT -= dt;
     if (st.flurryT <= 0) {
-      st.bareT = BARE_SECONDS;
-      w.events.push({ t: 'window', id: m.id, kind: 'bare' });
+      st.lunges--;
+      // He lunges again, aimed where the character now stands; after the last he is bare until the veil rises.
+      if (st.lunges > 0 && !st.veiled) st.due = true;
+      else if (!st.veiled) {
+        st.bareT = Math.min(BARE_SECONDS, st.phaseT);
+        w.events.push({ t: 'window', id: m.id, kind: 'bare' });
+      }
     }
   }
   st.phaseT -= dt;
   if (st.phaseT > 0) return;
-  if (st.veiled) {
+  if (st.veiled && !st.fullVeil) {
+    // The light veil thickens: he takes nothing.
+    st.fullVeil = true;
+    st.phaseT = FULL_VEIL_SECONDS;
+    st.unveiledImmune = [...m.def.immune];
+    m.def = { ...m.def, immune: [true, true, true, true, true] };
+    w.events.push({ t: 'window', id: m.id, kind: 'fullVeil' });
+  } else if (st.veiled) {
     // The veil drops, and he lunges as soon as he is between blows.
     st.veiled = false;
-    st.phaseT = VEIL_CYCLE - VEIL_SECONDS;
+    st.fullVeil = false;
+    m.def = { ...m.def, immune: st.unveiledImmune };
+    st.phaseT = VEIL_CYCLE - VEIL_SECONDS - FULL_VEIL_SECONDS;
     st.due = true;
+    st.lunges = FLURRY_LUNGES;
     w.events.push({ t: 'window', id: m.id, kind: 'unveil' });
   } else {
     st.veiled = true;
     st.phaseT = VEIL_SECONDS;
     st.due = false;
+    st.lunges = 0;
+    st.bareT = 0;
     w.events.push({ t: 'window', id: m.id, kind: 'veil' });
   }
 }
@@ -1209,7 +1345,11 @@ function tickEngine(w: World, m: Actor, st: BossState, dt: number): void {
 // ---------------------------------------------------------------------------------------------------------------------
 // The Sundered Twins (section 5d).
 
-function tickTwins(st: BossState, dt: number): void {
+function tickTwins(w: World, st: BossState, dt: number): void {
+  if (st.rising) {
+    st.rising.t -= dt;
+    if (st.rising.t <= 0) rise(w, st);
+  }
   if (!st.grief) return;
   st.echoT -= dt;
   if (st.echoT <= 0 && !st.due) {
@@ -1218,14 +1358,46 @@ function tickTwins(st: BossState, dt: number): void {
   }
 }
 
-/** One twin has fallen: the other takes it hard (faster, harder, and it sends the dead one's own kind of blow). */
+/**
+ * One twin has fallen: the other takes it hard (faster, harder, and it sends the dead one's own kind of blow), and the fallen
+ * one rises again in a while, with half the life it last rose with, unless the other falls first.
+ */
 function grieve(w: World, dead: Actor): void {
   const o = w.actors.find((x) => x !== dead && x.alive && states.get(x)?.id === 'twins');
   const st = o && states.get(o);
   if (!o || !st || st.grief) return;
   st.grief = true;
   st.echoT = ECHO_EVERY * 0.5;
+  st.rising = {
+    t: TWIN_RISE_SECONDS,
+    share: (states.get(dead)?.riseShare ?? 1) / 2,
+    spec: dead.mon!.spec,
+    x: dead.x,
+    y: dead.y,
+    room: dead.room,
+    pack: dead.pack,
+    name: dead.name,
+  };
   w.events.push({ t: 'window', id: o.id, kind: 'grief' });
+}
+
+/** The fallen twin rises where it fell (no reward a second time), and the survivor's grief ends. */
+function rise(w: World, st: BossState): void {
+  const r = st.rising!;
+  st.rising = null;
+  st.grief = false;
+  st.due = false;
+  const a = spawnMonster(w, r.spec, r.x, r.y, r.room, r.pack, r.name);
+  a.noReward = true;
+  a.state = 'chase';
+  a.life = a.def.maxLife * r.share;
+  const rs = states.get(a);
+  if (rs) {
+    rs.riseShare = r.share;
+    rs.begun = true;
+    rs.seenLife = a.life;
+  }
+  w.events.push({ t: 'window', id: a.id, kind: 'rise' });
 }
 
 /** The survivor casts the other's kind of blow: Ash sends Cinder's fire, Cinder sends Ash's steel. */
@@ -1312,6 +1484,8 @@ function steal(w: World, m: Actor, st: BossState, kind: TheftKind): void {
   shard.def = { ...shard.def, maxLife: life };
   shard.life = life;
   shard.name = SHARD_NAMES[kind];
+  // Sealed for a while: it cannot be touched or chosen as a target (a monster out of phase).
+  shard.phaseT = SHARD_SEALED_SECONDS;
   st.shards.push({ actor: shard, kind, angle });
   w.events.push({ t: 'window', id: m.id, kind: `stolen.${kind}` });
 }
@@ -1353,10 +1527,11 @@ function tickUnmaker(w: World, m: Actor, st: BossState, dt: number): void {
     steal(w, m, st, THEFT_ORDER[st.thefts]);
     st.thefts++;
   }
-  // The shards circle it.
+  // The shards circle it, sealed for a while after each theft.
   const t = w.t * 0.9;
   for (const s of st.shards) {
     if (!s.actor.alive) continue;
+    if (s.actor.phaseT > 0) s.actor.phaseT = Math.max(0, s.actor.phaseT - dt);
     s.actor.x = m.x + Math.cos(t + s.angle) * SHARD_ORBIT;
     s.actor.y = m.y + Math.sin(t + s.angle) * SHARD_ORBIT;
   }
@@ -1416,7 +1591,9 @@ export function bossReadout(w: World, m: Actor): string[] {
     case 'duellist':
       out.push(
         st.veiled
-          ? `Veiled: takes ${Math.round(VEIL_LESS * 100)}% less, no leech`
+          ? st.fullVeil
+            ? 'Veiled: takes nothing'
+            : `Veiled: takes ${Math.round(VEIL_LESS * 100)}% less, no leech`
           : st.flurryT > 0
             ? 'Lunging'
             : st.bareT > 0
@@ -1433,6 +1610,7 @@ export function bossReadout(w: World, m: Actor): string[] {
       break;
     case 'twins':
       if (st.grief) out.push('Grieving');
+      if (st.rising) out.push(`The other rises in ${Math.ceil(st.rising.t)} s`);
       break;
     case 'unmaker': {
       const held = st.shards.filter((s) => s.actor.alive).map((s) => s.kind);

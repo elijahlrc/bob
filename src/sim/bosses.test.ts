@@ -14,7 +14,9 @@ import {
   BROKEN_TAKEN,
   ECHO_EVERY,
   FLURRY_LANES,
-  FLURRY_TELL,
+  FLURRY_LUNGES,
+  FULL_VEIL_SECONDS,
+  SHARD_SEALED_SECONDS,
   FRACTURE_SECONDS,
   FRACTURE_TAKEN,
   MEND_PAUSE,
@@ -394,6 +396,12 @@ describe('the Unmaker (docs/BOSSES.md 9)', () => {
     const shard = st.shards[0].actor;
     shard.life = 0.001;
     const { rawHit } = await import('./combat');
+    // A new shard is sealed for a while: nothing touches it.
+    rawHit(w, shard, 1e6, 0, null);
+    expect(shard.alive).toBe(true);
+    expect(theftOf(w).res).toBeDefined();
+    run(w, SHARD_SEALED_SECONDS + 0.1);
+    m.stunT = 0;
     rawHit(w, shard, 1e6, 0, null);
     expect(theftOf(w).res).toBeUndefined();
     expect(w.sides[0].player.def.res[el]).toBeCloseTo(before[el]);
@@ -565,18 +573,32 @@ describe('the Veiled Duellist (docs/BOSSES.md 5b)', () => {
     expect(await crits(false)).toBeGreaterThan(20);
   });
 
-  it('the veil is up a third of the time; when it drops he lunges in a fan of lanes, then is bare', () => {
+  it('a light veil, then a full one he takes nothing behind; when it drops he lunges twice in fans of lanes, then is bare', async () => {
+    const { rawHit } = await import('./combat');
     const w = bossArena(42);
     const m = putBoss(w, 'duellist', 6, 0, 40);
     const st = bossState(m)!;
     expect(st.veiled).toBe(true);
+    expect(st.fullVeil).toBe(false);
     run(w, VEIL_SECONDS + 0.2);
+    expect(st.fullVeil).toBe(true);
+    const life = m.life;
+    rawHit(w, m, 1e6, 0, null);
+    expect(m.life).toBe(life);
+    run(w, FULL_VEIL_SECONDS);
     expect(st.veiled).toBe(false);
-    for (let i = 0; i < 60 * 3 && !w.effects.some((e) => e.label === 'Flurry'); i++) stepWorld(w);
-    const lanes = w.effects.filter((e) => e.label === 'Flurry');
-    expect(lanes).toHaveLength(FLURRY_LANES);
-    expect(lanes.every((e) => e.shape === 'lane' && !e.unavoidable)).toBe(true);
-    run(w, FLURRY_TELL + 0.2);
+    let fans = 0;
+    for (let i = 0; i < 60 * 3 && st.bareT <= 0; i++) {
+      stepWorld(w);
+      for (const e of w.events)
+        if (e.t === 'window' && e.id === m.id && e.kind === 'flurry') fans++;
+      const lanes = w.effects.filter((e) => e.label === 'Flurry');
+      if (lanes.length > 0) {
+        expect(lanes).toHaveLength(FLURRY_LANES);
+        expect(lanes.every((e) => e.shape === 'lane' && !e.unavoidable)).toBe(true);
+      }
+    }
+    expect(fans).toBe(FLURRY_LUNGES);
     expect(st.bareT).toBeGreaterThan(0);
     const dmg = [100, 0, 0, 0, 0];
     bossTaken(m, dmg);

@@ -972,11 +972,13 @@ export class GrimStyle extends StyleBase {
         .setTint(tint)
         .setTintMode(look?.fill ? Phaser.TintModes.FILL : Phaser.TintModes.MULTIPLY);
     }
-    // The Unremembered fades out of sight while it phases.
+    // The Unremembered fades out of sight while it phases; a sealed shard of the Unmaker's stays half seen.
     if (a.alive)
       d.sprite.setAlpha(
         a.phaseT > 0
-          ? 0.12
+          ? a.mon?.spec.type === 'shard'
+            ? 0.5
+            : 0.12
           : a.hold && a.state === 'idle'
             ? 0.4
             : !revealed(this.world, a)

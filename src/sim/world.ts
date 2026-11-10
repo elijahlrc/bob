@@ -828,7 +828,9 @@ function checkExit(w: World): void {
   // A Holdout is over when the last wave has come and gone.
   if (w.plan.type === 'holdout' && w.holdout.spawned < HOLDOUT_WAVES) return;
   for (const a of w.actors)
-    if (!a.isPlayer && a.alive && a.room === w.endRoom && !a.noReward) return;
+    // (A boss holds it shut even when it gives nothing: a risen twin, docs/BOSSES.md 22.)
+    if (!a.isPlayer && a.alive && a.room === w.endRoom && (!a.noReward || a.rarity === 'boss'))
+      return;
   // A Quarry opens its exit only when every champion has fallen, wherever it stood.
   if (w.plan.type === 'quarry' && w.actors.some((a) => a.alive && a.rarity === 'miniboss')) return;
   w.exitOpen = true;

@@ -934,3 +934,47 @@ window or comes from something that can be killed, and adds no damage (rule 5 is
 Mana is probed by none: the Siphoning mod was found too punishing on maps (the owner, 2026-10-29). The hooks are
 `bossRecovery`, `bossFlaskRecovery` and `bossLeechShare` (`sim/bosses.ts`), read where the character regenerates, recharges,
 leeches and drinks; the HUD's readout names the Witnesses' cut, the banner and the veil.
+
+## 22. A pass by deaths (2026-11-09)
+
+The owner, after charting where players die: of the runs that reached them, the Tollkeeper killed about one in four and
+the Siege Marshal's army about two in five (195 of its 228 kills were mages and archers), while every boss from map 30 on
+killed almost no one (none of 155 to the Duellist, about one each to the Engine, the Warden, the Twins and the Unmaker). So
+the first two are pulled back and the bosses with two or fewer deaths should each really test a part of a build.
+
+**Pulled back.** The Tollkeeper's damage is a fifth less (`dmgMult` 0.8 to 0.64; flail and rings alike). The Marshal's
+soldiers deal a fifth less (`SOLDIER_DAMAGE`); the Marshal himself is unchanged. Their profiles are scaled, so their spells and the blasts of their patterns are
+cut too.
+
+**The Veiled Duellist.** His cycle is now three parts of 3 s: a light veil (no crits, takes 70% less, no leech), a full
+veil (takes nothing, damage over time included), then the open, where he lunges twice (the second fan aimed where the
+character stepped to) and is bare until the veil rises. His own blows crit a quarter of the time for 180%.
+
+**The Magistrate.** Each Witness adds 25% to the Sentence (was 15%): about 70% of a curve pool with all four standing,
+rule 5's limit.
+
+**The Bulwark Engine.** The owner: it was a bag of life; what does it test? Its test is now the stun: its blows throw the
+character back 3 tiles and stun for 1.5 s (was 0.7 s, once in the boss lock as before), and a blow that stuns brings the
+grind down the line the character was thrown along. Its plates are unchanged.
+
+**The Prism Warden.** The owner: players at map 70 do not have their resistances capped (telemetry agrees: many carry one
+or two below zero), and it did too little damage to test them. It now resists fire, cold and lightning 30%, and every 12 s
+bursts in all three, a wave of each from its attunement on: a blast where the character stands, a ring round it, the blast
+again (3 of its blows each, about a quarter of a curve pool before resistance; each can be stepped out of). Its Fracture is
+doubled before its resistance (`FRACTURE_TAKEN` 0.4 to 1), so the element it left still takes 40% more than one it does not
+resist. A one-element build now takes about twice as long as a physical one (immune a third of the time, resisted the rest),
+at rule 4's ceiling.
+
+**The Sundered Twins.** A fallen twin rises where it fell 10 s later if the other still stands (no reward the second time),
+with half the life it last rose with (half, then a quarter: the fight always ends), so the two must fall close together.
+A boss holds the exit shut even when it gives no reward (`checkExit`).
+Grief is deadly: the survivor is 50% faster and deals 60% more (was 30% and 25%).
+
+**The Rotwife.** Each blow lays two stacks of its ailment; a rot patch every 1 s that lasts 12 s (was 1.4 s and 8 s). Her
+blows are 60% chaos (was 40%), so with her bleeds and ignites about half of what she deals is chaos, which goes past energy
+shield.
+
+**The Unmaker.** A shard is 8% of its life (was 4%) and cannot be touched or targeted for its first 6 s, so each theft is
+lived with before it can be undone.
+
+Judge the pass by the next week's deaths per run that reached each boss.

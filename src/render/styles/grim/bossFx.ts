@@ -361,7 +361,14 @@ export class BossFx {
     const c = this.pt(a.x, a.y);
     if (st.veiled) {
       // The veil: a shimmering sheet over him, and a crossed-out mark over his head (nothing critical gets through).
-      g.fillStyle(0x6a7ab8, 0.28 + 0.1 * Math.sin(time * 5)).fillEllipse(c.x, c.y - 44, 54, 100);
+      // The full veil (he takes nothing) is thicker.
+      const thick = st.fullVeil ? 0.22 : 0;
+      g.fillStyle(0x6a7ab8, 0.28 + thick + 0.1 * Math.sin(time * 5)).fillEllipse(
+        c.x,
+        c.y - 44,
+        54,
+        100,
+      );
       g.lineStyle(1.5, 0xc8d4ff, 0.6).strokeEllipse(c.x, c.y - 44, 54, 100);
       g.fillStyle(0x000000, 0.5).fillCircle(c.x, c.y - 100, 6);
       g.lineStyle(2, 0xc8d4ff, 1).strokeCircle(c.x, c.y - 100, 4);
@@ -605,6 +612,8 @@ export class BossFx {
       this.pulse(a.x, a.y, EXPOSED, 3);
     } else if (k === 'unveil') this.say(a.x, a.y, 'The veil drops', 0xc8d4ff);
     else if (k === 'veil') this.say(a.x, a.y, 'Veiled', 0xc8d4ff);
+    else if (k === 'fullVeil') this.say(a.x, a.y, 'Untouchable', 0xc8d4ff);
+    else if (k === 'burst') this.say(a.x, a.y, 'Prism burst', 0xffffff);
     else if (k === 'flurry') this.say(a.x, a.y, 'Flurry', 0xffffff);
     else if (k === 'bare') this.pulse(a.x, a.y, EXPOSED, 2);
     else if (k === 'broken') {

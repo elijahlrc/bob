@@ -1236,7 +1236,8 @@ export const MONSTER_TYPES: Record<MonsterTypeId, MonsterTypeDef> = {
     bossOnly: true,
     noBody: true,
     lifeMult: 0.4,
-    dmgMult: 0.8,
+    // 0.8 until 2026-11-09, when the owner cut it by a fifth: it killed about one in four of the runs that reached it.
+    dmgMult: 0.64,
     range: 1.6,
     attack: 'melee',
     speed: 2.9,
@@ -1280,7 +1281,8 @@ export const MONSTER_TYPES: Record<MonsterTypeId, MonsterTypeDef> = {
     speed: 6.7,
     attackTime: 0.8,
     radius: 0.65,
-    mods: [],
+    // His blows crit often and hard (the owner, 2026-11-09): a quarter of them, for 180%.
+    mods: [mod('critChance', 'inc', 400), mod('critMulti', 'base', 50)],
   },
   bulwarkEngine: {
     id: 'bulwarkEngine',
@@ -1408,7 +1410,8 @@ export const MONSTER_TYPES: Record<MonsterTypeId, MonsterTypeDef> = {
     faction: 'reliquary',
     body: 'prism',
     archetype: 'artillery',
-    defence: { es: 0.5 },
+    // Its elemental resistances were none until 2026-11-09 (the owner).
+    defence: { es: 0.5, res: { fire: 30, cold: 30, lightning: 30 } },
     bossOnly: true,
     noBody: true,
     lifeMult: 0.45,
@@ -1436,8 +1439,10 @@ export const MONSTER_TYPES: Record<MonsterTypeId, MonsterTypeDef> = {
     attack: 'melee',
     speed: 3.5,
     attackTime: 1.2,
+    // Her blows are 60% chaos (40% until 2026-11-09, the owner: more chaos), so with her bleeds and ignites about half of
+    // what she deals is chaos.
     radius: 0.85,
-    mods: [mod('convert.physical.chaos', 'base', 40)],
+    mods: [mod('convert.physical.chaos', 'base', 60)],
   },
   unmaker: {
     id: 'unmaker',
