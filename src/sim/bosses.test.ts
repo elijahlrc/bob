@@ -1,9 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import type { MonsterSpec } from '../calc/monster';
 import {
-  ADAPT_MAX,
-  ATTUNE_SECONDS,
-  ATTUNE_SHIFT,
   BAR_FLOOR,
   BAR_SHARE,
   BIG_HIT,
@@ -11,18 +8,13 @@ import {
   BOSS_IDS,
   BOSS_LOCK_SECONDS,
   BROKEN_SECONDS,
-  BROKEN_TAKEN,
   ECHO_EVERY,
   FLURRY_LANES,
   FLURRY_LUNGES,
   FULL_VEIL_SECONDS,
   SHARD_SEALED_SECONDS,
-  FRACTURE_SECONDS,
-  FRACTURE_TAKEN,
   MEND_PAUSE,
   HORN_TELL,
-  PLATED_LESS,
-  ROT_REGEN,
   ROUTED_SECONDS,
   THEFT_AT,
   TOLL_EVERY,
@@ -35,8 +27,6 @@ import {
   bossForMap,
   type BossId,
 } from '../data/bosses';
-import { PROBES, durabilityTable } from '../calc/matrix';
-import { typeProfile } from '../data/defence';
 import { MONSTER_TYPES, type MonsterTypeId } from '../data/monsters';
 import { THEMES } from '../data/themes';
 import { makeMapPlan } from '../gen/mapPlan';
@@ -853,87 +843,6 @@ describe('no boss can out-heal a build (docs/BOSSES.md 2, rule 10)', () => {
       run(w, 0.5);
       expect(m.life, `tick ${i}`).toBeLessThanOrEqual(before - 10 + 1e-6);
     }
-  });
-});
-
-describe('the kill-side ceiling (docs/BOSSES.md 2, rule 4)', () => {
-  /**
-   * How much longer each reference damage profile takes to kill a boss over a whole fight than a plain monster: its defence
-   * profile through the build matrix, with the windows of its fight weighed in by time. A fight of `FIGHT` seconds at the
-   * curve's damage is assumed where a rate (a regrowth) matters.
-   */
-  const FIGHT = 60;
-  function wholeFight(id: BossId): Record<string, number> {
-    const def = BOSSES[id];
-    // The Twins are two bodies of equal life: the fight is the mean of their two tables.
-    const tables = [def.type, ...(def.partners ?? [])].map((ty) =>
-      durabilityTable(typeProfile(MONSTER_TYPES[ty]), def.map),
-    );
-    const out: Record<string, number> = {};
-    for (const pr of PROBES) {
-      let f = tables.reduce((n, tb) => n + tb[pr.id], 0) / tables.length;
-      const spell = !pr.attack && !pr.dot;
-      if (id === 'magistrate' && spell) f /= 0.75;
-      if (id === 'prismWarden' && pr.dtype >= 1 && pr.dtype <= 3) {
-        // Immune for one attunement of three, Fractured for the first seconds of the next.
-        const cycle = 3 * (ATTUNE_SECONDS + ATTUNE_SHIFT);
-        f /= (cycle - ATTUNE_SECONDS + FRACTURE_SECONDS * FRACTURE_TAKEN) / cycle;
-      }
-      // The Rotwife regrows unless something eats at her: hits that leave no ailment must outpace it.
-      if (id === 'rotwife' && !pr.dot) f /= 1 - ROT_REGEN * FIGHT;
-      out[pr.id] = f;
-    }
-    return out;
-  }
-
-  it.each(BOSS_IDS)('%s: no damage profile takes more than twice its mean to kill it', (id) => {
-    const f = wholeFight(id);
-    const vals = Object.values(f);
-    const mean = vals.reduce((a, b) => a + b, 0) / vals.length;
-    for (const [probe, v] of Object.entries(f))
-      expect(
-        v / mean,
-        `${id} ${probe} (${v.toFixed(2)} against a mean of ${mean.toFixed(2)})`,
-      ).toBeLessThanOrEqual(2);
-  });
-
-  it('the Engine: a build of the smallest hits takes at most twice as long as one of the biggest', () => {
-    // Per cycle: the plated stretch (the bar worn down at the hits' weight, the damage cut), then the broken window.
-    const killTime = (weight: number, dps: number) => {
-      const bar = BAR_SHARE;
-      let life = 1;
-      let t = 0;
-      while (life > 0 && t < 1e4) {
-        const raw = bar / weight;
-        const plated = raw * (1 - PLATED_LESS);
-        if (plated >= life) return t + life / (dps * (1 - PLATED_LESS));
-        life -= plated;
-        t += raw / dps;
-        const open = BROKEN_SECONDS * dps * (1 + BROKEN_TAKEN);
-        if (open >= life) return t + life / (dps * (1 + BROKEN_TAKEN));
-        life -= open;
-        t += BROKEN_SECONDS;
-      }
-      return t;
-    };
-    for (const dps of [0.005, 0.01, 0.02, 0.05, 0.1]) {
-      const small = killTime(BAR_FLOOR, dps);
-      const big = killTime(1, dps);
-      expect(small / big, `at ${dps} of its life a second`).toBeLessThanOrEqual(2);
-      // Damage over time is not reduced, and chips at the floor: it never takes longer than the smallest hits.
-      expect(1 / dps / small, `dot at ${dps}`).toBeLessThanOrEqual(2);
-    }
-  });
-
-  it('the Duellist: the veil costs a build of crits at most a third more time', () => {
-    // Behind the veil a hit that would have crit lands at its base; the best case for a crit build is a 5x multiplier.
-    const veil = VEIL_SECONDS / VEIL_CYCLE;
-    const loss = 1 / (1 - veil * (1 - 1 / 5));
-    expect(loss).toBeLessThanOrEqual(1.4);
-  });
-
-  it('the Unmaker hardens a single-type build to at most 2.5 times', () => {
-    expect(1 / (1 - ADAPT_MAX)).toBeLessThanOrEqual(2.5);
   });
 });
 

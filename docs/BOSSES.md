@@ -70,10 +70,8 @@ section 13.
 3. **No hard counters to a way of dealing damage.** A boss is never immune to a damage type for the whole fight, never
    immune to damage over time, minions, totems or traps, never reflects damage, and never seals the character's main
    skill. Immunities are windows, and every window has an opposite (a weakness, an exposure) that follows it.
-4. **Kill-side ceiling.** Averaged over a whole fight (each phase weighted by its expected time), no reference damage
-   profile of `calc/matrix.ts` may take more than **2×** as long to kill the boss as the boss's mean over the profiles.
-   The Courser and the Unmaker are allowed 2.5× for melee and mono-type profiles respectively, because those are their
-   stated tests. A unit test reads each boss's profile and its windows and holds it to this.
+4. _Removed (the owner, 2026-11-10)._ It was a kill-side ceiling: no damage profile of `calc/matrix.ts` could take more
+   than twice the boss's mean over the profiles to kill it, held by a test. The number stays so the later rules keep theirs.
 5. **Survive-side ceiling.** No single unavoidable hit may exceed **70%** of the life and energy shield of a reference
    character on the curve for that map (one built by the bot, section 13) at full life, with no investment in the defence
    the boss tests. A blast that the character can step out of may hit harder; then the rule is that a safe spot always
@@ -441,7 +439,7 @@ steals hangs round it as glowing shards, and it **wears** what it has taken.
 | Balanced, overcapped                                  | The best: each theft costs it little.                                                                                                                                           |
 | One great pillar (a single defence, a single element) | The worst: the theft takes the pillar, and the adaptation takes the element. Guard: thefts last only while their shard lives, and shards are frail and come first in targeting. |
 | Area damage, chain                                    | Good: shards die in passing.                                                                                                                                                    |
-| Mono-type damage                                      | Up to −40% while it adapts, about 1.5× over the fight; allowed up to 2.5× (rule 4).                                                                                             |
+| Mono-type damage                                      | Up to −40% while it adapts, about 1.5× over the fight.                                                                                                                          |
 | Flask-reliant                                         | Hurt by the fourth theft, so it comes last, at 20%.                                                                                                                             |
 | Minions, totems                                       | Supports stolen from the summon gem weaken the minions; shards die to minions quickly.                                                                                          |
 
@@ -729,7 +727,7 @@ Built the same day, all milestones at once (the user asked for the whole plan wi
 | The tells                                                                            | `src/render/styles/grim/bossFx.ts`; the figures in `render/style/figure.ts`                                |
 | The boss bar, the card, ailment and theft chips                                      | `src/ui/Hud.tsx`, `src/ui/BossCard.tsx`                                                                    |
 | The card and readiness at camp; the offer line                                       | `src/ui/Camp.tsx`, `src/ui/OfferInfo.tsx`, `src/run/bossInfo.ts`                                           |
-| Tests                                                                                | `src/sim/bosses.test.ts` (every mechanic, the boss maps, rule 4)                                           |
+| Tests                                                                                | `src/sim/bosses.test.ts` (every mechanic, the boss maps)                                                   |
 | The gauntlet                                                                         | `scripts/boss-gauntlet.ts`                                                                                 |
 | Dev                                                                                  | `__dev.fight(id, { level, until })`                                                                        |
 
@@ -962,8 +960,8 @@ or two below zero), and it did too little damage to test them. It now resists fi
 bursts in all three, a wave of each from its attunement on: a blast where the character stands, a ring round it, the blast
 again (3 of its blows each, about a quarter of a curve pool before resistance; each can be stepped out of). Its Fracture is
 doubled before its resistance (`FRACTURE_TAKEN` 0.4 to 1), so the element it left still takes 40% more than one it does not
-resist. A one-element build now takes about twice as long as a physical one (immune a third of the time, resisted the rest),
-at rule 4's ceiling.
+resist. A one-element build now takes about twice as long as a physical one (immune a third of the time, resisted the rest).
+Rule 4, the kill-side ceiling it would have met, was removed the next day (the owner).
 
 **The Sundered Twins.** A fallen twin rises where it fell 10 s later if the other still stands (no reward the second time),
 with half the life it last rose with (half, then a quarter: the fight always ends), so the two must fall close together.

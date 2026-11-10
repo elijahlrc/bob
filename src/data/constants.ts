@@ -272,10 +272,14 @@ export const MONSTER_DAMAGE_MULT = 1.3;
  * life on hit cut, fewer swings rather than softer ones). A lever: 1 is the types' own attack times.
  */
 export const MONSTER_ATTACK_SPEED = 0.75;
-/** Early-map easing: monster life and damage ramp from these fractions to full by EASE_LEVEL. */
+/**
+ * Early-map easing: monster life and damage ramp from these fractions to full by EASE_LEVEL. Life 0.5 and damage 0.6
+ * until 2026-11-10 (the owner: maps 5 to 20 were still too hard, 2.5% to 5% of the runs that reached each ordinary map died
+ * on it).
+ */
 export const EASE_LEVEL = 20;
-export const EASE_LIFE = 0.5;
-export const EASE_DAMAGE = 0.6;
+export const EASE_LIFE = 0.4;
+export const EASE_DAMAGE = 0.45;
 export function easeLife(m: number): number {
   return EASE_LIFE + (1 - EASE_LIFE) * Math.min(1, (m - 1) / (EASE_LEVEL - 1));
 }

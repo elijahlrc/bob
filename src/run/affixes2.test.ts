@@ -46,8 +46,11 @@ describe('affix strength follows the level band (docs/MAPS.md 6.1)', () => {
     expect(life(10)).toBeLessThan(life(40));
     expect(life(40)).toBeLessThan(life(70));
     const def = mapAffixDef('moreLife');
-    for (const lvl of [10, 40, 70])
-      expect(affixText(def, lvl)).toContain(`${Math.round((life(lvl) - 1) * 100)}%`);
+    // A monster's life is a whole number, so where it is small the measured share is off by a point at most.
+    for (const lvl of [10, 40, 70]) {
+      const said = Number(/(\d+)%/.exec(affixText(def, lvl))![1]);
+      expect(Math.abs(said - (life(lvl) - 1) * 100)).toBeLessThan(1);
+    }
   });
 
   it('rare packs scale to at least one', () => {
