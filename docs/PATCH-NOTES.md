@@ -4,6 +4,15 @@ Player-facing notes, newest first, shown on the Patch notes screen of the main m
 would notice. Plain text: no markdown emphasis or code, no first person, no file names or internal terms, nothing that did not
 change, and our own names only. Dash bullets under plain headings.
 
+## 2026-11-10
+
+- Early maps are easier, most of all the first few, with monsters back to full strength by level 20.
+- The Tollkeeper and the Siege Marshal's soldiers deal a fifth less damage.
+- Seven later bosses are harder, each testing a different part of a build: the Veiled Duellist, Magistrate, Bulwark Engine, Prism Warden, Sundered Twins, Rotwife and Unmaker.
+- Hallowed Relic heals a tenth as much, and only you and the minions within its nova.
+- Arrow Tempest on Phantom Toss now bursts where the shot lands instead of turning back and hitting nothing.
+- A flask with a cleansing affix is no longer drunk just to cleanse; while there is something to cleanse, it is drunk a little sooner than usual.
+
 ## 2026-11-08
 
 - Added additional tutorial dialogs and streamlined equipping flow.
