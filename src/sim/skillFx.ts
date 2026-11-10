@@ -864,7 +864,8 @@ function tickRelicRegen(s: Side, dt: number): void {
     noteGain(p, g.name, p.life - l0);
   }
   for (const m of s.minions)
-    if (m.alive && g.reached.includes(m.id)) m.life = Math.min(m.def.maxLife, m.life + g.minions * dt);
+    if (m.alive && g.reached.includes(m.id))
+      m.life = Math.min(m.def.maxLife, m.life + g.minions * dt);
 }
 
 // ---- Frost Ring: cast on the character's Glacier Dart projectiles
