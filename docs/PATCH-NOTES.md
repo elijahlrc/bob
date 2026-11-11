@@ -10,8 +10,10 @@ change, and our own names only. Dash bullets under plain headings.
 - The Tollkeeper and the Siege Marshal's soldiers deal a fifth less damage.
 - Seven later bosses are harder, each testing a different part of a build: the Veiled Duellist, Magistrate, Bulwark Engine, Prism Warden, Sundered Twins, Rotwife and Unmaker.
 - Hallowed Relic heals a tenth as much, and only you and the minions within its nova.
-- Arrow Tempest on Phantom Toss now bursts where the shot lands instead of turning back and hitting nothing.
+- Arrow Tempest no longer lobs its shots: each flies as the skill's own shots do and bursts into a ring of arrows where it ends, or where Phantom Toss turns back.
 - A flask with a cleansing affix is no longer drunk just to cleanse; while there is something to cleanse, it is drunk a little sooner than usual.
+- The Last map tab splits the hits aimed at you into attacks, spells and unavoidable hits, with how many you evaded and blocked.
+- Comparing flasks shows how full each one is.
 
 ## 2026-11-08
 
