@@ -1528,6 +1528,7 @@ _(Filled in during implementation: date, decision, reason.)_
 | 2026-11-10 | Boss rule 4, the kill-side ceiling (no damage profile may take more than twice a boss's mean to kill it), is removed with its test. | The owner. |
 | 2026-11-10 | The early ease starts lower: monsters at level 1 have 40% of their life (was 50%) and deal 45% of their damage (was 60%), still full by level 20 (`EASE_*`). | The owner: maps 5 to 20 were still too hard (2.5% to 5% of the runs that reached each ordinary map died on it, over 14 days). |
 | 2026-11-10 | Arrow Tempest no longer lobs its shot onto the target (the reference support does): the skill fires its own shots as it always does, and each bursts into a ring of the extra projectiles where it ends (on what it hit, at a wall, at the end of its range, or where a returning shot turns). The ring spares what the shot struck and does not return. | The owner: the lob was dull and took Phantom Toss's flight away. |
+| 2026-11-10 | An Arrow Tempest shot that pierces bursts out of the first enemy it hits (not where it ends), and a returning shot (Phantom Toss) that hits a wall turns back there instead of vanishing. A ring at a wall starts from the open side of it. | The owner: in rooms the toss hit the wall behind the pack and its ring went off inside the wall, out of sight. |
 
 ## Appendix B — Glossary
 

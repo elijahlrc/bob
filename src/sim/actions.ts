@@ -904,6 +904,31 @@ function endProjectile(w: World, pr: World['projectiles'][number], fate: 0 | 1 |
 }
 
 /** Move projectiles, resolve wall and enemy collisions. */
+/** Whether a shot comes back to its owner from here: a skill whose projectiles return, on its way out, from an owner standing. */
+function turnsBack(pr: Projectile, owner: Actor | undefined): boolean {
+  const b = pr.profile.skill.behaviour;
+  // A shot that comes down where it was aimed (a mortar's) lands there, even from a skill whose projectiles return.
+  const lands = pr.kind === 'mortar' || pr.kind === 'creep';
+  return b.kind === 'projectile' && !!b.returns && !lands && !pr.back && !!owner?.alive;
+}
+
+/** Turn around and fly back to the owner, hitting everything again on the way. */
+function turnBack(pr: Projectile, owner: Actor): void {
+  const dx = owner.x - pr.x;
+  const dy = owner.y - pr.y;
+  const d = Math.hypot(dx, dy) || 1;
+  const speed = Math.hypot(pr.vx, pr.vy);
+  pr.vx = (dx / d) * speed;
+  pr.vy = (dy / d) * speed;
+  pr.back = true;
+  pr.travelled = 0;
+  pr.maxRange = d + 1;
+  pr.hitIds = [];
+  pr.pierceLeft = pr.profile.pierce;
+  const rm = pr.profile.skill.returnMore;
+  if (rm) pr.profile = scaleProfile(pr.profile, 1 + rm / 100);
+}
+
 export function updateProjectiles(w: World, dt: number): void {
   const list = w.projectiles;
   let j = 0;
@@ -951,38 +976,33 @@ export function updateProjectiles(w: World, dt: number): void {
           pr.vy = Math.sin(ang) * sp;
           continue;
         }
+        // What happens at the wall happens on the open side of it.
+        pr.x -= (pr.vx * dt) / steps;
+        pr.y -= (pr.vy * dt) / steps;
+        if (turnsBack(pr, owner)) {
+          // A shot that comes back (Phantom Toss) turns at the wall, as at the end of its range.
+          if (pr.ring) {
+            projectileLanded(w, pr, owner);
+            pr.ring = 0;
+          }
+          turnBack(pr, owner!);
+          continue;
+        }
         if (pr.profile.skill.fuse && owner?.isPlayer) stickArrow(owner.side!, pr, null);
-        if (pr.explodeRadius > 0)
-          explode(w, owner, pr, pr.x - (pr.vx * dt) / steps, pr.y - (pr.vy * dt) / steps);
+        if (pr.explodeRadius > 0) explode(w, owner, pr, pr.x, pr.y);
         projectileLanded(w, pr, owner);
         endProjectile(w, pr, 0);
         alive = false;
         break;
       }
       if (pr.travelled >= pr.maxRange) {
-        const b = pr.profile.skill.behaviour;
-        // A shot that comes down where it was aimed (a mortar's) lands there, even from a skill whose projectiles return.
-        const lands = pr.kind === 'mortar' || pr.kind === 'creep';
-        if (b.kind === 'projectile' && b.returns && !lands && !pr.back && owner?.alive) {
-          // An Arrow Tempest shot bursts into its ring where it turns (sparing what it struck on the way out), once.
+        if (turnsBack(pr, owner)) {
+          // An Arrow Tempest shot that hit nothing on the way out bursts into its ring where it turns.
           if (pr.ring) {
             projectileLanded(w, pr, owner);
             pr.ring = 0;
           }
-          // Turn around and fly back to the owner, hitting everything again on the way.
-          const dx = owner.x - pr.x;
-          const dy = owner.y - pr.y;
-          const d = Math.hypot(dx, dy) || 1;
-          const speed = Math.hypot(pr.vx, pr.vy);
-          pr.vx = (dx / d) * speed;
-          pr.vy = (dy / d) * speed;
-          pr.back = true;
-          pr.travelled = 0;
-          pr.maxRange = d + 1;
-          pr.hitIds = [];
-          pr.pierceLeft = pr.profile.pierce;
-          const rm = pr.profile.skill.returnMore;
-          if (rm) pr.profile = scaleProfile(pr.profile, 1 + rm / 100);
+          turnBack(pr, owner!);
         } else {
           // An arrow fired into the air comes down and bursts, on the spot it was thrown to (not a step past it).
           if (pr.kind === 'mortar' || pr.kind === 'creep') {
@@ -1056,8 +1076,14 @@ export function updateProjectiles(w: World, dt: number): void {
           )
             afterStrike(w, owner, shotAction(pr, owner), e);
         }
-        if (pr.pierceLeft > 0) pr.pierceLeft--;
-        else if (afterProjectileHit(w, pr, owner)) break;
+        if (pr.pierceLeft > 0) {
+          // An Arrow Tempest shot that pierces bursts out of the first enemy it hits (the ring spares that enemy), and flies on.
+          if (pr.ring) {
+            projectileLanded(w, pr, owner);
+            pr.ring = 0;
+          }
+          pr.pierceLeft--;
+        } else if (afterProjectileHit(w, pr, owner)) break;
         else {
           // A thrown shield shatters where it hits, and an Arrow Tempest shot bursts there (one that forked bursts where its
           // forks end instead).

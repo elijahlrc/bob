@@ -492,7 +492,8 @@ export function afterProjectileHit(w: World, pr: Projectile, owner: Actor | unde
 
 /**
  * A projectile that ends (an Arrow Tempest shot, a thrown shield) or reaches the end of its way (Whirl Shot) sends its arrows
- * out all round. The arrows of a ring do not come back, and spare what the shot struck; a Whirl Shot's scatter does not.
+ * out all round; an Arrow Tempest shot that pierces does so at the first enemy it hits. The arrows of a ring do not come back,
+ * and spare what the shot struck; a Whirl Shot's scatter does not.
  */
 export function projectileLanded(w: World, pr: Projectile, owner: Actor | undefined): void {
   if (pr.kind === 'mirror' && owner) mirrorLanded(w, owner.side!, pr);
