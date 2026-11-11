@@ -283,10 +283,10 @@ export type Projectile = {
   /** Forks left (a projectile forks once), and chains left. */
   forkLeft: number;
   chainLeft: number;
-  /** An arrow that lands and bursts into a ring (nova), or goes on to scatter at its end (tornado); the arrows it sends. */
+  /** A shot that bursts into a ring where it ends (Arrow Tempest), or scatters at its end (tornado); the arrows it sends. */
   /** An orb's time to its next pulse. */
   pulseT?: number;
-  kind?: 'nova' | 'tornado' | 'mortar' | 'shield' | 'orb' | 'mirror' | 'creep';
+  kind?: 'tornado' | 'mortar' | 'shield' | 'orb' | 'mirror' | 'creep';
   ring?: number;
   /** A lobbed orb: hops left, each a burst further on (Slag Lob). */
   bouncesLeft?: number;

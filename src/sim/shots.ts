@@ -30,6 +30,8 @@ export type PendingShot = {
   aimId: number;
   hitIds: number[];
   dtype: number;
+  /** The arrows it bursts into where it ends (Arrow Tempest). */
+  ring?: number;
 };
 
 const FORK_ANGLE = (60 * Math.PI) / 180;
@@ -165,11 +167,14 @@ export function fireProjectiles(w: World, a: Actor, act: Action): void {
   const p = act.profile;
   const b = p.skill.behaviour;
   if (b.kind !== 'projectile') return;
-  const n = p.projectiles;
   const base = Math.atan2(act.aimY - a.y, act.aimX - a.x);
   const range = (b.range ?? 9) + 2;
   const explode = (b.explodeRadius ?? 0) * p.radiusMult;
   const mode = p.projMode;
+  // Arrow Tempest: the skill fires its own shots, each flying as the skill's do, and each bursts into a ring of the extra
+  // projectiles where it ends (on what it hit, at a wall, at the end of its range, or where it turns to come back).
+  const ring = mode.nova ? Math.max(1, p.projectiles - b.count) : undefined;
+  const n = ring ? Math.min(p.projectiles, b.count) : p.projectiles;
   // Projectiles that pierce neither fork nor chain.
   const fork = mode.fork && p.pierce <= 0 ? 1 : 0;
   const chain = p.pierce <= 0 ? p.chains : 0;
@@ -224,18 +229,6 @@ export function fireProjectiles(w: World, a: Actor, act: Action): void {
     });
     return;
   }
-  if (mode.nova) {
-    // The arrow goes up and comes down at the target; the ring comes from where it lands.
-    launch(w, a, p, act.hand, a.x, a.y, base, {
-      hitIds: [],
-      aimId: act.targetId,
-      range: Math.min(range, Math.max(1, aimDist)),
-      pierce: 99,
-      kind: 'nova',
-      ring: n,
-    });
-    return;
-  }
   if (p.skill.bounces) {
     // Orbs lobbed to the spot aimed at, one beside the other for each extra projectile; each bursts as it lands and hops on
     // (`bounceLob`). The sheet repeats `LOB_SIDE` (src/calc/afterHit.ts).
@@ -273,6 +266,7 @@ export function fireProjectiles(w: World, a: Actor, act: Action): void {
         explode: m.radius * p.radiusMult,
         pierce: 999,
         kind: 'mortar',
+        ring,
       });
     }
     return;
@@ -311,6 +305,7 @@ export function fireProjectiles(w: World, a: Actor, act: Action): void {
         aimId: act.targetId,
         hitIds: [],
         dtype: 0,
+        ring,
       };
       if (i === 0) launchShot(w, shot, range, explode, fork, chain);
       else a.side!.shots.push(shot);
@@ -336,6 +331,7 @@ export function fireProjectiles(w: World, a: Actor, act: Action): void {
           explode,
           fork,
           chain,
+          ring,
         },
       );
       if (i === Math.floor((n - 1) / 2)) pr.lead = true;
@@ -347,6 +343,7 @@ export function fireProjectiles(w: World, a: Actor, act: Action): void {
         explode,
         fork,
         chain,
+        ring,
       });
       if (i === Math.floor((n - 1) / 2)) pr.lead = true;
     }
@@ -370,6 +367,7 @@ function launchShot(
     explode,
     fork,
     chain,
+    ring: s.ring,
   });
 }
 
@@ -492,20 +490,25 @@ export function afterProjectileHit(w: World, pr: Projectile, owner: Actor | unde
   return false;
 }
 
-/** A projectile that lands (Arrow Tempest) or reaches the end of its way (Whirl Shot) sends its arrows out all round. */
+/**
+ * A projectile that ends (an Arrow Tempest shot, a thrown shield) or reaches the end of its way (Whirl Shot) sends its arrows
+ * out all round. The arrows of a ring do not come back, and spare what the shot struck; a Whirl Shot's scatter does not.
+ */
 export function projectileLanded(w: World, pr: Projectile, owner: Actor | undefined): void {
   if (pr.kind === 'mirror' && owner) mirrorLanded(w, owner.side!, pr);
   if (!pr.ring || !owner) return;
   const shield = pr.kind === 'shield' ? pr.profile.skill.shield : undefined;
-  const p = shield ? scaleProfile(pr.profile, 1 - shield.less / 100) : pr.profile;
-  // The shards do not strike again what the shield did.
-  const hitIds: number[] = shield ? [...pr.hitIds] : [];
+  const scatter = pr.kind === 'tornado';
+  const b = pr.profile.skill.behaviour;
+  const own =
+    b.kind === 'projectile' && b.returns
+      ? { ...pr.profile, skill: { ...pr.profile.skill, behaviour: { ...b, returns: false } } }
+      : pr.profile;
+  const p = shield ? scaleProfile(own, 1 - shield.less / 100) : own;
+  const hitIds: number[] = scatter ? [] : [...pr.hitIds];
   const phase = w.rngCombat.float(0, Math.PI * 2);
   for (let i = 0; i < pr.ring; i++) {
-    const ang =
-      pr.kind === 'nova' || shield
-        ? phase + (i / pr.ring) * Math.PI * 2
-        : w.rngCombat.float(0, Math.PI * 2);
+    const ang = scatter ? w.rngCombat.float(0, Math.PI * 2) : phase + (i / pr.ring) * Math.PI * 2;
     launch(w, owner, p, pr.hand, pr.x, pr.y, ang, {
       hitIds,
       aimId: pr.aimId,

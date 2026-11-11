@@ -131,7 +131,7 @@ export function bodyOf(p: Projectile, bolt = false): Body {
 
 /** Whether the flight is a lob that goes up and comes down (the arrow of a nova, a mortar shell). */
 export function isLob(p: Projectile): boolean {
-  return p.kind === 'mortar' || p.kind === 'nova';
+  return p.kind === 'mortar';
 }
 
 /**

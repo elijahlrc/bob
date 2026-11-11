@@ -137,7 +137,7 @@ describe('Fork, Chain, Arrow Tempest and Whirl Shot', () => {
     expect(other.life).toBeLessThan(1e9);
   });
 
-  it('Arrow Tempest lands the shot at the target and sends a ring from there', () => {
+  it('Arrow Tempest: the shot bursts into a ring where it ends, which reaches the enemies about it', () => {
     const { world, dummy } = createDummyWorld(holding('bow_3', ['snareShot', 'arrowTempest']), {
       distance: 4,
       maxTime: 60,

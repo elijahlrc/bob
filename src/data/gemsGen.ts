@@ -8473,8 +8473,7 @@ export const GEN_SUPPORT_GEMS: SupportGemDef[] = [
         value: [-40, -26],
       },
     ],
-    description:
-      'The shot lands at the target place and four more arrows fly out from it in a ring.',
+    description: 'Each shot bursts into a ring of four more arrows where it ends.',
   },
   {
     kind: 'support',

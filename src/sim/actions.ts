@@ -961,10 +961,14 @@ export function updateProjectiles(w: World, dt: number): void {
       }
       if (pr.travelled >= pr.maxRange) {
         const b = pr.profile.skill.behaviour;
-        // A shot that comes down where it was aimed (Arrow Tempest's, a mortar's) lands there, even from a skill whose
-        // projectiles return: turning back, it would pass through everything and never burst.
-        const lands = pr.kind === 'nova' || pr.kind === 'mortar' || pr.kind === 'creep';
+        // A shot that comes down where it was aimed (a mortar's) lands there, even from a skill whose projectiles return.
+        const lands = pr.kind === 'mortar' || pr.kind === 'creep';
         if (b.kind === 'projectile' && b.returns && !lands && !pr.back && owner?.alive) {
+          // An Arrow Tempest shot bursts into its ring where it turns (sparing what it struck on the way out), once.
+          if (pr.ring) {
+            projectileLanded(w, pr, owner);
+            pr.ring = 0;
+          }
           // Turn around and fly back to the owner, hitting everything again on the way.
           const dx = owner.x - pr.x;
           const dy = owner.y - pr.y;
@@ -1009,8 +1013,8 @@ export function updateProjectiles(w: World, dt: number): void {
       for (let k = 0; k < na + nm; k++) {
         const e = k < na ? w.actors[k] : foes[k - na];
         if (!e.alive || e.team === pr.team || pr.hitIds.includes(e.id)) continue;
-        // The payload of an Arrow Tempest passes through everything on its way down.
-        if (pr.kind === 'nova' || pr.kind === 'mortar' || pr.kind === 'orb') continue;
+        // An arrow fired into the air passes over everything on its way down; an orb strikes nothing by touching it.
+        if (pr.kind === 'mortar' || pr.kind === 'orb') continue;
         const rr = e.r + pr.r;
         const dx = e.x - pr.x;
         const dy = e.y - pr.y;
@@ -1019,6 +1023,7 @@ export function updateProjectiles(w: World, dt: number): void {
         pr.lastHitId = e.id;
         if (pr.explodeRadius > 0) {
           explode(w, owner, pr, pr.x, pr.y);
+          projectileLanded(w, pr, owner);
           endProjectile(w, pr, 3);
           alive = false;
           break;
@@ -1054,8 +1059,10 @@ export function updateProjectiles(w: World, dt: number): void {
         if (pr.pierceLeft > 0) pr.pierceLeft--;
         else if (afterProjectileHit(w, pr, owner)) break;
         else {
-          // A thrown shield shatters where it hits.
-          if (pr.kind === 'shield' || pr.kind === 'mirror') projectileLanded(w, pr, owner);
+          // A thrown shield shatters where it hits, and an Arrow Tempest shot bursts there (one that forked bursts where its
+          // forks end instead).
+          if (pr.kind === 'shield' || pr.kind === 'mirror' || (pr.ring && pr.forkLeft === 0))
+            projectileLanded(w, pr, owner);
           endProjectile(w, pr, 2);
           alive = false;
           break;

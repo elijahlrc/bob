@@ -58,9 +58,8 @@ const proj = (over: Partial<Projectile>, type: 'attack' | 'spell' = 'attack'): P
   }) as unknown as Projectile;
 
 describe('what a projectile looks like', () => {
-  it('a mortar shell and a nova arrow are lobs: up and down, on the ground at both ends', () => {
+  it('a mortar shell is a lob: up and down, on the ground at both ends', () => {
     expect(isLob(proj({ kind: 'mortar' }))).toBe(true);
-    expect(isLob(proj({ kind: 'nova' }))).toBe(true);
     expect(isLob(proj({}))).toBe(false);
     const at = (u: number) => lobHeight(proj({ kind: 'mortar', travelled: 6 * u }));
     expect(at(0)).toBe(0);
