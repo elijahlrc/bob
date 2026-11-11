@@ -14,6 +14,8 @@ change, and our own names only. Dash bullets under plain headings.
 - A flask with a cleansing affix is no longer drunk just to cleanse; while there is something to cleanse, it is drunk a little sooner than usual.
 - The Last map tab splits the hits aimed at you into attacks, spells and unavoidable hits, with how many you evaded and blocked.
 - Comparing flasks shows how full each one is.
+- Phantom Toss turns back at a wall instead of vanishing, and Arrow Tempest on a piercing shot bursts at the first enemy it hits.
+- Clean up old items can also remove duplicate gems, keeping one copy of each in the bag.
 
 ## 2026-11-08
 
