@@ -29,10 +29,12 @@ import {
   monsterSrc,
   noteDamage,
   noteDealt,
+  noteAimed,
   noteHit,
   noteGain,
   noteMiss,
   notePools,
+  type AimKind,
   type DmgSrc,
   type DotShare,
 } from './ledger';
@@ -555,9 +557,13 @@ export function applyHit(w: World, src: Actor, dst: Actor, p: SkillProfile, res:
     dst.isPlayer || dst.team === MONSTERS || (src.side && dst.team !== src.team)
       ? sourceOf(src, dst, p)
       : undefined;
+  // The report counts an enemy's attacks and spells at the character by what became of them.
+  const aim: AimKind | null =
+    dst.isPlayer && src.team !== dst.team ? (p.isAttack ? 'attack' : 'spell') : null;
   if (res.outcome === 'miss') {
     w.events.push({ t: 'miss', src: src.id, dst: dst.id });
     if (how) noteMiss(w, dst, how, false);
+    if (aim) noteAimed(dst, aim, 'evaded');
     if (dst.isPlayer && p.isAttack && src.team !== dst.team) evaded(w, dst.side!);
     wake(w, dst);
     return;
@@ -651,6 +657,7 @@ export function applyHit(w: World, src: Actor, dst: Actor, p: SkillProfile, res:
   }
   if (res.outcome === 'block') {
     blocked(w, src, dst, p.isAttack, how);
+    if (aim) noteAimed(dst, aim, 'blocked');
     // A skill that wears blocking down leaves a blocking enemy Overpowered.
     if (src.isPlayer && dst.team !== src.team) rollStatuses(w, dst, p, true);
     return;
@@ -679,6 +686,7 @@ export function applyHit(w: World, src: Actor, dst: Actor, p: SkillProfile, res:
     ...(!src.isPlayer && src.side ? { side: src.side.id } : {}),
   });
   if (how) noteHit(w, dst, how, res.total, res.crit);
+  if (aim) noteAimed(dst, aim, 'landed');
   if (dst.isPlayer) logDamage(w, dst, src, src.name, dtype, res.total);
   src.since.hit = 0;
   dst.since.beenHit = 0;
@@ -1292,6 +1300,8 @@ function blocked(
 export function blastAvoided(w: World, e: GroundEffect, dst: Actor, label: string): boolean {
   if (!e.blockedBy) return false;
   const attack = e.blockedBy === 'attack';
+  // The report's count of attacks and spells at the character takes a blast that would hurt (a hit when it lands).
+  const counted = e.damage > 0;
   const owner = e.owner !== undefined ? actorById(w, e.owner) : undefined;
   const src = owner?.alive ? owner : undefined;
   const how: DmgSrc = dst.isPlayer
@@ -1305,14 +1315,20 @@ export function blastAvoided(w: World, e: GroundEffect, dst: Actor, label: strin
     if (hc < 1 && !w.rngCombat.chance(hc)) {
       w.events.push({ t: 'miss', src: src?.id ?? 0, dst: dst.id });
       noteMiss(w, dst, how, false);
+      if (counted) noteAimed(dst, 'attack', 'evaded');
       if (dst.isPlayer) evaded(w, dst.side!);
       wake(w, dst);
       return true;
     }
   }
   const chance = blockChanceOf(dst.def, attack, false, blockLessOf(dst));
-  if (chance <= 0 || !w.rngCombat.chance(chance)) return false;
+  const kind: AimKind = attack ? 'attack' : 'spell';
+  if (chance <= 0 || !w.rngCombat.chance(chance)) {
+    if (counted) noteAimed(dst, kind, 'landed');
+    return false;
+  }
   blocked(w, src, dst, attack, how);
+  if (counted) noteAimed(dst, kind, 'blocked');
   return true;
 }
 

@@ -39,6 +39,17 @@ export type DotShare = { side: Side | undefined; dps: number };
  */
 export type GainRow = { name: string; life: number; replenish: boolean };
 
+/** What an enemy's hit aimed at the character was: an attack (evasion and attack block) or a spell (spell block, spell dodge). */
+export type AimKind = 'attack' | 'spell';
+/** What became of the hits of one kind aimed at the character. */
+export type Aim = { landed: number; evaded: number; blocked: number };
+export type Aims = Record<AimKind, Aim>;
+
+const newAims = (): Aims => ({
+  attack: { landed: 0, evaded: 0, blocked: 0 },
+  spell: { landed: 0, evaded: 0, blocked: 0 },
+});
+
 /** The rows of one side, a map for each kind of source (so a hit finds its row without building a key). */
 type Rows = Record<RowKind, Map<string, LedgerRow>>;
 
@@ -50,6 +61,8 @@ export type Ledger = {
   /** Hits aimed at the character that missed it (evaded) or that it blocked. */
   evaded: number;
   blocked: number;
+  /** The same hits by kind, landed ones included; a hit that could be neither evaded nor blocked is in neither kind. */
+  aims: Aims;
   /** Life replenish won back, and life it was offered past its limit (docs/REPLENISH.md). */
   replenished: number;
   heldBack: number;
@@ -65,6 +78,8 @@ export type MapReport = {
   pools: { es: number; life: number; mana: number };
   evaded: number;
   blocked: number;
+  /** The hits aimed at the character by kind (none in reports from before 2026-11-10). */
+  aims?: Aims;
   /** Life replenish won back and held back (none in reports from before 2026-11-06). */
   replenish?: { won: number; held: number };
   /** Life gained, by source, most first (none in reports from before 2026-11-08). */
@@ -78,6 +93,7 @@ export function newLedger(): Ledger {
     pools: { es: 0, life: 0, mana: 0 },
     evaded: 0,
     blocked: 0,
+    aims: newAims(),
     replenished: 0,
     heldBack: 0,
     gained: new Map(),
@@ -197,6 +213,11 @@ function bumpHit(rows: Rows, src: DmgSrc, total: number, crit: boolean): void {
   if (total > r.max) r.max = total;
 }
 
+/** What became of an enemy's attack or spell aimed at the character (`dst`; nothing for anyone else). */
+export function noteAimed(dst: Actor, kind: AimKind, outcome: keyof Aim): void {
+  if (dst.isPlayer) dst.side!.ledger.aims[kind][outcome]++;
+}
+
 /** An attack that did nothing: it missed, or was blocked or turned aside. */
 export function noteMiss(w: World, dst: Actor, src: DmgSrc, blocked: boolean): void {
   if (dst.isPlayer) {
@@ -300,6 +321,7 @@ export function buildReport(w: World, s: Side): MapReport {
     pools: { ...l.pools },
     evaded: l.evaded,
     blocked: l.blocked,
+    aims: { attack: { ...l.aims.attack }, spell: { ...l.aims.spell } },
     replenish: { won: l.replenished, held: l.heldBack },
     gained: [...l.gained.values()].map((r) => ({ ...r })).sort(byLife),
   };
@@ -333,6 +355,18 @@ export function combineReports(parts: MapReport[]): MapReport {
     },
     evaded: parts.reduce((s, r) => s + r.evaded, 0),
     blocked: parts.reduce((s, r) => s + r.blocked, 0),
+    ...(parts.some((r) => r.aims)
+      ? {
+          aims: (() => {
+            const a = newAims();
+            for (const part of parts)
+              for (const k of ['attack', 'spell'] as const)
+                for (const o of ['landed', 'evaded', 'blocked'] as const)
+                  a[k][o] += part.aims?.[k][o] ?? 0;
+            return a;
+          })(),
+        }
+      : {}),
     replenish: {
       won: parts.reduce((s, r) => s + (r.replenish?.won ?? 0), 0),
       held: parts.reduce((s, r) => s + (r.replenish?.held ?? 0), 0),

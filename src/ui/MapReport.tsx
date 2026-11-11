@@ -1,7 +1,7 @@
 import { STAT_TEXT } from '../data/statText';
 import { GLOSSARY } from '../data/glossary';
 import { DAMAGE_TYPES } from '../mods/types';
-import type { GainRow, LedgerRow, MapReport } from '../sim/ledger';
+import type { Aim, Aims, GainRow, LedgerRow, MapReport } from '../sim/ledger';
 import { TypeBar } from './TypeBar';
 
 const f0 = (v: number) => Math.round(v).toLocaleString();
@@ -173,6 +173,64 @@ function Gained({ rows, held }: { rows: GainRow[]; held: number }) {
   );
 }
 
+/** A count with its share of `of`, the share left out when the count is nothing. */
+const rate = (n: number, of: number) =>
+  n > 0 && of > 0 ? `${f0(n)} (${pct((n / of) * 100)})` : f0(n);
+
+/** One kind of hit in the avoidance table: how many, and how many evaded and blocked, each with its rate. */
+function AimRow({ name, a }: { name: string; a: Aim }) {
+  const aimed = a.landed + a.evaded + a.blocked;
+  if (aimed <= 0) return null;
+  // Block is rolled on what got past evasion, so its rate is of those, as the sheet's Block is.
+  const past = aimed - a.evaded;
+  return (
+    <tr>
+      <td class="mr-name">{name}</td>
+      <td class="num">{f0(aimed)}</td>
+      <td class="num">{rate(a.evaded, aimed)}</td>
+      <td class="num">{rate(a.blocked, past)}</td>
+      <td class="num">{f0(a.landed)}</td>
+    </tr>
+  );
+}
+
+/**
+ * The hits aimed at the character by kind: attacks (evasion, then attack block), spells (spell dodge, then spell block) and
+ * the rest, which nothing avoids. `hits` is every hit that landed.
+ */
+function Avoided({ aims, hits, who }: { aims: Aims; hits: number; who: string }) {
+  const other = Math.max(0, hits - aims.attack.landed - aims.spell.landed);
+  return (
+    <div class="mr-scroll">
+      <table class="mr-table">
+        <thead>
+          <tr>
+            <th>Aimed at {who}</th>
+            <th>Hits</th>
+            <th>Evaded</th>
+            <th title="A share of the hits that got past evasion, as the sheet's Block">Blocked</th>
+            <th>Landed</th>
+          </tr>
+        </thead>
+        <tbody>
+          <AimRow name="Attacks" a={aims.attack} />
+          <AimRow name="Spells" a={aims.spell} />
+          {other > 0 && (
+            <tr>
+              <td class="mr-name">Unavoidable</td>
+              <td class="num">{f0(other)}</td>
+              <td class="num">–</td>
+              <td class="num">–</td>
+              <td class="num">{f0(other)}</td>
+            </tr>
+          )}
+        </tbody>
+      </table>
+      <p class="muted mr-line">Blocked is a share of the hits that got past evasion.</p>
+    </div>
+  );
+}
+
 /** What the character took, one row per monster kind or effect, and what it came out of. `who` is what it is called ("you"). */
 function Taken({ r, who }: { r: MapReport; who: string }) {
   const rows = r.taken;
@@ -199,7 +257,8 @@ function Taken({ r, who }: { r: MapReport; who: string }) {
                 .join(', ')}.`}
         </p>
       )}
-      {aimed > 0 && (
+      {aimed > 0 && r.aims && <Avoided aims={r.aims} hits={hitsTaken} who={who} />}
+      {aimed > 0 && !r.aims && (
         <p class="muted mr-line">
           {f0(aimed)} attacks were aimed at {who}: {f0(hitsTaken)} landed, {f0(r.evaded)} missed{' '}
           {who} and {f0(r.blocked)} were blocked ({pct((avoided / aimed) * 100)} avoided).
