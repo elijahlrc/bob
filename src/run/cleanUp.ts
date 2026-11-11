@@ -10,7 +10,7 @@ export type CleanSummary = {
   /** Bone Dust the salvage pays. */
   dust: number;
   /** Rows of the preview, oldest first. */
-  rows: { item: InventoryItem; age: number; dust: number }[];
+  rows: { item: InventoryItem; age: number; dust: number; spare: boolean }[];
   /** "37 items found more than 10 levels ago, for 410 Bone Dust". */
   headline: string;
   /** "Kept: 12 favourites, 5 not yet looked at, 3 newer", or ''. */
@@ -21,8 +21,14 @@ const plural = (n: number, one: string, many = one + 's') => `${n} ${n === 1 ? o
 
 export function cleanSummary(run: RunState, opts: CleanOpts): CleanSummary {
   const plan = oldItems(run, opts);
+  const old = plan.items.length - plan.dupes;
   const rows = plan.items
-    .map((item) => ({ item, age: ageOf(run, item.uid), dust: salvageValue(item, run) }))
+    .map((item, i) => ({
+      item,
+      age: ageOf(run, item.uid),
+      dust: salvageValue(item, run),
+      spare: i >= old,
+    }))
     .sort((a, b) => b.age - a.age || a.item.uid - b.item.uid);
   const dust = rows.reduce((n, r) => n + r.dust, 0);
   const k = plan.kept;
@@ -36,7 +42,14 @@ export function cleanSummary(run: RunState, opts: CleanOpts): CleanSummary {
     count: rows.length,
     dust,
     rows,
-    headline: `${plural(rows.length, 'item')} found more than ${plural(opts.olderThan, 'level')} ago, for ${dust} Bone Dust`,
+    headline: `${[
+      old || !plan.dupes
+        ? `${plural(old, 'item')} found more than ${plural(opts.olderThan, 'level')} ago`
+        : '',
+      plan.dupes ? plural(plan.dupes, 'spare gem') : '',
+    ]
+      .filter(Boolean)
+      .join(' and ')}, for ${dust} Bone Dust`,
     kept: kept.length ? `Kept: ${kept.join(', ')}` : '',
   };
 }

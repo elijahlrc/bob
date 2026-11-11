@@ -122,17 +122,21 @@ export function CleanUp({ c, onClose }: { c: Controller; onClose: () => void }) 
         {check("Include items I haven't looked at yet", opts.includeUnseen, (v) =>
           set({ includeUnseen: v }),
         )}
+        {check('Remove duplicate gems', !!opts.dupeGems, (v) => set({ dupeGems: v }))}
         <div class="clean-summary">
           <b>{s.headline}</b>
           {s.kept && <div class="muted">{s.kept}</div>}
-          <div class="muted">Favourites, worn gear and socketed gems are never touched.</div>
+          <div class="muted">
+            Favourites, worn gear and socketed gems are never touched
+            {opts.dupeGems ? '; one copy of each gem stays in the bag' : ''}.
+          </div>
         </div>
         <div class="clean-list">
           {s.rows.length === 0 && <div class="muted">Nothing to clean up.</div>}
           {s.rows.map((r) => (
             <div key={r.item.uid} class={`clean-row ${rarityClass(r.item)}`}>
               <span class="row-name">{itemTitle(r.item)}</span>
-              <span class="muted">{r.age} levels ago</span>
+              <span class="muted">{r.spare ? 'duplicate' : `${r.age} levels ago`}</span>
             </div>
           ))}
         </div>

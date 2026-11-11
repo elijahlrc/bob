@@ -69,6 +69,8 @@ export type CleanOpts = {
   gems: boolean;
   rarities: Record<Rarity, boolean>;
   includeUnseen: boolean;
+  /** Also salvage every copy of a gem in the bag past the first, whatever its age (socketed gems do not count as copies). */
+  dupeGems?: boolean;
 };
 
 /** The defaults of the clean-up panel: items and flasks, not uniques, not gems, not what has not been looked at. */
@@ -79,6 +81,7 @@ export const DEFAULT_CLEAN: CleanOpts = {
   gems: false,
   rarities: { normal: true, magic: true, rare: true, unique: false },
   includeUnseen: false,
+  dupeGems: false,
 };
 
 export type CleanPlan = {
@@ -86,6 +89,8 @@ export type CleanPlan = {
   items: InventoryItem[];
   /** What it would keep, by reason (an item that is both starred and unseen counts as starred). */
   kept: { favourite: number; unseen: number; young: number; other: number };
+  /** How many of `items` were chosen only as a spare copy of a gem. */
+  dupes: number;
 };
 
 /**
@@ -97,19 +102,61 @@ export function oldItems(run: RunState, opts: CleanOpts = DEFAULT_CLEAN): CleanP
   const plan: CleanPlan = {
     items: [],
     kept: { favourite: 0, unseen: 0, young: 0, other: 0 },
+    dupes: 0,
   };
+  const keptFor = new Map<number, keyof CleanPlan['kept']>();
   for (const it of run.inventory) {
     const kindOn = it.kind === 'item' ? opts.items : it.kind === 'flask' ? opts.flasks : opts.gems;
-    if (!kindOn || !opts.rarities[itemRarity(it)]) {
-      plan.kept.other++;
-      continue;
-    }
-    if (isFavourite(run, it.uid)) plan.kept.favourite++;
-    else if (ageOf(run, it.uid) <= opts.olderThan) plan.kept.young++;
-    else if (unseen.has(it.uid) && !opts.includeUnseen) plan.kept.unseen++;
-    else plan.items.push(it);
+    const why: keyof CleanPlan['kept'] | null =
+      !kindOn || !opts.rarities[itemRarity(it)]
+        ? 'other'
+        : isFavourite(run, it.uid)
+          ? 'favourite'
+          : ageOf(run, it.uid) <= opts.olderThan
+            ? 'young'
+            : unseen.has(it.uid) && !opts.includeUnseen
+              ? 'unseen'
+              : null;
+    if (why) {
+      plan.kept[why]++;
+      keptFor.set(it.uid, why);
+    } else plan.items.push(it);
   }
+  if (opts.dupeGems) spareGems(run, plan, keptFor);
   return plan;
+}
+
+/**
+ * Add the spare copies of each gem in the bag to the plan: of the copies the plan leaves, one stays (a favourite if there
+ * is one, else the newest found) and the rest go, favourites excepted. Socketed gems are not in the bag, so a worn gem
+ * keeps its bag copy.
+ */
+function spareGems(
+  run: RunState,
+  plan: CleanPlan,
+  keptFor: Map<number, keyof CleanPlan['kept']>,
+): void {
+  const left = new Map<string, InventoryItem[]>();
+  for (const it of run.inventory) {
+    if (it.kind !== 'gem' || !keptFor.has(it.uid)) continue;
+    const copies = left.get(it.gemId);
+    if (copies) copies.push(it);
+    else left.set(it.gemId, [it]);
+  }
+  for (const copies of left.values()) {
+    if (copies.length < 2) continue;
+    const fav = copies.find((it) => isFavourite(run, it.uid));
+    const keep =
+      fav ??
+      copies.reduce((a, b) => ((run.acquired[b.uid] ?? 0) > (run.acquired[a.uid] ?? 0) ? b : a));
+    for (const it of copies) {
+      if (it === keep || isFavourite(run, it.uid)) continue;
+      plan.items.push(it);
+      plan.dupes++;
+      // It was counted as kept (too new, not yet seen, gems not chosen); it goes now.
+      plan.kept[keptFor.get(it.uid)!]--;
+    }
+  }
 }
 
 /** Forget uids that are nowhere any more (salvaged or discarded), so the lists do not grow for ever. */
