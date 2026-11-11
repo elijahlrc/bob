@@ -298,31 +298,14 @@ function ItemSheet({
     );
   }
   if (it.kind === 'flask') {
-    // What it holds now, worn or in the bag, counted as the flask bar counts it (it keeps its charges from map to map; one
-    // never worn is full).
-    const spec = ch && (ch.flasks.find((f) => f.uid === it.uid) ?? flaskSpec(it, ch.db));
-    const full = run.vitals.flasks[it.uid] ?? 1;
-    const have = spec ? Math.floor(spec.maxCharges * full) : 0;
-    const drinks = spec ? Math.floor(have / spec.perUse) : 0;
+    const fill = flaskFill(it, run, ch);
     return (
       <div class="ix-sheet">
         {/* The name, with a small bottle as the flask bar paints it at its right end (the owner, 2026-11-05). */}
         <NamePlaque it={it} name={it.name}>
-          <span class="ix-flask-pic">
-            <i
-              class="ix-bottle-art"
-              data-paint="bottle"
-              data-liquid={flaskBase(it.baseId).kind}
-              data-fill={full.toFixed(2)}
-              data-pk={`${it.uid}:${full.toFixed(2)}`}
-            />
-          </span>
+          <Bottle it={it} full={fill.full} />
         </NamePlaque>
-        {spec && (
-          <div class={drinks ? '' : 'down'}>
-            {have}/{spec.maxCharges} charges · {drinks} drink{drinks === 1 ? '' : 's'} left
-          </div>
-        )}
+        {fill.text && <div class={fill.drinks ? '' : 'down'}>{fill.text}</div>}
         <div class="muted">{flaskSummary(it)}</div>
         <Lines lines={flaskBaseLines(it)} cls="implicit" />
         <Lines lines={it.affixes.flatMap((a) => modsText(a.mods))} cls="explicit" />
@@ -471,6 +454,47 @@ function SocketLine({
   );
 }
 
+/**
+ * How full a flask is, worn or in the bag, counted as the flask bar counts it (it keeps its charges from map to map; one never
+ * worn is full).
+ */
+function flaskFill(it: FlaskItem, run: RunState, ch: Character | undefined) {
+  const spec = ch && (ch.flasks.find((f) => f.uid === it.uid) ?? flaskSpec(it, ch.db));
+  const full = run.vitals.flasks[it.uid] ?? 1;
+  const have = spec ? Math.floor(spec.maxCharges * full) : 0;
+  const drinks = spec ? Math.floor(have / spec.perUse) : 0;
+  const text = spec
+    ? `${have}/${spec.maxCharges} charges · ${drinks} drink${drinks === 1 ? '' : 's'} left`
+    : '';
+  return { full, drinks, text };
+}
+
+/** A small bottle as the flask bar paints it, its glass emptied to the charges it holds. */
+function Bottle({ it, full }: { it: FlaskItem; full: number }) {
+  return (
+    <span class="ix-flask-pic">
+      <i
+        class="ix-bottle-art"
+        data-paint="bottle"
+        data-liquid={flaskBase(it.baseId).kind}
+        data-fill={full.toFixed(2)}
+        data-pk={`${it.uid}:${full.toFixed(2)}`}
+      />
+    </span>
+  );
+}
+
+/** A flask's fullness in a column of the compare: its bottle and its charges. */
+function FillCell({ it, run, ch }: { it: FlaskItem; run: RunState; ch: Character | undefined }) {
+  const fill = flaskFill(it, run, ch);
+  return (
+    <div class="ix-cmp-fill">
+      <Bottle it={it} full={fill.full} />
+      <span class={fill.drinks ? '' : 'down'}>{fill.text}</span>
+    </div>
+  );
+}
+
 const MARK_A: Record<CompareRow['mark'], string> = {
   same: '',
   better: 'gain',
@@ -486,10 +510,13 @@ function CompareGrid({
   it,
   worn,
   label,
+  fill,
 }: {
   it: Item | FlaskItem;
   worn: Item | FlaskItem | undefined;
   label: string;
+  /** A flask's fullness, for each column. */
+  fill?: (x: FlaskItem) => ComponentChildren;
 }) {
   const g = compareGroups(it, worn);
   const none = <span class="none">—</span>;
@@ -539,6 +566,11 @@ function CompareGrid({
           {worn ? sub(worn) || none : none}
         </div>,
       ]}
+      {fill &&
+        it.kind === 'flask' && [
+          <div key="fa">{fill(it)}</div>,
+          <div key="fb">{worn?.kind === 'flask' ? fill(worn) : none}</div>,
+        ]}
       {req(it) && [
         <div key="ra" class="lbl">
           {req(it)}
@@ -642,6 +674,7 @@ function ItemCompare({
 /** The compare of a bag flask with each flask slot, and the swap. */
 function FlaskCompareView({
   run,
+  ch,
   flask,
   aim,
   fit,
@@ -652,6 +685,7 @@ function FlaskCompareView({
   more,
 }: {
   run: RunState;
+  ch?: Character;
   flask: FlaskItem;
   aim: number | null;
   /** The empty flask slot the bag is narrowed to: the tab open first. */
@@ -706,7 +740,12 @@ function FlaskCompareView({
           </button>
         ))}
       </div>
-      <CompareGrid it={flask} worn={active.equipped ?? undefined} label={label} />
+      <CompareGrid
+        it={flask}
+        worn={active.equipped ?? undefined}
+        label={label}
+        fill={(x) => <FillCell it={x} run={run} ch={ch} />}
+      />
     </Page>
   );
 }
@@ -839,6 +878,7 @@ export function ItemDetail(p: Props) {
     return (
       <FlaskCompareView
         run={run}
+        ch={p.ch}
         flask={selected}
         aim={p.aimFlask}
         fit={p.fitFlask}
