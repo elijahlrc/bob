@@ -4,6 +4,10 @@ Player-facing notes, newest first, shown on the Patch notes screen of the main m
 would notice. Plain text: no markdown emphasis or code, no first person, no file names or internal terms, nothing that did not
 change, and our own names only. Dash bullets under plain headings.
 
+## 2026-12-03
+
+- Every relic now has its own picture, shown on the Character tab, in relic picks and on each side of a duel's result.
+
 ## 2026-11-10
 
 - Early maps are easier, most of all the first few, with monsters back to full strength by level 20.
