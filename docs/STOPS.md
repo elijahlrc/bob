@@ -56,6 +56,8 @@ The owner's diagnosis (2026-12-03):
   points, Reforge, crafts to order and buying a relic back, not all of them on every visit. The rest of its stock stays.
 - **A finished rare costs more than crafting it:** its price is what its affixes and sockets would cost one by one. **No
   restock:** a visit's wares are what they are. **A service paid for holds the level.**
+- **Vows, as far as decided:** a blessing starts small and grows each level its vow is kept, up to a cap; a broken vow only
+  ends it. Of the first vows proposed, only "no stop" was kept.
 - **Not wanted:** a crafting budget on every item (it solves no real problem); the Quartermaster lending.
 
 ## 3. Open
@@ -63,7 +65,8 @@ The owner's diagnosis (2026-12-03):
 - The Gem Hoard's gem pick: a prize of the Descent, or an encounter of its own on a map's card.
 - Rare finds (single crafts that drop, used from the bag at camp: move an affix, seal one, double one): not yet ruled on.
 - Whether reforging the same item again costs more than the first time.
-- Whether breaking a vow only ends the blessing or also curses.
+- **The Shrine** (on hold): whether blessings stay at all; which blessings and vows there are (more of both are needed); whether a
+  vow comes paired with its blessing or is assigned at random.
 - The Knucklebone Man's redesign (a push-your-luck streak was proposed): after it is measured.
 - More Bone Dust to match the new costs: how much, and from where (the Descent may pay some). The Quartermaster's prices
   went up with the Respite's (a rare is about 450 to 800 Bone Dust at the median from level 20 to 70, up to several thousand with many sockets; a relic 300 to 650), so this
@@ -95,7 +98,8 @@ The owner's diagnosis (2026-12-03):
    relic bought back for a third of what it would sell for (not a relic used on the tree, nor the Gravewarden's Satchel while
    the pouch needs it). A service is paid and made at once, and from then on the visit holds the level, as the Knucklebone
    Man's does. The restock is cut (it fished for relics and uniques). Every number is a first guess. Built 2026-12-03.
-4. **The Shrine's vows.**
+4. **The Shrine's vows.** On hold: the first vows proposed (no Respite, no stop, never the easy map, an empty flask slot) were
+   mostly not interesting enough, and the owner is unsure of the blessing itself (2026-12-03).
 5. **The Descent:** some maps' cards show a way down; once the map is cleared it pauses: go down or leave. Each depth is a
    short floor, harder than the last, with life, mana and flasks carried over and nothing refilled; between depths the
    choice comes again. Death ends the run as anywhere (reprieves fire as usual). Each depth has a prize, growing; the gem
