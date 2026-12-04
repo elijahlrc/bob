@@ -63,16 +63,9 @@ The owner's diagnosis (2026-12-03):
 - **Why vows fall flat (the owner, 2026-12-03):** few choices in the game are bad ones, so a vow that forbids some of them
   costs little; the drafts mostly forbade choices that are fine anyway. Vows make sense only once there are more bad
   choices to swear off.
-- **The Descent** (the owner, 2026-12-03): a way down is **found inside a map** (about one map in fifteen), not shown on its
-  card; once the map is cleared the game asks: go down or leave. All its depths belong to the same level of the run, as a
-  Crawl's maps do; nothing is refilled between depths. Each depth is harder **in ways of its own** and climbs quickly:
-  stacking monster modifiers; **a faction of its own**, met only there; and dangers that test the build, not reflexes
-  (failing light was dropped: the game plays itself): spreading ground (patches that widen and hurt more over time), flask
-  drain, choked recovery (regeneration, leech and replenish cut), eroding wards (maximum resistances fall), tremors
-  (telegraphed blasts across the floor), restless dead (the slain may rise once more). **Prizes, one per depth:** 1 Bone
-  Dust; 2 a rare that leans better (as the Quartermaster's); 3 one of four gems; 4 a rare ring, amulet or belt; 5 a unique;
-  6 one of three uniques; 7 one of three relics. The seventh depth is the deepest. The faction and the Descent are designed
-  together and built in one step.
+- **The Descent** (the owner, 2026-12-03): designed in full in [DESCENT.md](DESCENT.md): a way down found in about one map in
+  fifteen, up to seven small, hard-hitting depths within one level, dangers of their own, a faction met only there (the
+  Lightless) and its guardian, and a prize ladder that ends in a relic.
 - **Not wanted:** a crafting budget on every item (it solves no real problem); the Quartermaster lending.
 
 ## 3. Open
@@ -87,8 +80,6 @@ The owner's diagnosis (2026-12-03):
   went up with the Respite's (a rare is about 450 to 800 Bone Dust at the median from level 20 to 70, up to several thousand with many sockets; a relic 300 to 650), so this
   matters more now.
 - The Workbench and the old currency: left shut for now; whether they return is open.
-- The Descent's details: which dangers come at which depth, the depth faction (its theme, types and kits), and how much
-  harder each depth is in numbers.
 
 ## 4. Steps
 
@@ -116,10 +107,7 @@ The owner's diagnosis (2026-12-03):
    Man's does. The restock is cut (it fished for relics and uniques). Every number is a first guess. Built 2026-12-03.
 4. **The Shrine's patrons.** Postponed (the owner, 2026-12-03): the vows proposed cost little because the choices they forbid
    are mostly fine anyway. It comes back after step 7.
-5. **The Descent:** some maps' cards show a way down; once the map is cleared it pauses: go down or leave. Each depth is a
-   short floor, harder than the last, with life, mana and flasks carried over and nothing refilled; between depths the
-   choice comes again. Death ends the run as anywhere (reprieves fire as usual). Each depth has a prize, growing; the gem
-   pick may be one. The choice is an input to the seeded sim, so replays stay the same, and the bot has a rule for it.
+5. **The Descent:** its own plan, [DESCENT.md](DESCENT.md) (milestones 1 to 7).
 6. **The Knucklebone Man**, once measured; **rare finds**, if the owner keeps them.
 
 7. **Make the player's decisions more meaningful** (the owner, 2026-12-03), once steps 5 and 6 are done: more choices that
