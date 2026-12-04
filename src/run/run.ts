@@ -269,7 +269,6 @@ export function advanceLevel(run: RunState): void {
   run.offers = rollOffers(run.seed, run.map);
   waysideOf(run).found = gleaned;
   waysideOf(run).respite = null;
-  waysideOf(run).restocks = {};
   waysideOf(run).relicDraws = {};
   waysideOf(run).stopVisit = null;
 }

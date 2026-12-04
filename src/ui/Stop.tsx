@@ -44,8 +44,6 @@ import {
   refillPrice,
   relicBuyback,
   respecPrice,
-  restockPrice,
-  restockQuartermaster,
   saleStock,
   sellableRelics,
   sellRelic,
@@ -442,20 +440,12 @@ function Quartermaster({
   const offer = run.offers[slot];
   const stock = saleStock(run, offer);
   const refillCost = refillPrice(run);
-  const restockCost = restockPrice(run, offer);
   const cost = cartCost(stock, cart) + (refill ? refillCost : 0);
   const why = cartProblem(run, stock, cart, refill);
   const visit = waysideOf(run).stopVisit;
   const paid = visit?.slot === slot && (visit.paid ?? 0) > 0;
   const toggle = (id: string) =>
     onCart((ids) => (ids.includes(id) ? ids.filter((x) => x !== id) : [...ids, id]));
-  const restock = () => {
-    const res = c.craft((r) => restockQuartermaster(r, slot));
-    if (res?.ok) {
-      sfx('dust');
-      onCart(() => []);
-    } else sfx('denied');
-  };
   return (
     <div class="stop-body">
       <div class="wares-head">
@@ -467,9 +457,6 @@ function Quartermaster({
       <div class="stop-kinds">
         <button class={'btn small' + (refill ? ' on' : '')} onClick={() => onRefill(!refill)}>
           {refill ? 'Flask refill in the cart' : `Refill your worn flasks: ${refillCost} Bone Dust`}
-        </button>
-        <button class="btn small" disabled={run.dust < restockCost} onClick={restock}>
-          Restock: {restockCost} Bone Dust
         </button>
       </div>
       {why && (cart.length > 0 || refill) && (

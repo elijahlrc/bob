@@ -54,7 +54,7 @@ export const STOPS: StopDef[] = [
     id: 'quartermaster',
     name: 'The Quartermaster',
     text: 'Fine wares, gems and services, for Bone Dust.',
-    how: 'Buy what you want with Bone Dust. A restock lays out new wares.',
+    how: 'Buy what you want with Bone Dust.',
     weight: 25,
     from: 6,
   },

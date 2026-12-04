@@ -42,7 +42,7 @@ export type StopVisit = {
   shade?: Shade;
   /** The Envious Dead's duel: under way, won or lost (a draw is lost). */
   duel?: 'fought' | 'won' | 'lost';
-  /** The Quartermaster's: services paid for at once (a restock, a craft, a refund point, a relic sold) this visit. */
+  /** The Quartermaster's: services paid for at once (a craft, a refund point, a relic sold) this visit. */
   paid?: number;
   /** The Quartermaster's services of this visit, kept once one is paid for (a craft could change which apply). */
   services?: string[];
@@ -78,8 +78,6 @@ export type Wayside = {
    * (by index) and how many; once one is made the level passes on leaving.
    */
   respite: { slot: number; crafts: number; menu?: RespiteCraft[]; made?: number[] } | null;
-  /** Restocks bought at a Quartermaster this level, by offer id. */
-  restocks: Record<string, number>;
   /**
    * A stop being visited that keeps its screen open until the level passes (docs/ATTRITION.md): the Knucklebone Man once a
    * throw is made, a rivals stop once its shade is drawn (kept so a reload finds the same one), the Envious Dead's duel.
@@ -102,7 +100,6 @@ export const newWayside = (): Wayside => ({
   seen: {},
   found: null,
   respite: null,
-  restocks: {},
   rewards: {},
   relicDraws: {},
   stopVisit: null,

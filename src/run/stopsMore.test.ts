@@ -11,8 +11,6 @@ import {
   qmServices,
   relicBuyback,
   respecPrice,
-  restockPrice,
-  restockQuartermaster,
   saleStock,
   sellRelic,
   shrineBlessings,
@@ -21,7 +19,7 @@ import {
   visitLocked,
 } from './stops';
 import { grantRelic, heldReward, waysideOf } from './wayside';
-import { GEMS_SOLD, priceAt, QUARTERMASTER_SIZE, RESTOCK_BASE, SERVICES_OPEN } from '../data/sale';
+import { GEMS_SOLD, priceAt, QUARTERMASTER_SIZE, SERVICES_OPEN } from '../data/sale';
 import { relicDef, type RunRewardId } from '../data/runRewards';
 
 /** A run on a level with the given stop put in its second slot (the schedule is tested in stops.test.ts). */
@@ -145,7 +143,7 @@ describe('the bot at every stop', () => {
 });
 
 describe("the Quartermaster's second pass (docs/STOPS.md step 3)", () => {
-  it('lays out three different gems, rares of five or six affixes, and relics at six times their base', () => {
+  it('lays out three different gems, and relics at six times their base', () => {
     const { run, slot } = withStop('quartermaster', 30);
     const stock = saleStock(run, run.offers[slot]);
     expect(stock).toHaveLength(QUARTERMASTER_SIZE);
@@ -154,26 +152,22 @@ describe("the Quartermaster's second pass (docs/STOPS.md step 3)", () => {
       .map((w) => (w.item as { gemId: string }).gemId);
     expect(gems).toHaveLength(GEMS_SOLD);
     expect(new Set(gems).size).toBe(GEMS_SOLD);
-    for (const w of stock.filter((x) => x.kind === 'gear' && x.item?.kind === 'item'))
-      if (w.item!.kind === 'item' && w.item!.rarity === 'rare')
-        expect(w.item!.affixes.length).toBeGreaterThanOrEqual(5);
     const relic = stock.find((w) => w.kind === 'reward');
     if (relic) expect(relic.price).toBe(priceAt(relicDef(relic.ref as RunRewardId).base * 6, 30));
   });
 
-  it('a service is paid at once and holds the level; a restock costs twice as much each time', () => {
+  it('a service is paid at once and holds the level', () => {
     const { run, slot } = withStop('quartermaster', 30);
     run.dust = 10_000;
-    const offer = run.offers[slot];
-    const first = restockPrice(run, offer);
+    waysideOf(run).stopVisit = { slot, services: ['respec', 'order'] };
     expect(visitLocked(waysideOf(run).stopVisit)).toBe(false);
-    expect(restockQuartermaster(run, slot).ok).toBe(true);
-    expect(run.dust).toBe(10_000 - first);
-    expect(restockPrice(run, offer)).toBe(priceAt(RESTOCK_BASE * 2, 30));
+    const price = respecPrice(run, slot);
+    expect(buyRespec(run, slot).ok).toBe(true);
+    expect(run.dust).toBe(10_000 - price);
     expect(visitLocked(waysideOf(run).stopVisit)).toBe(true);
-    // Another stop cannot be visited now; leaving passes the level and records what was paid for.
+    // Another stop cannot be used now; leaving passes the level and records what was paid for.
     run.offers[2] = makeStop(30, 2, 'quartermaster');
-    expect(restockQuartermaster(run, 2).ok).toBe(false);
+    expect(buyRespec(run, 2).ok).toBe(false);
     expect(takeStop(run, slot, { stop: 'quartermaster', buy: [] }).ok).toBe(true);
     expect(run.history.at(-1)).toMatchObject({ stop: 'quartermaster', crafts: 1 });
   });

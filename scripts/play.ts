@@ -65,9 +65,7 @@ import {
   hoardGems,
   hoardKinds,
   refillPrice,
-  restockPrice,
   qmServices,
-  restockQuartermaster,
   saleStock,
   shrineBlessings,
   stopName,
@@ -101,7 +99,6 @@ const HELP = `Commands (the run is saved in ${file} after each):
                                 knucklebone: {"stop":"knucklebone"} (leave; throw first with "throw")
   throw <offer> <itemUid>     the Knucklebone Man throws his bones over an item (Bone Dust, more each throw)
   relic <id> <nodeId> [from]  use a tree relic on a node (the Burnt Road: the far node, then the burnt one)
-  restock <offer>             buy new wares at the Quartermaster (paid at once)
   craft <offer> <n>            make the Respite's nth laid-out craft (see look), for Bone Dust
   pick <n> | skip             take reward card n (from status), or none
   equip <uid> [slot]          wear an item (best slot if none given)
@@ -364,7 +361,7 @@ function look(run: RunState, i: number): void {
       break;
     case 'quartermaster':
       console.log(
-        `  refill every flask: ${refillPrice(run)} Bone Dust · restock: ${restockPrice(run, o)} · services: ${qmServices(run, run.offers.indexOf(o)).join(', ') || 'none'} · you have ${run.dust}`,
+        `  refill every flask: ${refillPrice(run)} Bone Dust · services: ${qmServices(run, run.offers.indexOf(o)).join(', ') || 'none'} · you have ${run.dust}`,
       );
       for (const w of saleStock(run, o)) {
         const what = w.item
@@ -486,12 +483,6 @@ function run(): void {
     case 'stop': {
       const res = takeStop(r, n(0), JSON.parse(args[1] ?? '{}') as StopChoice);
       console.log(res.ok ? 'Done; the level passes.' : `Not possible: ${res.reason}`);
-      break;
-    }
-    case 'restock': {
-      const res = restockQuartermaster(r, n(0));
-      console.log(res.ok ? 'Restocked.' : `Not possible: ${res.reason}`);
-      look(r, n(0));
       break;
     }
     case 'craft': {

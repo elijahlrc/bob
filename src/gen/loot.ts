@@ -96,7 +96,10 @@ function rollRange(rng: Rng, min: number, max: number): number {
   return rollValue(rng, min, max, Math.max(decimals(min), decimals(max)));
 }
 
-/** Roll one affix of a type (§11.3 roll rule). Returns null if none is eligible. */
+/**
+ * Roll one affix of a type (§11.3 roll rule). Returns null if none is eligible. `tierLean` above 1 leans the tier towards the
+ * better ones: each tier's weight is multiplied by it once for every allowed tier below it (the Quartermaster's, run/sale.ts).
+ */
 export function rollAffix(
   rng: Rng,
   base: ItemBase,
@@ -104,6 +107,7 @@ export function rollAffix(
   rarity: Rarity,
   type: 'prefix' | 'suffix',
   used: Set<string>,
+  tierLean = 1,
 ): AffixRoll | null {
   const tags = itemTags(base);
   const fams: Family[] = [];
@@ -120,7 +124,7 @@ export function rollAffix(
   if (fams.length === 0) return null;
   const f = fams[rng.weightedIndex(weights)];
   const tiers = f.tiers.filter((t) => t.minIlvl <= ilvl);
-  const tier = tiers[rng.weightedIndex(tiers.map((t) => t.weight))];
+  const tier = tiers[rng.weightedIndex(tiers.map((t, i) => t.weight * tierLean ** i))];
   const values = tier.ranges.map(([lo, hi], i) => rollValue(rng, lo, hi, f.mods[i].dec));
   return { family: f.id, tier: tier.tier, mods: familyMods(f, values) };
 }

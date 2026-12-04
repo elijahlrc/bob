@@ -54,7 +54,7 @@ const held = (run: RunState, uid: number): Item | undefined =>
 // ---- Reforge: the base it moves to -------------------------------------------------------------
 
 /** What makes two bases the same kind of item: class, defence, hands, weapon kind, sockets of their own and implicit stats. */
-export const kindOf = (b: ItemBase): string =>
+const kindOf = (b: ItemBase): string =>
   [
     b.itemClass,
     b.defenceType ?? '',

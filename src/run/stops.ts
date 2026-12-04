@@ -44,7 +44,6 @@ import {
   REFILL_BASE,
   RESPEC_BASE,
   RESPEC_GROWTH,
-  RESTOCK_BASE,
   SERVICES_OPEN,
 } from '../data/sale';
 import { POUCH_LIMIT } from '../data/provisions';
@@ -120,23 +119,14 @@ export function shrineBlessings(run: RunState, offer: MapOffer): BlessingId[] {
 
 // ---- The Quartermaster -----------------------------------------------------------------------------
 
-/**
- * The Quartermaster's wares for an offer: eleven, the same every time they are looked at (run/sale.ts), and new ones after each
- * restock bought there.
- */
-export function saleStock(run: RunState, offer: MapOffer): Ware[] {
-  const n = waysideOf(run).restocks[offer.id] ?? 0;
-  return rollSale(run, n ? `${offer.id}#${n}` : offer.id);
-}
+/** The Quartermaster's wares for an offer: eleven, the same every time they are looked at (run/sale.ts). */
+export const saleStock = (run: RunState, offer: MapOffer): Ware[] => rollSale(run, offer.id);
 
 /** What the Quartermaster's flask refill costs at this level (docs/ATTRITION.md). */
 export const refillPrice = (run: RunState): number => priceAt(REFILL_BASE, run.map);
-/** What a restock costs: doubling with each one bought at this offer (docs/STOPS.md step 3). */
-export const restockPrice = (run: RunState, offer: MapOffer): number =>
-  priceAt(RESTOCK_BASE * 2 ** (waysideOf(run).restocks[offer.id] ?? 0), run.map);
 
 /**
- * The services a Quartermaster may offer besides the refill and the restock (docs/STOPS.md step 3, the owner 2026-12-03): a passive
+ * The services a Quartermaster may offer besides the refill (docs/STOPS.md step 3, the owner 2026-12-03): a passive
  * refund point, a Reforge of a worn item, crafts to order on one, and a relic bought back. A visit offers `SERVICES_OPEN` of
  * those that can be used, in an order drawn from the offer's seed.
  */
@@ -215,20 +205,6 @@ function paidAt(
   const v = qmVisit(run, slot) ?? { slot };
   run.dust -= cost;
   way.stopVisit = { ...v, ...extra, services, paid: (v.paid ?? 0) + 1 };
-}
-
-/** Buy a restock at the Quartermaster in a slot: paid at once, and the stock is new (what was in the cart goes back). */
-export function restockQuartermaster(run: RunState, slot: number): CraftResult {
-  const why = qmProblem(run, slot);
-  if (why) return fail(why);
-  const offer = run.offers[slot];
-  const price = restockPrice(run, offer);
-  if (run.dust < price) return fail(`A restock costs ${price} Bone Dust`);
-  const services = qmServices(run, slot);
-  const way = waysideOf(run);
-  way.restocks[offer.id] = (way.restocks[offer.id] ?? 0) + 1;
-  paidAt(run, slot, price, services);
-  return { ok: true };
 }
 
 /** What the next passive refund point of this visit costs. */

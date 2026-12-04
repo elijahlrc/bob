@@ -1,9 +1,10 @@
 import { Rng } from '../core/rng';
 import { flaskBase } from '../data/flasks';
-import { family } from '../data/affixes';
 import {
-  BASE_SLACK,
+  GEAR_AFFIX_COUNTS,
+  GEAR_EVEN_SOCKETS,
   GEAR_ILVL_BONUS,
+  GEAR_TIER_LEAN,
   GEAR_TRIES,
   gearWareDust,
   GEMS_SOLD,
@@ -17,19 +18,17 @@ import {
 import { PROVISIONS, type ProvisionId } from '../data/provisions';
 import { REPRIEVES, type ReprieveId } from '../data/reprieves';
 import {
+  rareName,
   rollAffix,
   rollBase,
   rollFlask,
   rollGem,
-  rollItemOf,
+  rollSockets,
   rollUniqueOf,
   socketLimit,
 } from '../gen/loot';
-import type { InventoryItem, Item, ItemBase } from '../data/types';
-import { renewedItem } from './craft';
-import { slotsFor } from './inventory';
-import { bestBase, kindOf } from './respite';
-import { ITEM_BASES } from '../data/bases';
+import type { AffixRoll, InventoryItem, Item, ItemBase } from '../data/types';
+import { canEquip, slotsFor } from './inventory';
 import { noteFound } from './found';
 import { addProvision } from './provisions';
 import { acquireReprieve } from './reprieves';
@@ -72,43 +71,53 @@ function heldGems(run: RunState): Set<string> {
 }
 
 /**
- * A rare worth a stop (docs/STOPS.md step 3): on the best base of its kind the item level allows that the character can wear, with
- * five or six affixes at the best tier of that item level, and a socket short of the most at worst. Null when no roll could be worn.
+ * A rare worth a stop (docs/STOPS.md step 3, the owner 2026-12-03): rolled as a drop is, but leaning towards more affixes,
+ * better tiers and more sockets, with none of them promised; one the character can wear, if a few rolls find one.
  */
-function fineRare(run: RunState, rng: Rng, uid: () => number, ilvl: number): Item | null {
-  let kept: { gap: number; rolled: Item; base: ItemBase } | null = null;
-  for (let i = 0; i < GEAR_TRIES && !(kept && kept.gap <= BASE_SLACK); i++) {
-    const rolled = rollItemOf(rng, uid, rollBase(rng, ilvl), ilvl, 'rare');
-    const base = bestBase(run, rolled, ilvl, slotsFor(rolled));
-    if (!base) continue;
-    const kind = kindOf(base);
-    const top = ITEM_BASES.reduce(
-      (n, b) => (!b.uniqueOnly && b.level <= ilvl && kindOf(b) === kind ? Math.max(n, b.level) : n),
-      0,
-    );
-    const gap = top - base.level;
-    if (!kept || gap < kept.gap) kept = { gap, rolled, base };
+function fineRare(run: RunState, rng: Rng, uid: () => number, ilvl: number): Item {
+  let item: Item | null = null;
+  for (let i = 0; i < GEAR_TRIES; i++) {
+    item = leanedRare(rng, uid, rollBase(rng, ilvl), ilvl);
+    if (slotsFor(item).some((s) => canEquip(run, item!, s).ok)) break;
   }
-  if (!kept) return null;
-  const { rolled, base } = kept;
-  const affixes = [...rolled.affixes];
-  const used = new Set(affixes.map((a) => a.family));
-  const count = (t: 'prefix' | 'suffix') =>
-    affixes.filter((a) => family(a.family).type === t).length;
-  const target = rng.chance(0.4) ? 6 : 5;
-  for (let guard = 0; affixes.length < target && guard < 12; guard++) {
-    const type =
-      count('prefix') < 3 && (count('suffix') >= 3 || rng.chance(0.5)) ? 'prefix' : 'suffix';
-    if (count(type) >= 3) break;
-    const a = rollAffix(rng, base, ilvl, 'rare', type, used);
-    if (!a) continue;
+  return item!;
+}
+
+/** A rare on a base, its affix count, tiers and sockets leaning the Quartermaster's way. */
+function leanedRare(rng: Rng, uid: () => number, base: ItemBase, ilvl: number): Item {
+  const affixes: AffixRoll[] = [];
+  const used = new Set<string>();
+  const target = rng.weighted(GEAR_AFFIX_COUNTS, (x) => x[1])[0];
+  let pre = 0;
+  let suf = 0;
+  for (let guard = 0; affixes.length < target && guard < 20 && (pre < 3 || suf < 3); guard++) {
+    const type: 'prefix' | 'suffix' =
+      pre < 3 && (suf >= 3 || rng.chance(0.5)) ? 'prefix' : 'suffix';
+    const a = rollAffix(rng, base, ilvl, 'rare', type, used, GEAR_TIER_LEAN);
+    if (!a) {
+      if (type === 'prefix') pre = 3;
+      else suf = 3;
+      continue;
+    }
     used.add(a.family);
     affixes.push(a);
+    if (type === 'prefix') pre++;
+    else suf++;
   }
-  const made = renewedItem({ ...rolled, affixes }, base.id, ilvl, rng);
   const most = socketLimit(base, ilvl);
-  const sockets = Math.min(most, Math.max(made.sockets.length, most - 1));
-  return { ...made, sockets: new Array(sockets).fill(null) };
+  const sockets =
+    most <= 0 ? 0 : GEAR_EVEN_SOCKETS ? rng.int(1, most) : rollSockets(rng, base, ilvl);
+  return {
+    kind: 'item',
+    uid: uid(),
+    baseId: base.id,
+    rarity: 'rare',
+    name: rareName(rng, base),
+    ilvl,
+    implicits: base.implicits.map((m) => ({ ...m })),
+    affixes,
+    sockets: new Array(sockets).fill(null),
+  };
 }
 
 /** What one slot holds: drawn from the run seed, the level and the offer, so a reload shows the same stock. */
@@ -152,8 +161,7 @@ function ware(run: RunState, slot: Slot, index: number, rng: Rng, taken: Set<str
         : null;
       if (unique)
         return { id: String(index), kind: 'gear', price: price(UNIQUE_WARE_BASE), item: unique };
-      const item =
-        fineRare(run, rng, uid, ilvl) ?? rollItemOf(rng, uid, rollBase(rng, ilvl), ilvl, 'rare');
+      const item = fineRare(run, rng, uid, ilvl);
       return {
         id: String(index),
         kind: 'gear',
