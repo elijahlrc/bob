@@ -63,6 +63,16 @@ The owner's diagnosis (2026-12-03):
 - **Why vows fall flat (the owner, 2026-12-03):** few choices in the game are bad ones, so a vow that forbids some of them
   costs little; the drafts mostly forbade choices that are fine anyway. Vows make sense only once there are more bad
   choices to swear off.
+- **The Descent** (the owner, 2026-12-03): a way down is **found inside a map** (about one map in fifteen), not shown on its
+  card; once the map is cleared the game asks: go down or leave. All its depths belong to the same level of the run, as a
+  Crawl's maps do; nothing is refilled between depths. Each depth is harder **in ways of its own** and climbs quickly:
+  stacking monster modifiers; **a faction of its own**, met only there; and dangers that test the build, not reflexes
+  (failing light was dropped: the game plays itself): spreading ground (patches that widen and hurt more over time), flask
+  drain, choked recovery (regeneration, leech and replenish cut), eroding wards (maximum resistances fall), tremors
+  (telegraphed blasts across the floor), restless dead (the slain may rise once more). **Prizes, one per depth:** 1 Bone
+  Dust; 2 a rare that leans better (as the Quartermaster's); 3 one of four gems; 4 a rare ring, amulet or belt; 5 a unique;
+  6 one of three uniques; 7 one of three relics. The seventh depth is the deepest. The faction and the Descent are designed
+  together and built in one step.
 - **Not wanted:** a crafting budget on every item (it solves no real problem); the Quartermaster lending.
 
 ## 3. Open
@@ -77,7 +87,8 @@ The owner's diagnosis (2026-12-03):
   went up with the Respite's (a rare is about 450 to 800 Bone Dust at the median from level 20 to 70, up to several thousand with many sockets; a relic 300 to 650), so this
   matters more now.
 - The Workbench and the old currency: left shut for now; whether they return is open.
-- The Descent's details: which maps show it, how much harder each depth is, what each depth pays.
+- The Descent's details: which dangers come at which depth, the depth faction (its theme, types and kits), and how much
+  harder each depth is in numbers.
 
 ## 4. Steps
 
