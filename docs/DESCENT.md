@@ -95,12 +95,13 @@ These are not the owner's decisions; they are what the build needed, recorded so
 - The Lightless's bodies, archetypes and defence profiles: first guesses in section 1b, for the owner's review
   (`npm run sheet -- out.svg --types shellback,broodmatron,lamprey,quillback,motherBelow`).
 - Whether the Gem Hoard's gem pick moves here (docs/STOPS.md section 3); depth 3 already offers one of four gems.
-- **Tremors cannot be stepped out of, in practice.** The character's AI leaves marked ground only for a spot from which its
-  target is still in reach; the tremor under it is 1.6 tiles wide, so a melee character fighting finds no such spot and
-  takes every round (a mortal level 40 character took 6 of 7 rounds on depth 1, about 11% of its life each, and clears
-  depths 1 and 2 but dies from depth 3). Either that stands (tremors test the pool and armour, as the dangers test the
-  build), or the AI steps out of a danger of the floor even out of reach (a rule of the character's AI, met on every map
-  if it were general), or the tremor under the character is smaller or warns longer. The owner's call.
+- **Tremors are rarely stepped out of.** The character sees the mark but is mid-blow for most of the 1.2 seconds, and the
+  nearest clear spot is about 2.5 tiles off (0.6 seconds of walking), so most rounds land: on depth 1, 6 of 7 for a melee
+  Vanguard (which also must keep its target in reach), 9 of 11 and 3 of 6 for two ranged characters (headless, one seed,
+  god mode to count). A round costs a share of life and energy shield (about 11% at depth 1, 30% at full power), so a bigger
+  pool does not help, and armour does little against one large physical hit: what answers it is recovery and flasks.
+  Either that stands, or the warning is longer, or the blast under the character is smaller (a shorter walk out). The
+  owner's call.
 - **Abandoning inside a depth.** The map above was cleared, so today Abandon (or the automatic one, or running out of
   time) below ends the whole as cleared: the map's own reward pick is kept, and the depth's prize is not paid. That makes
   a depth a free look: go down, see the floor, leave with no cost. Whether that stands, or abandoning below costs

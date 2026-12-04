@@ -1179,6 +1179,6 @@ level 100 (kitted levels 20 to 90, plain 6 to 53; 48 above level 20). 57 were se
 docs/DESCENT.md, milestones 1 to 7 (STOPS.md step 5): about one map in fifteen from level 6 holds a way down; below are up
 to seven small depths of the Lightless (a faction of their own: Shellback, Brood Matron, Lamprey, Quillback), each adding a
 danger and a stacked monster affix and paying a prize, the seventh ending on the Mother Below and a relic pick. Walked in
-the browser to the bottom in god mode; mortal headless passes clear depths 1 and 2 with a level 40 character and die
-below. Open questions (tremors that cannot be stepped out of, abandoning inside a depth, the numbers) are its section 2.
+the browser to the bottom in god mode; the mortal checks were headless (one seed, a hand-levelled character). Open
+questions (tremors rarely stepped out of, abandoning inside a depth, the numbers) are its section 2.
 The Debug panel's "Way down in every map" reaches it at once.
