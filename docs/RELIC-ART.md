@@ -5,8 +5,8 @@ won; the first six approved). Step 3: all 52 drawn the same day, by six subagent
 and revised; the owner approved the set the same day, Headsman's Tally and the Lingering Rot after a redraw (a tally of
 four bone strokes struck through in red; a candle with a green flame). Step 4 mostly built the same day: the `relic`
 painter kind (`data-relic`), the effects bar's relics as 44 px icons (name and text in the tip), the reward pick's icon,
-and a 96 px picture on the relic card. Step 5's test is `src/ui/leaf/relicArt.test.ts`. Left: the duel result (step 6,
-planned 2026-12-03). The drawings are `src/ui/leaf/relics/` (a file per family, the helpers in
+and a 96 px picture on the relic card. Step 5's test is `src/ui/leaf/relicArt.test.ts`. Step 6, the duel result, built the
+same day (`src/ui/RelicRow.tsx`, the row the effects bar uses too). The drawings are `src/ui/leaf/relics/` (a file per family, the helpers in
 `kit.ts`), painted by `src/ui/leaf/relicArt.ts`; the review sheet is `scripts/relics/` (`node scripts/relics/build.mjs`),
 and `node scripts/relics/render.mjs <out.png> <id> ...` draws any relics to a PNG to look at. Section 2 holds the owner's
 decisions; section 3 what is still open; section 4 the steps.

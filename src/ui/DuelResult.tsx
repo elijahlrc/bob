@@ -1,7 +1,19 @@
 import { classDef } from '../data/classes';
+import type { Build } from '../data/types';
 import type { Controller, DuelOutcome, RivalOutcome } from '../run/controller';
 import { DUEL_STALL_TIME } from '../sim/duel';
 import { MapReportView } from './MapReport';
+import { RelicRow } from './RelicRow';
+
+/** A side's relics on a porphyry plaque under its name (docs/RELIC-ART.md); nothing when it holds none. */
+function relics(b: Build) {
+  if (!Object.values(b.relics ?? {}).some((n) => (n ?? 0) > 0)) return null;
+  return (
+    <div class="duel-relics" data-paint="panel" data-thin data-field="porphyry">
+      <RelicRow relics={b.relics} />
+    </div>
+  );
+}
 
 /** Who won and how, as a headline (side 0 is the viewer's). */
 function headline(o: DuelOutcome): string {
@@ -87,8 +99,8 @@ export function DuelResultView({ c }: { c: Controller }) {
         </button>
       </div>
       <div class="duel-sides">
-        <MapReportView r={o.reports[0]} title={title(0)} who="you" />
-        <MapReportView r={o.reports[1]} title={title(1)} who={names[1]} />
+        <MapReportView r={o.reports[0]} title={title(0)} who="you" under={relics(d.a)} />
+        <MapReportView r={o.reports[1]} title={title(1)} who={names[1]} under={relics(d.b)} />
       </div>
     </div>
   );

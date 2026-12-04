@@ -405,23 +405,42 @@ html.leaf .effects-bar .eff-curse b {
 html.leaf .effects-bar .muted {
   color: #c7b8c6;
 }
-/* The relics: a row of icons (docs/RELIC-ART.md), each one's name and text on hover or a tap. */
-html.leaf .effects-bar ul + .effects-relics {
-  margin-top: 12px;
-}
-/* The bar's gold frame is as deep as its padding: the icons keep a band of porphyry between their rims and it. */
-html.leaf .effects-bar .effects-relics {
+/* A character's relics: a row of icons (docs/RELIC-ART.md, RelicRow.tsx), each one's name and text on hover or a tap. */
+html.leaf .relic-row {
+  display: flex;
+  flex-wrap: wrap;
   gap: 6px;
-  margin: 10px 2px 8px;
+  margin: 0;
+  padding: 0;
+  list-style: none;
 }
-html.leaf .effects-bar .effects-relics li {
+html.leaf .relic-row li {
   width: 44px;
   height: 44px;
   cursor: default;
 }
-html.leaf .effects-bar .effects-relics li:focus-visible {
+html.leaf .relic-row li:focus-visible {
   outline: 2px solid var(--gold-hi);
   outline-offset: 1px;
+}
+/* The bar's gold frame is as deep as its padding: the icons keep a band of porphyry between their rims and it. */
+html.leaf .effects-bar .relic-row {
+  gap: 6px;
+  margin: 10px 2px 8px;
+}
+html.leaf .effects-bar ul + .relic-row {
+  margin-top: 12px;
+}
+/* The duel result: each side's relics on a porphyry plaque under its name, clear of the plaque's thin frame. */
+html.leaf .duel-relics {
+  box-sizing: border-box;
+  width: fit-content;
+  max-width: 100%;
+  margin: -6px auto 20px;
+  padding: 20px;
+}
+html.leaf .duel-relics .relic-row {
+  justify-content: center;
 }
 
 /* ---- The Respite: worn items by slot, the bag folded away, the affix choices set apart ---- */

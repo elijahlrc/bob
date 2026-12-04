@@ -68,8 +68,6 @@ export type StandingEffect = {
   text: string;
   /** The levels it still holds on, counting the next one; null when it has no end of its own. */
   left: number | null;
-  /** A relic's id. */
-  relic?: string;
 };
 
 /** The blessing and curses the character carries into the next level, with how long each lasts. */
@@ -94,7 +92,6 @@ export function standingEffects(run: RunState): StandingEffect[] {
         name: n > 1 ? `${r.name} ×${n}` : r.name,
         text: r.text,
         left: null,
-        relic: id,
       });
     }
   return out;

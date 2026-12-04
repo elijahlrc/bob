@@ -1,6 +1,6 @@
 import type { RunState } from '../run/run';
 import { standingEffects, type StandingEffect } from '../run/reprieves';
-import { infoProps } from './info';
+import { RelicRow } from './RelicRow';
 
 const lasts = (e: StandingEffect): string =>
   e.left === null
@@ -32,20 +32,7 @@ export function EffectsBar({ run }: { run: RunState }) {
           ))}
         </ul>
       )}
-      {relics.length > 0 && (
-        <ul class="effects-relics" aria-label="Relics">
-          {relics.map((e) => (
-            <li
-              key={e.name}
-              tabIndex={0}
-              aria-label={e.name}
-              data-paint="relic"
-              data-relic={e.relic}
-              {...infoProps(`${e.name}: ${e.text}`)}
-            />
-          ))}
-        </ul>
-      )}
+      {relics.length > 0 && <RelicRow relics={run.build.relics} />}
     </section>
   );
 }

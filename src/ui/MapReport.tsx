@@ -1,6 +1,7 @@
 import { STAT_TEXT } from '../data/statText';
 import { GLOSSARY } from '../data/glossary';
 import { DAMAGE_TYPES } from '../mods/types';
+import type { ComponentChildren } from 'preact';
 import type { Aim, Aims, GainRow, LedgerRow, MapReport } from '../sim/ledger';
 import { TypeBar } from './TypeBar';
 
@@ -309,10 +310,13 @@ export function MapReportView({
   r,
   title,
   who = 'you',
+  under,
 }: {
   r: MapReport;
   title?: string;
   who?: string;
+  /** What goes under the title (the duel result: the side's relics). */
+  under?: ComponentChildren;
 }) {
   const dealt = r.dealt.reduce((s, x) => s + sum(x.dmg), 0);
   const taken = r.taken.reduce((s, x) => s + sum(x.dmg), 0);
@@ -327,6 +331,7 @@ export function MapReportView({
   return (
     <div class="mreport">
       {title && <h3 class="mr-title">{title}</h3>}
+      {under}
       <div class="mr-medals">
         {medal('Time', `${r.time.toFixed(0)} s`, 'green,4')}
         {medal('Dealt', short(dealt))}
