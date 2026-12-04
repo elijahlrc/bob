@@ -575,7 +575,9 @@ export function Camp({ c }: { c: Controller }) {
                   >
                     <div class="theme-name">Respite</div>
                     <div class="muted">Level {o.areaLevel}</div>
-                    <div class="affix">Craft on your items, then rest and refill everything.</div>
+                    <div class="affix">
+                      A few crafts for Bone Dust, then rest and refill everything.
+                    </div>
                   </button>
                 </div>
               );

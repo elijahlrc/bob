@@ -218,7 +218,7 @@ function rollAddedAffix(it: Item, level: number, rng: Rng): AffixRoll | null {
 }
 
 /** The best tier of a family that the item's level, or the level being played, allows. */
-function bestTier(it: Item, familyId: string, level: number): Family['tiers'][number] {
+export function bestTier(it: Item, familyId: string, level: number): Family['tiers'][number] {
   return family(familyId)
     .tiers.filter((t) => t.minIlvl <= Math.max(it.ilvl, level))
     .at(-1)!;
@@ -463,6 +463,49 @@ export function addSocket(run: RunState, itemUid: number): CraftResult {
   if (to > socketCeiling(loc.item)) return fail('This item cannot have that many sockets');
   run.craftSeq++;
   replace(run, loc, resocket(run, loc, to));
+  return OK;
+}
+
+// ---- The Respite's Reforge (docs/STOPS.md) --------------------------------------------------------
+
+/**
+ * An item rebuilt at a level (the Respite's Reforge): on the base given, at that item level, each affix at the best tier the
+ * level allows and rolled afresh within it (the owner, 2026-12-03), the implicits the base's. Sockets, gems and a rare's name
+ * stay; a magic item is named again; polish is lost with the old rolls.
+ */
+export function renewedItem(it: Item, baseId: string, level: number, rng: Rng): Item {
+  const base = itemBase(baseId);
+  const lifted: Item = { ...it, baseId, ilvl: Math.max(it.ilvl, level) };
+  const affixes = it.affixes.map((a): AffixRoll => {
+    const f = family(a.family);
+    const t = bestTier(lifted, a.family, level);
+    const values = t.ranges.map(([lo, hi], i) => rollValue(rng, lo, hi, f.mods[i].dec));
+    return {
+      family: f.id,
+      tier: t.tier,
+      mods: familyMods(f, values),
+      ...(a.bench ? { bench: true } : {}),
+    };
+  });
+  const { polished: _polished, ...rest } = lifted;
+  return {
+    ...rest,
+    implicits: base.implicits.map((m) => ({ ...m })),
+    affixes,
+    name: it.rarity === 'magic' ? magicName(base, affixes) : it.name,
+  };
+}
+
+/** Reforge an item onto a base at the level being played (the base is the caller's choice, `reforgeBase` in run/respite.ts). */
+export function renewItem(run: RunState, itemUid: number, baseId: string): CraftResult {
+  const loc = locate(run, itemUid);
+  if (!loc) return fail('No such item');
+  const sealed = changeable(loc.item);
+  if (!sealed.ok) return sealed;
+  if (loc.item.uniqueId) return fail('A unique cannot be reforged');
+  const rng = craftRng(run);
+  run.craftSeq++;
+  replace(run, loc, renewedItem(loc.item, baseId, run.map, rng));
   return OK;
 }
 

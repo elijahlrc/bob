@@ -72,8 +72,8 @@ export const STOPS: StopDef[] = [
   {
     id: 'surgeon',
     name: 'The Surgeon',
-    text: 'Up to three trades of your body, each a little worse than the last.',
-    how: 'Choose up to three trades. Each one after the first gives a little less.',
+    text: 'Up to three trades of your body, each worse than the last.',
+    how: 'Choose up to three trades. Each one after the first gives much less.',
     flavour: "Hold still. Everything on this table was someone's once.",
     weight: 20,
     from: 8,
@@ -137,40 +137,42 @@ export const HOARD_TAKE = 4;
 export const HOARD_KINDS = 4;
 
 /**
- * The Surgeon's trades (docs/ATTRITION.md): a gain and its price, at full strength. A visit offers `SURGEON_OFFERED` of them
- * and takes up to `SURGEON_MAX` (one may be taken more than once); each after the first gives `SURGEON_FADE` less of its gain,
- * the price staying whole. A visit should leave the character stronger on net by about a combat level (the owner,
- * 2026-10-30), so a gain is worth about three small passives (`UNIT`, data/passives/lines.ts) and a price about one: three
- * trades net about five.
+ * The Surgeon's trades (docs/ATTRITION.md; retuned 2026-12-03, docs/STOPS.md): a gain and its price, at full strength. A visit offers
+ * `SURGEON_OFFERED` of them and takes up to `SURGEON_MAX` (one may be taken more than once). The nth trade of a visit keeps
+ * `SURGEON_KEEP[n]` of its gain, its price staying whole. Priced in small passives (`UNIT`, data/passives/lines.ts): a gain at full
+ * strength is worth about two and a price about one, so the first trade is clearly worth it, the second only slightly, and the
+ * third is a loss that only a build that cares little for its price will take (the owner, 2026-12-03: the Surgeon was far too
+ * strong, its gains were about three and faded by only 15% a trade).
  */
 export type SurgeonTrade = { id: string; gain: Mod[]; price: Mod[] };
 export const SURGEON_TRADES: SurgeonTrade[] = [
-  { id: 'lifeForMana', gain: [mod('mana', 'inc', 25)], price: [mod('life', 'inc', -5)] },
-  { id: 'manaForLife', gain: [mod('life', 'inc', 15)], price: [mod('mana', 'inc', -8)] },
-  { id: 'strForDex', gain: [mod('dex', 'base', 45)], price: [mod('str', 'base', -15)] },
-  { id: 'strForInt', gain: [mod('int', 'base', 45)], price: [mod('str', 'base', -15)] },
-  { id: 'dexForStr', gain: [mod('str', 'base', 45)], price: [mod('dex', 'base', -15)] },
-  { id: 'dexForInt', gain: [mod('int', 'base', 45)], price: [mod('dex', 'base', -15)] },
-  { id: 'intForStr', gain: [mod('str', 'base', 45)], price: [mod('int', 'base', -15)] },
-  { id: 'intForDex', gain: [mod('dex', 'base', 45)], price: [mod('int', 'base', -15)] },
+  { id: 'lifeForMana', gain: [mod('mana', 'inc', 16)], price: [mod('life', 'inc', -5)] },
+  { id: 'manaForLife', gain: [mod('life', 'inc', 10)], price: [mod('mana', 'inc', -8)] },
+  { id: 'strForDex', gain: [mod('dex', 'base', 30)], price: [mod('str', 'base', -15)] },
+  { id: 'strForInt', gain: [mod('int', 'base', 30)], price: [mod('str', 'base', -15)] },
+  { id: 'dexForStr', gain: [mod('str', 'base', 30)], price: [mod('dex', 'base', -15)] },
+  { id: 'dexForInt', gain: [mod('int', 'base', 30)], price: [mod('dex', 'base', -15)] },
+  { id: 'intForStr', gain: [mod('str', 'base', 30)], price: [mod('int', 'base', -15)] },
+  { id: 'intForDex', gain: [mod('dex', 'base', 30)], price: [mod('int', 'base', -15)] },
   {
     id: 'guardForSpeed',
-    gain: [mod('attackSpeed', 'inc', 15), mod('castSpeed', 'inc', 15)],
+    gain: [mod('attackSpeed', 'inc', 10), mod('castSpeed', 'inc', 10)],
     price: [mod('armour', 'inc', -10), mod('evasion', 'inc', -10), mod('es', 'inc', -10)],
   },
   {
     id: 'speedForGuard',
-    gain: [mod('armour', 'inc', 36), mod('evasion', 'inc', 36), mod('es', 'inc', 36)],
+    gain: [mod('armour', 'inc', 24), mod('evasion', 'inc', 24), mod('es', 'inc', 24)],
     price: [mod('moveSpeed', 'inc', -4)],
   },
-  { id: 'lifeForWard', gain: [mod('resist.allEle', 'base', 12)], price: [mod('life', 'inc', -5)] },
-  { id: 'wardForLife', gain: [mod('life', 'inc', 15)], price: [mod('resist.allEle', 'base', -4)] },
-  { id: 'lifeForWrath', gain: [mod('damage', 'inc', 25)], price: [mod('life', 'inc', -5)] },
-  { id: 'lifeForShield', gain: [mod('es', 'inc', 20)], price: [mod('life', 'inc', -5)] },
+  { id: 'lifeForWard', gain: [mod('resist.allEle', 'base', 8)], price: [mod('life', 'inc', -5)] },
+  { id: 'wardForLife', gain: [mod('life', 'inc', 10)], price: [mod('resist.allEle', 'base', -4)] },
+  { id: 'lifeForWrath', gain: [mod('damage', 'inc', 16)], price: [mod('life', 'inc', -5)] },
+  { id: 'lifeForShield', gain: [mod('es', 'inc', 14)], price: [mod('life', 'inc', -5)] },
 ];
 export const SURGEON_OFFERED = 4;
 export const SURGEON_MAX = 3;
-export const SURGEON_FADE = 0.15;
+/** How much of its gain the first, second and third trade of a visit keeps. */
+export const SURGEON_KEEP = [1, 0.6, 0.3];
 export const surgeonTrade = (id: string): SurgeonTrade | undefined =>
   SURGEON_TRADES.find((t) => t.id === id);
 

@@ -27,7 +27,7 @@ import { CLASSES, classDef } from '../data/classes';
 import { botCamp } from './bot';
 import { settlePrimary } from './primary';
 import { takeStop, type StopChoice } from './stops';
-import { craftAtRespite, restAtRespite, type RespiteCraft } from './respite';
+import { craftAtRespite, restAtRespite, viewRespite } from './respite';
 import { waysideOf } from './wayside';
 import {
   addProvision,
@@ -784,11 +784,18 @@ export class Controller {
     return res;
   }
 
-  /** A craft at the Respite (docs/ATTRITION.md): final, as any craft is, so the undo history goes. */
-  craftAtRespite(slot: number, craft: RespiteCraft): CraftResult {
+  /** Look at a Respite (docs/STOPS.md): the crafts it lays out are drawn and kept for the level. Saved, not undoable. */
+  viewRespite(slot: number): void {
+    if (!this.run) return;
+    viewRespite(this.run, slot);
+    this.changed();
+  }
+
+  /** Make one of the crafts a Respite laid out (docs/STOPS.md): final, as any craft is, so the undo history goes. */
+  craftAtRespite(slot: number, index: number): CraftResult {
     const run = this.run;
     if (!run) return { ok: false, reason: 'no run' };
-    const res = craftAtRespite(run, slot, craft);
+    const res = craftAtRespite(run, slot, index);
     if (res.ok) this.undoStack = [];
     this.changed();
     return res;

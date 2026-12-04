@@ -42,7 +42,7 @@ import {
   botRegem,
   sheetOf,
 } from '../src/run/bot';
-import { nextTier, salvage } from '../src/run/craft';
+import { salvage } from '../src/run/craft';
 import { markSeen } from '../src/run/found';
 import { equip, equipFlask, slotsFor, socketGem, unsocketGem } from '../src/run/inventory';
 import { itemInfos, isUpgrade } from '../src/run/inventoryOps';
@@ -53,10 +53,11 @@ import { standingEffects } from '../src/run/reprieves';
 import {
   craftAtRespite,
   respiteCraftCost,
-  respiteItems,
+  respiteMade,
+  respiteMenu,
   respiteVisit,
   restAtRespite,
-  type RespiteCraft,
+  viewRespite,
 } from '../src/run/respite';
 import { finishMap, newRun, passivePoints, takeReward, type RunState } from '../src/run/run';
 import { setFlaskRule } from '../src/run/strategy';
@@ -100,7 +101,7 @@ const HELP = `Commands (the run is saved in ${file} after each):
   throw <offer> <itemUid>     the Knucklebone Man throws his bones over an item (Bone Dust, more each throw)
   relic <id> <nodeId> [from]  use a tree relic on a node (the Burnt Road: the far node, then the burnt one)
   restock <offer>             buy new wares at the Quartermaster (paid at once)
-  craft <offer> <affix|tier|socket> <itemUid> [affixFamily]   craft at the Respite (first free, then Bone Dust by item level)
+  craft <offer> <n>            make the Respite's nth laid-out craft (see look), for Bone Dust
   pick <n> | skip             take reward card n (from status), or none
   equip <uid> [slot]          wear an item (best slot if none given)
   flask <uid> <1-5>           put a flask in a belt slot
@@ -334,20 +335,16 @@ function look(run: RunState, i: number): void {
     console.log(
       `Rest and leave: "go ${i}". Crafts made: ${respiteVisit(run)?.crafts ?? 0}; you have ${run.dust} Bone Dust.`,
     );
-    for (const k of ['affix', 'tier', 'socket'] as const) {
-      const items = respiteItems(run, k);
-      console.log(
-        `  ${k}: ${items.map((it) => `${it.name} [uid ${it.uid}] (${respiteCraftCost(run, it, k)} Dust)`).join(', ') || 'nothing'}`,
+    viewRespite(run, i);
+    respiteMenu(run, i).forEach((m, k) => {
+      const it = [...Object.values(run.build.equipment), ...run.inventory].find(
+        (x): x is Item => x?.kind === 'item' && x.uid === m.itemUid,
       );
-      if (k === 'tier')
-        for (const it of items)
-          console.log(
-            `    ${it.name}: ${it.affixes
-              .filter((a) => nextTier(it, a.family, run.map))
-              .map((a) => `${affixLabel(a.family)} [family ${a.family}] (tier ${a.tier})`)
-              .join(', ')}`,
-          );
-    }
+      const what = m.kind === 'tier' ? `tier up ${affixLabel(m.family)}` : m.kind;
+      console.log(
+        `  ${k}) ${what} on ${it?.name ?? '?'} (${respiteMade(run, i, k) ? 'made' : `${respiteCraftCost(run, m)} Dust`})`,
+      );
+    });
     return;
   }
   if (o.kind !== 'stop') return;
@@ -497,15 +494,14 @@ function run(): void {
       break;
     }
     case 'craft': {
-      const kind = args[1] as RespiteCraft['kind'];
-      const craft = (
-        kind === 'tier' ? { kind, itemUid: n(2), family: args[3] } : { kind, itemUid: n(2) }
-      ) as RespiteCraft;
-      const res = craftAtRespite(r, n(0), craft);
+      const craft = respiteMenu(r, n(0))[n(1)];
+      const res = craft
+        ? craftAtRespite(r, n(0), n(1))
+        : { ok: false as const, reason: 'No such craft' };
       console.log(res.ok ? 'Crafted.' : `Not possible: ${res.reason}`);
       if (res.ok) {
         const it = [...Object.values(r.build.equipment), ...r.inventory].find(
-          (x): x is Item => x?.kind === 'item' && x.uid === craft.itemUid,
+          (x): x is Item => x?.kind === 'item' && x.uid === craft!.itemUid,
         );
         if (it) console.log(`Now: ${desc(it)}`);
       }

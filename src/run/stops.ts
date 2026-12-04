@@ -7,7 +7,7 @@ import {
   HOARD_TAGS,
   knucklePrice,
   stopDef,
-  SURGEON_FADE,
+  SURGEON_KEEP,
   SURGEON_MAX,
   SURGEON_OFFERED,
   SURGEON_TRADES,
@@ -163,12 +163,12 @@ export function surgeonTrades(run: RunState, offer: MapOffer): string[] {
   return pool.slice(0, SURGEON_OFFERED);
 }
 
-/** The mods a run of trades puts on the character: each trade's price whole, its gain less by `SURGEON_FADE` for each before it. */
+/** The mods a run of trades puts on the character: each trade's price whole, its gain kept by its place in the run (`SURGEON_KEEP`). */
 export function surgeonMods(trades: readonly string[]): Mod[] {
   return trades.flatMap((id, k) => {
     const t = surgeonTrade(id);
     if (!t) return [];
-    const keep = 1 - SURGEON_FADE * k;
+    const keep = SURGEON_KEEP[Math.min(k, SURGEON_KEEP.length - 1)];
     return [
       ...t.gain.map((m) => ({ ...m, value: Math.max(1, Math.round(m.value * keep)) })),
       ...t.price.map((m) => ({ ...m })),

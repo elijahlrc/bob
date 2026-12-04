@@ -1,6 +1,6 @@
 # Bob — Stops and crafting, second pass
 
-Status: planned 2026-12-03, from an interview with the owner the same day. Section 2 holds the owner's decisions; section 3
+Status: planned 2026-12-03, from an interview with the owner the same day; steps 1 and 2 built the same day. Section 2 holds the owner's decisions; section 3
 what is still open; section 4 the steps. It follows docs/ATTRITION.md (flask scarcity, the Respite's crafts, the stops of
 2026-10-30) and docs/WAYSIDE.md (stops, provisions, reprieves), and changes what they built.
 
@@ -45,6 +45,12 @@ The owner's diagnosis (2026-12-03):
 - **The Quartermaster:** relics cost much more; its items become worth a look (better than the best of a few random rares);
   it may sell build-changing services, such as respec points. No credit or debt.
 - **The Descent** (a door down at the end of a map) is worth working out: section 4, step 5.
+- **The Respite's menu:** three crafts laid out; any of them may be made, each once, as Bone Dust allows, then rest.
+- **Reforge rolls fresh:** each affix rolls a new value within its new tier.
+- **Prices:** much steeper than the first shape proposed, growing steadily from the first step (no flat price for the first
+  few affixes or sockets). No extra price for a second craft of a visit.
+- **The Surgeon:** smaller gains; the first trade of a visit clearly worth it, the second only slightly, the third a loss that
+  only some builds will take.
 - **Not wanted:** a crafting budget on every item (it solves no real problem); the Quartermaster lending.
 
 ## 3. Open
@@ -65,8 +71,15 @@ The owner's diagnosis (2026-12-03):
    (`src/run/telemetry.ts`, docs/TELEMETRY.md). What each level offered comes from the seed, so the rate each is taken at
    can be worked out. Built 2026-12-03. The Surgeon is then retuned by reasoning (its gains against what the passive tree
    gives for the same price) and the owner's play.
-2. **One price rule for crafts**, by what a craft makes (the affix count after it, the tier it reaches, the socket it adds,
-   a Reforge), raised by the item's level; **the Respite's drawn crafts** and **Reforge**, priced by it.
+2. **One price rule for crafts** (`src/data/craftPrices.ts`), by what a craft makes: an affix by the count after it, a tier by
+   how high it sits in its family, a socket by the one it adds, a Reforge by the affixes it carries; raised by the item's
+   level (`priceAt`); first guesses, to be tuned in play. **The Respite** (`src/run/respite.ts`, `src/ui/Respite.tsx`) lays
+   out three crafts drawn from what is worn, kept for the level once looked at. **Reforge** (`renewedItem`,
+   `src/run/craft.ts`) moves the item to the highest base of its kind (class, defence type, hands, weapon kind, implicit
+   stats) that the level allows and the character can wear, at the level's item level, every affix at the best tier the
+   level allows. **The Surgeon** (`SURGEON_TRADES`, `SURGEON_KEEP` in `src/data/stops.ts`): gains about two small passives
+   at full strength against a price of about one, the second trade keeping 60% of its gain and the third 30%. Built
+   2026-12-03.
 3. **The Quartermaster:** relics priced much higher; better items; build-changing services.
 4. **The Shrine's vows.**
 5. **The Descent:** some maps' cards show a way down; once the map is cleared it pauses: go down or leave. Each depth is a

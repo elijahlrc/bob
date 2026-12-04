@@ -12,6 +12,7 @@ import { relicCount } from '../calc/relics';
 import { Character } from '../calc/character';
 import type { Rng } from '../core/rng';
 import type { RunState } from './run';
+import type { RespiteCraft } from './respite';
 
 /**
  * The Wayside's part of a run (docs/WAYSIDE.md): the provisions carried and armed (reprieves among them),
@@ -66,8 +67,11 @@ export type Wayside = {
   seen: Record<string, boolean>;
   /** The provision the last cleared map left in the pouch (shown in camp), if any. */
   found: string | null;
-  /** A Respite where the player is crafting (docs/ATTRITION.md): its slot and the crafts made; the level passes on leaving. */
-  respite: { slot: number; crafts: number } | null;
+  /**
+   * The Respite looked at this level (docs/STOPS.md): its slot, the crafts it laid out (drawn once), which of them were made
+   * (by index) and how many; once one is made the level passes on leaving.
+   */
+  respite: { slot: number; crafts: number; menu?: RespiteCraft[]; made?: number[] } | null;
   /** Restocks bought at a Quartermaster this level, by offer id. */
   restocks: Record<string, number>;
   /**

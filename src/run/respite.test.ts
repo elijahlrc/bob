@@ -3,7 +3,21 @@ import { chalkAdd } from './craft';
 import { chooseOffer } from './bot';
 import { Controller } from './controller';
 import { OFFSETS_FROM_MAP, respiteSlot, rollOffers } from './offers';
-import { newRun, planFor, setMap, stash, takeRespite, TOTAL_MAPS } from './run';
+import { newRun, planFor, setMap, stash, takeRespite, TOTAL_MAPS, uidSource } from './run';
+import { renewItem } from './craft';
+import {
+  craftAtRespite,
+  RESPITE_LAID,
+  respiteCraftCost,
+  respiteMenu,
+  respiteProblem,
+  respiteVisit,
+  viewRespite,
+} from './respite';
+import { affixDust, socketDust, tierDust } from '../data/craftPrices';
+import { itemBase } from '../data/bases';
+import { rollItemOf } from '../gen/loot';
+import { Rng } from '../core/rng';
 import { bossForMap } from '../data/bosses';
 import { fullVitals } from '../sim/types';
 
@@ -131,5 +145,63 @@ describe('the bot and the Respite', () => {
     run.vitals = hurt(0.6);
     expect(chooseOffer(run, 'best').kind).not.toBe('respite');
     expect(chooseOffer(run, 'first').kind).toBe('map');
+  });
+});
+
+describe("the Respite's crafts (docs/STOPS.md)", () => {
+  const atRespite = (seed: number) => {
+    const run = newRun('vanguard', seed);
+    setMap(run, restLevel(seed, 30));
+    run.dust = 10000;
+    return { run, slot: run.offers.findIndex((o) => o.kind === 'respite') };
+  };
+
+  it('lays out a few crafts on worn items, drawn once and kept when the gear changes', () => {
+    const { run, slot } = atRespite(3);
+    viewRespite(run, slot);
+    const menu = respiteMenu(run, slot);
+    expect(menu.length).toBeGreaterThan(0);
+    expect(menu.length).toBeLessThanOrEqual(RESPITE_LAID);
+    const worn = Object.values(run.build.equipment).map((it) => it?.uid);
+    for (const m of menu) expect(worn).toContain(m.itemUid);
+    run.build = { ...run.build, equipment: {} };
+    expect(respiteMenu(run, slot)).toEqual(menu);
+  });
+
+  it('makes each laid-out craft once, for Bone Dust, and then the level belongs to the Respite', () => {
+    const { run, slot } = atRespite(11);
+    viewRespite(run, slot);
+    expect(respiteVisit(run)).toBeNull();
+    const cost = respiteCraftCost(run, respiteMenu(run, slot)[0]);
+    expect(cost).toBeGreaterThan(0);
+    expect(craftAtRespite(run, slot, 0).ok).toBe(true);
+    expect(run.dust).toBe(10000 - cost);
+    expect(respiteVisit(run)?.crafts).toBe(1);
+    expect(craftAtRespite(run, slot, 0)).toEqual({ ok: false, reason: 'Already made' });
+    run.dust = 0;
+    if (respiteMenu(run, slot).length > 1)
+      expect(respiteProblem(run, slot, 1)).toMatch(/Bone Dust/);
+  });
+
+  it('prices a bigger craft higher, growing from the first step', () => {
+    for (const f of [affixDust, socketDust])
+      for (let n = 1; n < 6; n++) expect(f(n + 1)).toBeGreaterThan(f(n));
+    expect(tierDust(1)).toBeGreaterThan(tierDust(0.5));
+    expect(tierDust(0.5)).toBeGreaterThan(tierDust(0));
+  });
+
+  it('a Reforge brings an old item up to the level played, keeping its affixes and sockets', () => {
+    const run = newRun('vanguard', 5);
+    setMap(run, 40);
+    const it = rollItemOf(new Rng(4), uidSource(run), itemBase('boots_ares_l5'), 8, 'rare');
+    run.build = { ...run.build, equipment: { ...run.build.equipment, boots: it } };
+    expect(renewItem(run, it.uid, it.baseId).ok).toBe(true);
+    const after = run.build.equipment.boots!;
+    expect(after.ilvl).toBe(40);
+    expect(after.affixes.map((a) => a.family)).toEqual(it.affixes.map((a) => a.family));
+    expect(after.sockets.length).toBe(it.sockets.length);
+    for (const [i, a] of after.affixes.entries())
+      expect(a.tier).toBeGreaterThanOrEqual(it.affixes[i].tier);
+    expect(after.affixes.some((a, i) => a.tier > it.affixes[i].tier)).toBe(true);
   });
 });
