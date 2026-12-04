@@ -56,9 +56,25 @@ function gearOf(build: Build): string[] {
  */
 function fit(details: Record<string, unknown>): void {
   const size = () => JSON.stringify(details).length;
-  for (const key of ['strat', 'gear']) if (size() > DETAILS_ROOM) delete details[key];
+  for (const key of ['strat', 'gear', 'stops']) if (size() > DETAILS_ROOM) delete details[key];
   const hits = details.hits as unknown[] | undefined;
   while (hits && hits.length > 1 && size() > DETAILS_ROOM) hits.shift();
+}
+
+/** The room for the line of levels passed without a map, in characters. */
+const STOPS_TEXT = 600;
+
+/**
+ * The levels passed without a map, in a line (docs/STOPS.md, step 1): `12r` a Respite, `12r2` one with two crafts, `15:shrine` a
+ * stop, `22:knucklebone3` one with three throws. Null when there were none.
+ */
+export function levelsWithoutMap(run: RunState): string | null {
+  const out = run.history
+    .filter((h) => h.status === 'respite' || h.status === 'stop')
+    .map(
+      (h) => `${h.map}${h.status === 'respite' ? 'r' : `:${h.stop}`}${h.crafts ? h.crafts : ''}`,
+    );
+  return out.length ? out.join(' ').slice(0, STOPS_TEXT) : null;
 }
 
 /** The record of a run that has just ended (`run.phase` is 'dead' or 'victory'), from the result of its last map. */
@@ -78,6 +94,8 @@ export function runRecord(run: RunState, res: MapResult, version: string): RunRe
   // new column.
   if (run.heirloom) details.heirloom = wornHeirloom(run.build) ? 'worn' : 'carried';
   details.gear = gearOf(run.build);
+  const stops = levelsWithoutMap(run);
+  if (stops) details.stops = stops;
   const strat = run.build.strategy;
   if (strat)
     details.strat = [

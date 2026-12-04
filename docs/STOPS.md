@@ -1,0 +1,78 @@
+# Bob — Stops and crafting, second pass
+
+Status: planned 2026-12-03, from an interview with the owner the same day. Section 2 holds the owner's decisions; section 3
+what is still open; section 4 the steps. It follows docs/ATTRITION.md (flask scarcity, the Respite's crafts, the stops of
+2026-10-30) and docs/WAYSIDE.md (stops, provisions, reprieves), and changes what they built.
+
+## 1. Why
+
+The TODO item "more interesting crafting" (2026-11-15: too strong and too flat) and player feedback. What a player meets
+today: the Workbench and crafting currency are shut (`CRAFTING_OPEN`, `CURRENCY_DROPS`), so crafting is the Respite's three
+crafts and the Knucklebone Man; each makes a number on an item bigger, the Respite's first craft is free, and Bone Dust has one
+source (salvage) and few uses. The non-combat stops are limited, unevenly strong and thin in theme and strategy.
+
+The owner's diagnosis (2026-12-03):
+
+- Crafting is boring because there is **no real decision**, the work is **soon replaced** (gear changes every few levels),
+  and **nothing thrilling** can happen. Crafts that only raise numbers are fine in themselves.
+- **Too weak:** the Gem Hoard, the Shrine, the Quartermaster. **Too strong:** the Surgeon ("quantitatively stronger than
+  almost any other option") and the Respite.
+- The Knucklebone Man is seldom met (about 2.2 times in 100 levels by the stop schedule, from level 8), so how strong it is,
+  is unknown.
+
+## 2. Decided (the owner, 2026-12-03)
+
+- **Balance is numerical.** A stop or a craft is judged by what it gives against what a combat level gives at that point of
+  the run: reasoned from the numbers in the code, then judged in the owner's playtests. Bot runs are no measure of it (the
+  bots are not good enough players): a sheet yardstick built on bot builds was tried and dropped the same day.
+- **Stakes may go up to death.** Wanted: jackpots, push-your-luck, deals with a price, rare discoveries.
+- **Some encounters may live inside maps:** shown on the map's card, earned in the map, and allowed to pause the map for a
+  choice. A choice that stops the player must pay for the interruption: a rare item, or life traded for a craft, is not
+  enough (the chained soul and the blood altar were turned down).
+- **Foresight stays as it is:** the next set of offers and when the next Respite comes.
+- **Some items may be kept longer**, if crafting keeps them worth keeping; cheap crafts that pay off at once are fine too.
+- **Reforge:** a craft that rebuilds an item at the level being played (the best base of its kind, every affix rolled again
+  at that level's tier, the same affixes and sockets).
+- **The Respite** keeps rest and craft. Resting is a full refill. Its crafting stops being an open grid of every item and
+  affix: a visit lays out a few specific crafts drawn from what the character wears. **Every craft costs Bone Dust**; no
+  craft is free, and crafting does not cost any of the rest.
+- **Bigger crafts cost more, everywhere:** a later affix, a higher tier, a higher socket and a Reforge cost more than lesser
+  ones, at the Respite and in every other place that crafts.
+- **The Shrine becomes vows:** a blessing that comes with a vow, defined only by what the offers show (no Respite, no stop,
+  no map below its level, an empty flask slot, ...), growing each level the vow is kept and ending when it is broken.
+- **The Gem Hoard, the Shrine and the Quartermaster keep their names and roles**; what each does is redesigned.
+- **Gems the player picks are still needed**, as an event inside a level, so they cost less than a stop.
+- **The Quartermaster:** relics cost much more; its items become worth a look (better than the best of a few random rares);
+  it may sell build-changing services, such as respec points. No credit or debt.
+- **The Descent** (a door down at the end of a map) is worth working out: section 4, step 5.
+- **Not wanted:** a crafting budget on every item (it solves no real problem); the Quartermaster lending.
+
+## 3. Open
+
+- The Gem Hoard's gem pick: a prize of the Descent, or an encounter of its own on a map's card.
+- Rare finds (single crafts that drop, used from the bag at camp: move an affix, seal one, double one): not yet ruled on.
+- Whether reforging the same item again costs more than the first time.
+- Whether breaking a vow only ends the blessing or also curses.
+- The Knucklebone Man's redesign (a push-your-luck streak was proposed): after it is measured.
+- More Bone Dust to match the new costs: how much, and from where (the Descent may pay some).
+- The Workbench and the old currency: left shut for now; whether they return is open.
+- The Descent's details: which maps show it, how much harder each depth is, what each depth pays.
+
+## 4. Steps
+
+1. **Real players' pick rates.** Each run that ends records the levels it passed without a map: its Respites (with how many
+   crafts) and its stops (the Knucklebone Man with how many throws), as `stops` in the run record's `details`
+   (`src/run/telemetry.ts`, docs/TELEMETRY.md). What each level offered comes from the seed, so the rate each is taken at
+   can be worked out. Built 2026-12-03. The Surgeon is then retuned by reasoning (its gains against what the passive tree
+   gives for the same price) and the owner's play.
+2. **One price rule for crafts**, by what a craft makes (the affix count after it, the tier it reaches, the socket it adds,
+   a Reforge), raised by the item's level; **the Respite's drawn crafts** and **Reforge**, priced by it.
+3. **The Quartermaster:** relics priced much higher; better items; build-changing services.
+4. **The Shrine's vows.**
+5. **The Descent:** some maps' cards show a way down; once the map is cleared it pauses: go down or leave. Each depth is a
+   short floor, harder than the last, with life, mana and flasks carried over and nothing refilled; between depths the
+   choice comes again. Death ends the run as anywhere (reprieves fire as usual). Each depth has a prize, growing; the gem
+   pick may be one. The choice is an input to the seeded sim, so replays stay the same, and the bot has a rule for it.
+6. **The Knucklebone Man**, once measured; **rare finds**, if the owner keeps them.
+
+Decisions taken on the way go in section 2 here and in DESIGN.md Appendix A.

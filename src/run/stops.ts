@@ -433,6 +433,9 @@ export function takeStop(run: RunState, slot: number, choice: StopChoice): Craft
     areaLevel: run.map,
     status: 'stop',
     stop: offer.stop,
+    ...(offer.stop === 'knucklebone' && way.stopVisit?.throws
+      ? { crafts: way.stopVisit.throws }
+      : {}),
     time: 0,
     levelAfter: run.build.level,
     kills: 0,

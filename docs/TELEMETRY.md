@@ -11,14 +11,18 @@ and a stored token: see "Rivals and high scores" at the end. Nothing in it chang
 `src/run/telemetry.ts` (`RunRecord`, tested in `telemetry.test.ts`). Game facts only: no name, no save, no text a player typed, no
 cookie, no id that links one run to a person. Every string is cut to 64 characters and every list to 12.
 
-| Column                                                  | What                                                                                                                                                             |
-| ------------------------------------------------------- | ---------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| `outcome`                                               | `died` or `won`                                                                                                                                                  |
-| `class_id`, `level`, `map`                              | the class, the character's level, the map (floor) the run ended on                                                                                               |
-| `area_level`, `map_type`, `theme`, `affixes`            | the monsters' level there, the map type, the faction theme, the map's modifiers                                                                                  |
-| `killer`, `killer_type`, `killer_rarity`, `killer_mods` | what delivered the killing blow                                                                                                                                  |
-| `seed`, `game_version`                                  | the run's seed (the run can be replayed), and the commit of the build                                                                                            |
-| `details` (json)                                        | difficulty settings, maps played, seconds, kills, passives allocated, build signature (main gem, keystones, uniques), the gear, and for a death the fields below |
+| Column                                                  | What                                                                                                                                                                                                               |
+| ------------------------------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------ |
+| `outcome`                                               | `died` or `won`                                                                                                                                                                                                    |
+| `class_id`, `level`, `map`                              | the class, the character's level, the map (floor) the run ended on                                                                                                                                                 |
+| `area_level`, `map_type`, `theme`, `affixes`            | the monsters' level there, the map type, the faction theme, the map's modifiers                                                                                                                                    |
+| `killer`, `killer_type`, `killer_rarity`, `killer_mods` | what delivered the killing blow                                                                                                                                                                                    |
+| `seed`, `game_version`                                  | the run's seed (the run can be replayed), and the commit of the build                                                                                                                                              |
+| `details` (json)                                        | difficulty settings, maps played, seconds, kills, passives allocated, build signature (main gem, keystones, uniques), the gear, the levels passed without a map (`stops`, below), and for a death the fields below |
+
+`stops` (2026-12-03, docs/STOPS.md) lists the levels passed without a map, oldest first: `12r` a Respite, `12r2` one with two crafts,
+`15:shrine` a stop, `22:knucklebone3` one with three throws. What each level offered is not sent: the seed alone decides it
+(`stopSchedule` and `respiteSlot`, src/run/offers.ts), so the pick rates come from the seed and this line.
 
 ### `details` for a death
 

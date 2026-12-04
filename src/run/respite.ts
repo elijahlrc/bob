@@ -113,5 +113,9 @@ export function craftAtRespite(run: RunState, slot: number, craft: RespiteCraft)
 
 /** Rest and leave: everything refilled, the level passes, whether or not crafts were made. */
 export function restAtRespite(run: RunState): void {
+  const crafts = respiteVisit(run)?.crafts ?? 0;
+  const before = run.history.length;
   takeRespite(run);
+  // The run record counts them (docs/STOPS.md, step 1).
+  if (crafts && run.history.length > before) run.history[run.history.length - 1].crafts = crafts;
 }

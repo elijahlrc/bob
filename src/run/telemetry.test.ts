@@ -2,7 +2,14 @@ import { describe, expect, it } from 'vitest';
 import type { DeathRecap } from '../sim/types';
 import type { MapResult } from '../sim/runMap';
 import { newRun } from './run';
-import { DETAILS_ROOM, postRecord, postRecords, runRecord, simRecord } from './telemetry';
+import {
+  DETAILS_ROOM,
+  levelsWithoutMap,
+  postRecord,
+  postRecords,
+  runRecord,
+  simRecord,
+} from './telemetry';
 
 const recap: DeathRecap = {
   time: 41.6,
@@ -244,5 +251,29 @@ describe('records from the dev server and the bot', () => {
     const ok = await postRecords(async () => ((called = true), { ok: true }), sink, 'sim_runs', []);
     expect(ok).toBe(true);
     expect(called).toBe(false);
+  });
+});
+
+describe('the levels passed without a map', () => {
+  it('lists the Respites and stops, with their crafts and throws', () => {
+    const run = newRun('vanguard', 3);
+    const rec = (map: number, extra: object) => ({
+      map,
+      areaLevel: map,
+      time: 0,
+      levelAfter: 5,
+      kills: 0,
+      stuck: 0,
+      ...extra,
+    });
+    expect(levelsWithoutMap(run)).toBeNull();
+    run.history = [
+      rec(6, { status: 'cleared' }),
+      rec(7, { status: 'respite' }),
+      rec(8, { status: 'respite', crafts: 2 }),
+      rec(9, { status: 'stop', stop: 'shrine' }),
+      rec(11, { status: 'stop', stop: 'knucklebone', crafts: 3 }),
+    ] as typeof run.history;
+    expect(levelsWithoutMap(run)).toBe('7r 8r2 9:shrine 11:knucklebone3');
   });
 });

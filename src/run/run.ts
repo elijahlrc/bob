@@ -87,6 +87,8 @@ export type MapRecord = {
   stop?: StopId;
   /** The Reprieve that fired on the map (docs/WAYSIDE.md 7): it saved the run, or pulled the character out. */
   saved?: string[];
+  /** Crafts made at a Respite, or throws made at the Knucklebone Man, on a level passed without a map (docs/STOPS.md). */
+  crafts?: number;
   time: number;
   levelAfter: number;
   kills: number;
