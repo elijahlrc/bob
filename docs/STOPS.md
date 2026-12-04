@@ -103,12 +103,16 @@ The owner's diagnosis (2026-12-03):
    relic bought back for a third of what it would sell for (not a relic used on the tree, nor the Gravewarden's Satchel while
    the pouch needs it). A service is paid and made at once, and from then on the visit holds the level, as the Knucklebone
    Man's does. The restock is cut (it fished for relics and uniques). Every number is a first guess. Built 2026-12-03.
-4. **The Shrine's patrons.** On hold (2026-12-03): the vows proposed cost little because the choices they forbid are mostly
-   fine anyway; it waits for more bad choices in the game (section 2).
+4. **The Shrine's patrons.** Postponed (the owner, 2026-12-03): the vows proposed cost little because the choices they forbid
+   are mostly fine anyway. It comes back after step 7.
 5. **The Descent:** some maps' cards show a way down; once the map is cleared it pauses: go down or leave. Each depth is a
    short floor, harder than the last, with life, mana and flasks carried over and nothing refilled; between depths the
    choice comes again. Death ends the run as anywhere (reprieves fire as usual). Each depth has a prize, growing; the gem
    pick may be one. The choice is an input to the seeded sim, so replays stay the same, and the bot has a rule for it.
 6. **The Knucklebone Man**, once measured; **rare finds**, if the owner keeps them.
+
+7. **Make the player's decisions more meaningful** (the owner, 2026-12-03), once steps 5 and 6 are done: more choices that
+   tempt and can go wrong, across offers, maps and stops, so a vow has something to swear off. The Shrine's patrons
+   (step 4) follow it.
 
 Decisions taken on the way go in section 2 here and in DESIGN.md Appendix A.
