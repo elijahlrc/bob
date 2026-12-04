@@ -1,5 +1,6 @@
 import { ELEMENT_COLOR } from '../../calc/skillLook';
 import { WIGHT_SHELL } from '../../data/abilities';
+import { WARD_SHARE } from '../../data/lightless';
 import type { ModShape } from '../../data/monsterMarks';
 import { shieldedByPylon } from '../../sim/factions';
 import type { Actor, World } from '../../sim/types';
@@ -55,7 +56,8 @@ export function statePips(w: World, a: Actor): StatePip[] {
   return out ?? NONE;
 }
 
-/** The most energy shield a monster shows on its strip: its own, or the share a ward gives. */
+/** The most energy shield a monster shows on its strip: its own, or the share a ward gives (a Brood Matron's or a Wight's). */
 export function shownMaxEs(a: Actor): number {
-  return Math.max(a.def.maxEs, a.shellBy > 0 ? a.def.maxLife * WIGHT_SHELL : 0);
+  const share = a.mon?.kind.faction === 'lightless' ? WARD_SHARE : WIGHT_SHELL;
+  return Math.max(a.def.maxEs, a.shellBy > 0 ? a.def.maxLife * share : 0);
 }

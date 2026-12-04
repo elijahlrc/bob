@@ -225,8 +225,15 @@ export function rollOffers(seed: number, map: number): MapOffer[] {
  * replay finds the same; never on the first levels, on a Crawl or on a boss or champion map (every tenth). The card does not
  * show it: it is found in the map.
  */
+/** A debug override (the Debug panel): every map that can hold a way down holds one, from the first. */
+let wayDownEverywhere = false;
+export function forceWayDown(on: boolean): void {
+  wayDownEverywhere = on;
+}
+
 export function holdsWayDown(seed: number, map: number, offer: MapOffer): boolean {
   if (offer.kind !== 'map' || offer.type === 'crawl' || offer.type === 'depth') return false;
+  if (wayDownEverywhere) return map % 10 !== 0;
   if (map < DESCENT_FROM || map % 10 === 0) return false;
   return new Rng(seed).fork(`waydown.${offer.id}`).chance(DESCENT_CHANCE);
 }

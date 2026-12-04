@@ -161,4 +161,75 @@ describe('the Lightless (docs/DESCENT.md)', () => {
     expect(woke.filter((t) => t === 'lamprey')).toHaveLength(MOTHER_LAMPREYS);
     expect(woke.filter((t) => t === 'quillback')).toHaveLength(MOTHER_QUILLBACKS);
   });
+
+  describe('in a real fight', () => {
+    it("a Shellback's slam sunders the character", () => {
+      const w = arena();
+      put(w, 'shellback', 1.5);
+      let sundered = false;
+      for (let i = 0; i < 8 * 60 && !sundered; i++) {
+        stepWorld(w);
+        sundered = !!w.sides[0].player.fx.sundered;
+      }
+      expect(sundered).toBe(true);
+    });
+
+    it("the Mother Below's slam shatters the character's resistances", () => {
+      const w = arena();
+      put(w, 'motherBelow', 2, { rarity: 'boss', level: 40 });
+      let shattered = false;
+      for (let i = 0; i < 12 * 60 && !shattered; i++) {
+        stepWorld(w);
+        shattered = !!w.sides[0].player.fx.shattered;
+      }
+      expect(shattered).toBe(true);
+    });
+
+    it("a Lamprey's bite leaves the character's energy shield alone", () => {
+      const r = newRun('vanguard', 1);
+      const uid = () => r.nextUid++;
+      const b = r.build;
+      b.level = 40;
+      b.equipment.mainHand = makeItem(uid, 'mace2_3', 40, 1);
+      b.equipment.mainHand.sockets = [makeGem(uid, 'crushingBlow')];
+      b.primaryGem = b.equipment.mainHand.sockets[0]!.uid;
+      b.equipment.body = makeItem(uid, 'body_es_l18', 40, 1);
+      delete b.equipment.offHand;
+      const { world: w } = createDummyWorld(b, { distance: 30 });
+      for (const a of w.actors) if (a.dummy) a.alive = false;
+      const p = w.sides[0].player;
+      p.stunT = 1e9;
+      // The shield is topped up before every tick, so any loss of it is the bite's.
+      expect(p.def.maxEs).toBeGreaterThan(0);
+      p.es = p.def.maxEs;
+      // Mortal, and no free refill: either would hide the life the bite takes.
+      w.sides[0].opts.freeResources = false;
+      put(w, 'lamprey', 2);
+      let bitten = false;
+      for (let i = 0; i < 10 * 60 && !bitten; i++) {
+        p.es = p.def.maxEs;
+        const life = p.life;
+        stepWorld(w);
+        if (p.life < life) {
+          bitten = true;
+          expect(p.es).toBeCloseTo(p.def.maxEs, 5);
+        }
+      }
+      expect(bitten).toBe(true);
+    });
+
+    it("the character's blows crack a Shellback's plates", () => {
+      const w = arena();
+      w.sides[0].player.stunT = 0;
+      const m = put(w, 'shellback', 2);
+      run(w, 8);
+      expect(shellbackPlates(m)).toBeLessThan(SHELL_PLATES);
+    });
+
+    it("a Quillback's volley ignores half the character's armour", () => {
+      const w = arena();
+      const m = put(w, 'quillback', 6);
+      expect(m.mon!.profile(0).armourIgnore).toBeCloseTo(0.5, 5);
+    });
+  });
 });

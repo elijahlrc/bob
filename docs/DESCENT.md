@@ -48,7 +48,8 @@ for a while.
 These are not the owner's decisions; they are what the build needed, recorded so they can be changed.
 
 - **Where it is found:** from level 6 (`DESCENT_FROM`), never on a tenth map (boss or champion), in a Crawl or in a depth.
-  The roll is seeded by the offer (`holdsWayDown`, `src/run/offers.ts`), so a replay finds the same. The way down is drawn
+  The roll is seeded by the offer (`holdsWayDown`, `src/run/offers.ts`), so the same run finds the same (nothing replays a
+  whole run from its inputs today: only duels are replayed, and a duel holds no way down). The way down is drawn
   in the end room, within four tiles of the exit (a dark pit with a violet lip).
 - **The choice:** when the map is cleared, the game holds on the choice screen (`src/ui/DescentChoice.tsx`): the prize just
   paid (a pick when it has cards), then the next depth's prize and dangers and what the character carries. The bottom shows
@@ -62,8 +63,9 @@ These are not the owner's decisions; they are what the build needed, recorded so
   (`dangerPower`: from about a third at depth 1 to full at depth 6). At full power: a patch of spreading ground every six
   seconds near the character, widening from 0.8 to 3.2 tiles over twelve seconds and burning up to 6% of life a second as
   chaos; flasks lose 1.2% of their charges a second and gain 60% fewer; regeneration, leech and replenish 60% less;
-  maximum resistances 15% lower; every seven seconds five tremors marked for 1.2 seconds, one under the character, each 30%
-  of life and energy shield as physical damage; a slain monster has a 35% chance to rise once, 2.5 seconds later, at half
+  maximum resistances 15% lower; every seven seconds five tremors marked for 1.2 seconds, one under the character and the
+  others clear of it (so a round strikes a character that stands still once), each 30% of life and energy shield as
+  physical damage; a slain monster has a 35% chance to rise once, 2.5 seconds later, at half
   life and paying nothing (never a guardian or a champion).
 - **Prizes:** the Bone Dust of depth 1 is 80 before the level factor (`DEPTH_DUST`); prizes are rolled at the area level
   plus the depth; the rares lean as the Quartermaster's; the gems are four the run does not hold.
@@ -93,6 +95,18 @@ These are not the owner's decisions; they are what the build needed, recorded so
 - The Lightless's bodies, archetypes and defence profiles: first guesses in section 1b, for the owner's review
   (`npm run sheet -- out.svg --types shellback,broodmatron,lamprey,quillback,motherBelow`).
 - Whether the Gem Hoard's gem pick moves here (docs/STOPS.md section 3); depth 3 already offers one of four gems.
+- **Tremors cannot be stepped out of, in practice.** The character's AI leaves marked ground only for a spot from which its
+  target is still in reach; the tremor under it is 1.6 tiles wide, so a melee character fighting finds no such spot and
+  takes every round (a mortal level 40 character took 6 of 7 rounds on depth 1, about 11% of its life each, and clears
+  depths 1 and 2 but dies from depth 3). Either that stands (tremors test the pool and armour, as the dangers test the
+  build), or the AI steps out of a danger of the floor even out of reach (a rule of the character's AI, met on every map
+  if it were general), or the tremor under the character is smaller or warns longer. The owner's call.
+- **Abandoning inside a depth.** The map above was cleared, so today Abandon (or the automatic one, or running out of
+  time) below ends the whole as cleared: the map's own reward pick is kept, and the depth's prize is not paid. That makes
+  a depth a free look: go down, see the floor, leave with no cost. Whether that stands, or abandoning below costs
+  something (the map's pick, a share of what was won below), is the owner's call.
+- **Known, not built:** a Shellback's falling plate shows only a spark (no plate drops from the body); nothing is saved
+  between depths, so a reload during a descent returns to camp with the map as it was before going down.
 
 ## 3. Milestones
 

@@ -34,9 +34,11 @@ function arena(level: number): World {
 
 function mix(id: BossId): number[] {
   const def = BOSSES[id];
-  const w = arena(def.map);
+  // The Mother Below has no map of its own (`map: 0`): it is met at the level of the map that held the way down.
+  const level = def.map || 40;
+  const w = arena(level);
   for (const [k, type] of [def.type, ...(def.partners ?? [])].entries()) {
-    const spec: MonsterSpec = { type, variant: 'none', rarity: 'boss', level: def.map, mods: [] };
+    const spec: MonsterSpec = { type, variant: 'none', rarity: 'boss', level, mods: [] };
     const p = w.sides[0].player;
     spawnMonster(w, spec, p.x + 6, p.y + k * 2, 0, 900, def.name).state = 'chase';
   }

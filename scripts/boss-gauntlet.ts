@@ -44,6 +44,8 @@ const dump = arg('dump', '');
 const mergeAt = process.argv.indexOf('--merge');
 
 const fights: Fight[] = [];
+/** The bosses that end a tenth map (the Mother Below, `map: 0`, is met only at the bottom of the Descent). */
+const MAP_BOSSES = BOSS_IDS.filter((id) => BOSSES[id].map > 0);
 if (mergeAt >= 0) {
   for (const f of process.argv.slice(mergeAt + 1))
     fights.push(...(JSON.parse(readFileSync(f, 'utf8')) as Fight[]));
@@ -144,7 +146,7 @@ console.log(
   '| Boss | Map | Fought | Won | Died there | Mean kill time (s) | Slowest | Mean low point | Notes |',
 );
 console.log('| --- | --- | --- | --- | --- | --- | --- | --- | --- |');
-for (const id of BOSS_IDS) {
+for (const id of MAP_BOSSES) {
   const fs = fights.filter((f) => f.boss === id);
   if (!fs.length) {
     console.log(`| ${BOSSES[id].name} | ${BOSSES[id].map} | 0 | | | | | | |`);
@@ -165,7 +167,7 @@ for (const id of BOSS_IDS) {
 }
 console.log('\nBy class (won / fought):');
 for (const c of classes) {
-  const row = BOSS_IDS.map((id) => {
+  const row = MAP_BOSSES.map((id) => {
     const fs = fights.filter((f) => f.boss === id && f.classId === c);
     return `${id} ${fs.filter((f) => f.won).length}/${fs.length}`;
   });
@@ -186,7 +188,7 @@ const TYPES = ['physical', 'lightning', 'cold', 'fire', 'chaos'];
 console.log('');
 console.log('| Boss | Fights | Share of the map in the fight | Fight mix |');
 console.log('| --- | --- | --- | --- |');
-for (const id of BOSS_IDS) {
+for (const id of MAP_BOSSES) {
   const fs = fights.filter((f) => f.boss === id && f.fightTaken);
   if (!fs.length) continue;
   const fight = [0, 0, 0, 0, 0];

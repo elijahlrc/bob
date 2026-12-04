@@ -46,8 +46,15 @@ function stateOf(w: World): DangerState {
 /** What one share of the character's pool is: life and energy shield together. */
 const pool = (s: Side): number => s.player.def.maxLife + s.player.def.maxEs;
 
-/** A floor tile within `min`..`max` tiles of a point, or the point itself when none is found in a few tries. */
-function spotNear(w: World, rng: Rng, x: number, y: number, min: number, max: number) {
+/** A floor tile within `min`..`max` tiles of a point, or none when none is found in a few tries. */
+function spotNear(
+  w: World,
+  rng: Rng,
+  x: number,
+  y: number,
+  min: number,
+  max: number,
+): { x: number; y: number } | null {
   for (let i = 0; i < 8; i++) {
     const a = rng.next() * Math.PI * 2;
     const d = min + rng.next() * (max - min);
@@ -55,7 +62,7 @@ function spotNear(w: World, rng: Rng, x: number, y: number, min: number, max: nu
     const ty = y + Math.sin(a) * d;
     if (w.grid.isFloor(Math.floor(tx), Math.floor(ty))) return { x: tx, y: ty };
   }
-  return { x, y };
+  return null;
 }
 
 /** Play the floor's dangers for one tick (from `stepWorld`). */
@@ -72,7 +79,7 @@ export function tickDangers(w: World, dt: number): void {
     st.groundT -= dt;
     if (st.groundT <= 0) {
       st.groundT = DANGER.groundEvery / ground;
-      const at = spotNear(w, st.rng, p.x, p.y, 1.5, 5);
+      const at = spotNear(w, st.rng, p.x, p.y, 1.5, 5) ?? { x: p.x, y: p.y };
       const id = w.nextId;
       openZone(w, at.x, at.y, DANGER.groundStart, DANGER.groundGrowSeconds * 2.5, 'blight', 0);
       st.patches.push({ id, age: 0 });
@@ -96,15 +103,18 @@ export function tickDangers(w: World, dt: number): void {
     for (const f of side.flasks)
       f.charges = Math.max(0, f.charges - f.spec.maxCharges * DANGER.drainPerSecond * drain * dt);
 
-  // Tremors: a round of blasts marked across the floor around the character, one under it.
+  // Tremors: a round of blasts marked across the floor around the character, one under it. The others land clear of that
+  // one, so a round strikes a character that stands still once, not two or three times.
   const tremors = dangerOn(w, 'tremors');
   if (tremors > 0) {
     st.tremorT -= dt;
     if (st.tremorT <= 0) {
       st.tremorT = DANGER.tremorEvery;
       const damage = DANGER.tremorLife * tremors * pool(side);
+      const clear = DANGER.tremorRadius * 2 + p.r;
       for (let i = 0; i < DANGER.tremorBlasts; i++) {
-        const at = i === 0 ? { x: p.x, y: p.y } : spotNear(w, st.rng, p.x, p.y, 1.5, 6);
+        const at = i === 0 ? { x: p.x, y: p.y } : spotNear(w, st.rng, p.x, p.y, clear, clear + 4);
+        if (!at) continue;
         w.effects.push({
           id: w.nextId++,
           x: at.x,

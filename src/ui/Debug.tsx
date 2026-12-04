@@ -19,6 +19,7 @@ import { DENSITIES, forceDensity, type DensityId } from '../data/density';
 import { REPRIEVES } from '../data/reprieves';
 import type { Controller } from '../run/controller';
 import { botBuild } from '../run/duelBot';
+import { forceWayDown } from '../run/offers';
 import { debugEnabled } from './debugFlag';
 import { loadPref, savePref } from './prefs';
 
@@ -61,6 +62,27 @@ function Setting(props: {
         disabled={disabled}
         onChange={(e) => set((e.target as HTMLInputElement).value)}
       />
+    </label>
+  );
+}
+
+/** Every map from now on holds a way down to the Descent (docs/DESCENT.md), but a tenth; remembered between visits. */
+function WayDownRow() {
+  const [on, setOn] = useState<boolean>(() => loadPref<boolean>('debugWayDown', false));
+  useEffect(() => forceWayDown(on), [on]);
+  return (
+    <label class="debug-row">
+      <span class="debug-label">Way down</span>
+      <input
+        type="checkbox"
+        checked={on}
+        onChange={(e) => {
+          const v = (e.target as HTMLInputElement).checked;
+          setOn(v);
+          savePref('debugWayDown', v);
+        }}
+      />
+      <span class="muted">in every map</span>
     </label>
   );
 }
@@ -234,6 +256,7 @@ export function DebugPanel({ c }: { c: Controller }) {
     >
       <summary>Debug: difficulty and maps</summary>
       <MapLooks />
+      <WayDownRow />
       {atCamp && <DuelRow c={c} />}
       {atCamp && <ReprieveRow c={c} />}
       <div class="muted">

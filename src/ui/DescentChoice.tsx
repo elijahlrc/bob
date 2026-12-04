@@ -29,7 +29,7 @@ export function prizeText(n: number): string {
 
 /**
  * The Descent's choice (docs/DESCENT.md), over the cleared map: the prize of the depth just cleared (a pick, when it has cards),
- * then go down or leave. What the next depth brings and pays is shown; nothing is refilled on the way down.
+ * then go down or leave. What the next depth brings and pays is shown, and what the character carries down.
  */
 export function DescentChoice({ c }: { c: Controller }) {
   const run = c.run!;
@@ -37,6 +37,7 @@ export function DescentChoice({ c }: { c: Controller }) {
   const next = d.depth + 1;
   const v = d.start;
   const pct = (x: number) => `${Math.round(x * 100)}%`;
+  const flasks = Object.values(v.flasks);
   const picking = !!run.reward?.length;
   if (picking) return <Reward c={c} />;
   const more = deeper(d.depth);
@@ -69,7 +70,12 @@ export function DescentChoice({ c }: { c: Controller }) {
                 ))}
               </ul>
               <div class="muted">
-                Nothing is refilled. You carry life {pct(v.life)}, mana {pct(v.mana)}.
+                You go down as you are: life {pct(v.life)}, mana {pct(v.mana)}
+                {v.es < 1 && <>, energy shield {pct(v.es)}</>}
+                {flasks.length > 0 && (
+                  <>, flask charges {pct(flasks.reduce((a, b) => a + b, 0) / flasks.length)}</>
+                )}
+                .
               </div>
             </div>
           )}
