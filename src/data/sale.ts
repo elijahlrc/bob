@@ -35,8 +35,13 @@ export const RESTOCK_BASE = 20;
  * their kind the character can wear, with five or six affixes at the best tier that item level allows.
  */
 export const GEAR_ILVL_BONUS = 2;
-/** How many rolls it may take to find a rare the character can wear. */
+/** How many rolls it may take to find a rare the character can wear on a good base. */
 export const GEAR_TRIES = 12;
+/**
+ * A good base: at most this many levels below the best base of its kind the item level allows. A roll whose best wearable base is
+ * further below (a kind the character lacks the attributes for) is rolled again; the closest one is kept if none is good.
+ */
+export const BASE_SLACK = 10;
 /** The chance a gear ware is a unique instead. */
 export const UNIQUE_WARE_CHANCE = 0.15;
 /** A unique's base price. */

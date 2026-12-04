@@ -2,6 +2,7 @@ import { Rng } from '../core/rng';
 import { flaskBase } from '../data/flasks';
 import { family } from '../data/affixes';
 import {
+  BASE_SLACK,
   GEAR_ILVL_BONUS,
   GEAR_TRIES,
   gearWareDust,
@@ -24,10 +25,11 @@ import {
   rollUniqueOf,
   socketLimit,
 } from '../gen/loot';
-import type { InventoryItem, Item } from '../data/types';
+import type { InventoryItem, Item, ItemBase } from '../data/types';
 import { renewedItem } from './craft';
 import { slotsFor } from './inventory';
-import { bestBase } from './respite';
+import { bestBase, kindOf } from './respite';
+import { ITEM_BASES } from '../data/bases';
 import { noteFound } from './found';
 import { addProvision } from './provisions';
 import { acquireReprieve } from './reprieves';
@@ -74,30 +76,39 @@ function heldGems(run: RunState): Set<string> {
  * five or six affixes at the best tier of that item level, and a socket short of the most at worst. Null when no roll could be worn.
  */
 function fineRare(run: RunState, rng: Rng, uid: () => number, ilvl: number): Item | null {
-  for (let i = 0; i < GEAR_TRIES; i++) {
+  let kept: { gap: number; rolled: Item; base: ItemBase } | null = null;
+  for (let i = 0; i < GEAR_TRIES && !(kept && kept.gap <= BASE_SLACK); i++) {
     const rolled = rollItemOf(rng, uid, rollBase(rng, ilvl), ilvl, 'rare');
     const base = bestBase(run, rolled, ilvl, slotsFor(rolled));
     if (!base) continue;
-    const affixes = [...rolled.affixes];
-    const used = new Set(affixes.map((a) => a.family));
-    const count = (t: 'prefix' | 'suffix') =>
-      affixes.filter((a) => family(a.family).type === t).length;
-    const target = rng.chance(0.4) ? 6 : 5;
-    for (let guard = 0; affixes.length < target && guard < 12; guard++) {
-      const type =
-        count('prefix') < 3 && (count('suffix') >= 3 || rng.chance(0.5)) ? 'prefix' : 'suffix';
-      if (count(type) >= 3) break;
-      const a = rollAffix(rng, base, ilvl, 'rare', type, used);
-      if (!a) continue;
-      used.add(a.family);
-      affixes.push(a);
-    }
-    const made = renewedItem({ ...rolled, affixes }, base.id, ilvl, rng);
-    const most = socketLimit(base, ilvl);
-    const sockets = Math.min(most, Math.max(made.sockets.length, most - 1));
-    return { ...made, sockets: new Array(sockets).fill(null) };
+    const kind = kindOf(base);
+    const top = ITEM_BASES.reduce(
+      (n, b) => (!b.uniqueOnly && b.level <= ilvl && kindOf(b) === kind ? Math.max(n, b.level) : n),
+      0,
+    );
+    const gap = top - base.level;
+    if (!kept || gap < kept.gap) kept = { gap, rolled, base };
   }
-  return null;
+  if (!kept) return null;
+  const { rolled, base } = kept;
+  const affixes = [...rolled.affixes];
+  const used = new Set(affixes.map((a) => a.family));
+  const count = (t: 'prefix' | 'suffix') =>
+    affixes.filter((a) => family(a.family).type === t).length;
+  const target = rng.chance(0.4) ? 6 : 5;
+  for (let guard = 0; affixes.length < target && guard < 12; guard++) {
+    const type =
+      count('prefix') < 3 && (count('suffix') >= 3 || rng.chance(0.5)) ? 'prefix' : 'suffix';
+    if (count(type) >= 3) break;
+    const a = rollAffix(rng, base, ilvl, 'rare', type, used);
+    if (!a) continue;
+    used.add(a.family);
+    affixes.push(a);
+  }
+  const made = renewedItem({ ...rolled, affixes }, base.id, ilvl, rng);
+  const most = socketLimit(base, ilvl);
+  const sockets = Math.min(most, Math.max(made.sockets.length, most - 1));
+  return { ...made, sockets: new Array(sockets).fill(null) };
 }
 
 /** What one slot holds: drawn from the run seed, the level and the offer, so a reload shows the same stock. */

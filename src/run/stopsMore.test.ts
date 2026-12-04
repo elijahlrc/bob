@@ -182,21 +182,20 @@ describe("the Quartermaster's second pass (docs/STOPS.md step 3)", () => {
     const { run, slot } = withStop('quartermaster', 30);
     run.dust = 10_000;
     grantRelic(run, 'keenEye');
+    expect(qmServices(run, slot).length).toBeLessThanOrEqual(SERVICES_OPEN);
+    // Both services on offer, whatever the seed draws.
+    waysideOf(run).stopVisit = { slot, services: ['respec', 'sellRelic'] };
     const services = qmServices(run, slot);
-    expect(services.length).toBeLessThanOrEqual(SERVICES_OPEN);
-    if (services.includes('respec')) {
-      const p1 = respecPrice(run, slot);
-      expect(buyRespec(run, slot).ok).toBe(true);
-      expect(run.refundPoints).toBe(1);
-      expect(respecPrice(run, slot)).toBeGreaterThan(p1);
-    }
-    if (services.includes('sellRelic')) {
-      const dust = run.dust;
-      const pay = relicBuyback(run, 'keenEye');
-      expect(sellRelic(run, slot, 'keenEye').ok).toBe(true);
-      expect(heldReward(run, 'keenEye')).toBe(0);
-      expect(run.dust).toBe(dust + pay);
-    }
+    const p1 = respecPrice(run, slot);
+    expect(buyRespec(run, slot).ok).toBe(true);
+    expect(run.refundPoints).toBe(1);
+    expect(respecPrice(run, slot)).toBeGreaterThan(p1);
+    const dust = run.dust;
+    const pay = relicBuyback(run, 'keenEye');
+    expect(sellRelic(run, slot, 'keenEye').ok).toBe(true);
+    expect(heldReward(run, 'keenEye')).toBe(0);
+    expect(run.dust).toBe(dust + pay);
+    expect(sellRelic(run, slot, 'keenEye').ok).toBe(false);
     // The services drawn are kept for the visit once one is paid for.
     expect(qmServices(run, slot)).toEqual(services);
   });

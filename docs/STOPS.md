@@ -87,7 +87,7 @@ The owner's diagnosis (2026-12-03):
    2026-12-03.
 3. **The Quartermaster** (`src/run/sale.ts`, `src/run/stops.ts`, `src/data/sale.ts`, `src/ui/Stop.tsx`). Eleven wares:
    relics at six times their base price (`RELIC_MARKUP`); two gear wares, each a unique 15% of the time, else a rare on the
-   best base of its kind the character can wear, with five or six affixes at the best tier its item level allows and a socket
+   best base of its kind the character can wear (a roll more than ten levels below its kind's best is rolled again: `BASE_SLACK`), with five or six affixes at the best tier its item level allows and a socket
    short of the most at worst, priced by what it carries (`gearWareDust`); three gems the run does not hold, all different;
    a utility flask, three provisions and a reprieve as before. Each visit offers two of four services (`SERVICES_OPEN`), drawn
    from the offer's seed among those that can be used: a passive refund point (each one of the visit costs half as much
