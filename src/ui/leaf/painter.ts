@@ -387,7 +387,7 @@ function paintEl(
   let W = Math.ceil(el.offsetWidth / P);
   let H = Math.ceil(el.offsetHeight / P);
   if (!W || !H) return;
-  if (['medal', 'gem', 'slot', 'sep', 'star'].includes(kind)) W = H = Math.min(W, H);
+  if (['medal', 'gem', 'slot', 'sep', 'star', 'relic'].includes(kind)) W = H = Math.min(W, H);
   // A wall is the screen's own box: its content scrolls over it.
   if (kind === 'wall') {
     W = Math.ceil(el.clientWidth / P);

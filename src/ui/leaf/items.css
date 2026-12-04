@@ -411,6 +411,26 @@ html.leaf .item-card.unique .ic-name {
   color: #ffa040;
   text-shadow: var(--text-shadow);
 }
+/* A relic's card: its picture beside its name and text (docs/RELIC-ART.md); under the name on a narrow card. */
+html.leaf .item-card.relic-card {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 12px;
+  align-items: flex-start;
+}
+html.leaf .relic-pic {
+  flex: none;
+  width: 96px;
+  height: 96px;
+}
+html.leaf .relic-card-text {
+  flex: 1 1 200px;
+}
+/* Its name is on porphyry: light gold, not the dark letters of a gold plaque. */
+html.leaf .item-card.relic-card .ic-name {
+  color: var(--gold-hi);
+  text-shadow: var(--text-shadow);
+}
 html.leaf .item-card :is(.ic-base, .ic-type, .muted) {
   color: var(--muted);
   font-size: var(--size);

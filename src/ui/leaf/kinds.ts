@@ -6,6 +6,7 @@
 import type { AgeOpts } from './age';
 import { bitumenGround, lit, panel, pearl } from './shapes';
 import { canvas, col, ctx2d, isRamp, rng, seedOf, type Ramp } from './ramps';
+import { relicPainting } from './relicArt';
 
 export type Kind = (el: HTMLElement, W: number, H: number) => [HTMLCanvasElement, AgeOpts | false];
 
@@ -515,8 +516,12 @@ const star: Kind = (_el, W, H) => {
   return [cv, { loss: 0, cracks: 0, texture: 0.2, grime: 0.2, glint: 0.2, shadow: true }];
 };
 
+/** A relic's picture in its medallion (`data-relic`, docs/RELIC-ART.md), aged by `relicPainting` itself. */
+const relic: Kind = (el, W, H) => [relicPainting(el.dataset.relic ?? '', Math.min(W, H)), false];
+
 export const KINDS: Record<string, Kind> = {
   gem,
+  relic,
   chain,
   glyph: glyphKind,
   bottle,

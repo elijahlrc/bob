@@ -6,16 +6,19 @@ import { compareDelta, ItemCard } from './ItemCard';
 import { ProvisionCard, ReprieveCard } from './Satchel';
 import { runRewardDef } from '../data/runRewards';
 
-/** A relic's card: its name, what it does, and that it lasts. */
+/** A relic's card: its picture, its name, what it does, and that it lasts. */
 export function RelicPanel({ id }: { id: string }) {
   const r = runRewardDef(id);
   return (
-    <div class="item-card flaskitem">
-      <div class="ic-name" data-paint="panel" data-thin data-field="porphyry">
-        {r.name}
+    <div class="item-card flaskitem relic-card">
+      <i class="relic-pic" data-paint="relic" data-relic={id} />
+      <div class="relic-card-text">
+        <div class="ic-name" data-paint="panel" data-thin data-field="porphyry">
+          {r.name}
+        </div>
+        <div>{r.text}</div>
+        <div class="muted">A relic: kept for the rest of the run.</div>
       </div>
-      <div>{r.text}</div>
-      <div class="muted">A relic: kept for the rest of the run.</div>
     </div>
   );
 }

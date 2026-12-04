@@ -1,0 +1,249 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <title>Relic Art Bake-off</title>
+    <link rel="preconnect" href="https://fonts.googleapis.com" />
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+    <link
+      href="https://fonts.googleapis.com/css2?family=Grenze:wght@400;600&family=Jacquard+24&display=swap"
+      rel="stylesheet"
+    />
+    <style>
+      /*
+       VOICE   a review sheet in the game's own dress: the owner judges the art where it will live
+       IDEA    a page of the game's camp: the effects bar, the reward pick and a card, then the close-ups
+       PICTURE the relics themselves, at true size first, then four times larger
+       COLOUR  the game's ramps: lapis ground, porphyry and gold, pearl text (one palette in both themes)
+       TYPE    Jacquard 24 for headings, Grenze for text, as in the game
+      */
+      :root {
+        color-scheme: dark;
+        --bg: #0c1129;
+        --band: #11183a;
+        --ink: #e0d9c2;
+        --muted: #9b927c;
+        --gold: #e2c681;
+        --line: #2f417e;
+      }
+      :root[data-theme='light'],
+      :root[data-theme='dark'] {
+        color-scheme: dark;
+      }
+      * {
+        box-sizing: border-box;
+        min-width: 0;
+      }
+      body {
+        margin: 0;
+        background: var(--bg);
+        color: var(--ink);
+        font:
+          17px/1.5 Grenze,
+          'Palatino Linotype',
+          Georgia,
+          serif;
+        overflow-x: clip;
+      }
+      .band {
+        padding: clamp(24px, 4vw, 56px) max(4vw, 16px);
+        max-width: 1240px;
+        margin: 0 auto;
+      }
+      .band + .band {
+        border-top: 1px solid var(--line);
+      }
+      h1,
+      h2,
+      h3 {
+        font-family: 'Jacquard 24', Grenze, serif;
+        font-weight: 400;
+        color: var(--gold);
+        line-height: 1.05;
+        margin: 0 0 8px;
+        text-wrap: balance;
+      }
+      h1 {
+        font-size: clamp(36px, 6vw, 52px);
+      }
+      h2 {
+        font-size: 34px;
+      }
+      h3 {
+        font-size: 28px;
+      }
+      h4 {
+        margin: 20px 0 8px;
+        font-weight: 600;
+        font-size: 16px;
+        color: var(--muted);
+      }
+      p {
+        max-width: 66ch;
+        margin: 0 0 10px;
+      }
+      .note,
+      .muted,
+      .small {
+        color: var(--muted);
+      }
+      .small {
+        font-size: 14px;
+      }
+      img.px {
+        image-rendering: pixelated;
+        display: block;
+        flex: none;
+      }
+      #inplace {
+        display: grid;
+        grid-template-columns: repeat(auto-fit, minmax(320px, 1fr));
+        gap: 32px 48px;
+        margin-top: 16px;
+      }
+      .note {
+        min-height: 3em;
+      }
+      .bar,
+      .pickrow,
+      .card,
+      .plaque {
+        background-repeat: no-repeat;
+      }
+      .icons {
+        display: flex;
+        flex-wrap: wrap;
+        gap: 6px;
+        padding: 14px 16px;
+        align-items: center;
+      }
+      .pick {
+        display: grid;
+        gap: 8px;
+      }
+      .pickrow {
+        display: flex;
+        align-items: center;
+        gap: 12px;
+        padding: 0 14px;
+      }
+      .picktext {
+        display: grid;
+        line-height: 1.2;
+      }
+      .picktext b {
+        color: var(--gold);
+        font-weight: 600;
+      }
+      .card {
+        display: flex;
+        gap: 12px;
+        padding: 18px 16px;
+        align-items: flex-start;
+      }
+      .plaque {
+        display: flex;
+        align-items: center;
+        padding: 0 12px;
+        color: var(--gold);
+        font-weight: 600;
+        white-space: nowrap;
+        font-size: 14px;
+        padding: 0 10px;
+      }
+      .cardtext p {
+        margin: 8px 0 0;
+        font-size: 15px;
+        line-height: 1.3;
+      }
+      .close {
+        display: grid;
+        grid-template-columns: repeat(auto-fill, minmax(min(100%, 380px), 1fr));
+        gap: 32px;
+        margin-top: 16px;
+      }
+      .relic {
+        margin: 0;
+      }
+      .relic figcaption {
+        display: grid;
+        margin-bottom: 10px;
+        line-height: 1.3;
+      }
+      .relic figcaption b {
+        color: var(--gold);
+        font-weight: 600;
+        font-size: 19px;
+      }
+      .relic figcaption .muted {
+        font-size: 15px;
+      }
+      .pics,
+      .tintrow {
+        display: flex;
+        flex-wrap: wrap;
+        gap: 16px;
+        align-items: flex-end;
+      }
+      .pic {
+        position: relative;
+      }
+      .tag {
+        font-family: 'Jacquard 24', serif;
+        color: var(--gold);
+        font-size: 26px;
+        line-height: 1;
+      }
+      .pic .tag {
+        position: absolute;
+        left: 4px;
+        top: 0;
+      }
+      .family {
+        margin: 36px 0 0;
+      }
+      .tints {
+        display: grid;
+        gap: 24px;
+        margin-top: 16px;
+      }
+      .tintrow > .tag {
+        align-self: center;
+        width: 24px;
+      }
+      .tint {
+        display: grid;
+        justify-items: center;
+        gap: 4px;
+      }
+    </style>
+  </head>
+  <body>
+    <header class="band">
+      <h1>Relic art: every relic</h1>
+      <p>
+        Drawn in code, the way the game draws its gems and flasks. Each sits in a gold medallion,
+        aged by the game's own painter, and every picture now stays inside the field, clear of the
+        rim. A relic with attributes takes their colour, split down the middle for two; the rest
+        stand on porphyry.
+      </p>
+      <p class="note">
+        One icon size, 44 px, on the effects bar and the reward pick alike. Hover an icon on the bar
+        to see what it is.
+      </p>
+    </header>
+    <section class="band">
+      <h2>In place, at true size</h2>
+      <div id="inplace"></div>
+    </section>
+    <section class="band">
+      <h2>Every relic, close up</h2>
+      <p class="note">Three times larger, then at true size (44 px), by family.</p>
+      <div id="closeups"></div>
+    </section>
+    <script>
+      /*SHEET*/
+    </script>
+  </body>
+</html>

@@ -11,8 +11,8 @@ const lasts = (e: StandingEffect): string =>
 
 /**
  * The effects bar (docs/ATTRITION.md): near the top of the Character tab, on its own porphyry ground, everything the character
- * carries from level to level and how long each lasts: a blessing or a curse on a line of its own, the relics as a compact
- * row of names whose text shows on hover (or a tap), to become icons later (the owner, 2026-10-30).
+ * carries from level to level and how long each lasts: a blessing or a curse on a line of its own, the relics as a row of
+ * icons whose name and text show on hover (or a tap) (docs/RELIC-ART.md).
  */
 export function EffectsBar({ run }: { run: RunState }) {
   const effects = standingEffects(run);
@@ -35,9 +35,14 @@ export function EffectsBar({ run }: { run: RunState }) {
       {relics.length > 0 && (
         <ul class="effects-relics" aria-label="Relics">
           {relics.map((e) => (
-            <li key={e.name} tabIndex={0} {...infoProps(e.text)}>
-              {e.name}
-            </li>
+            <li
+              key={e.name}
+              tabIndex={0}
+              aria-label={e.name}
+              data-paint="relic"
+              data-relic={e.relic}
+              {...infoProps(`${e.name}: ${e.text}`)}
+            />
           ))}
         </ul>
       )}

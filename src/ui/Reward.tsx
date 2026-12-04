@@ -93,6 +93,7 @@ function CardIcon({ o }: { o: RewardCard }) {
       />
     );
   }
+  if (o.kind === 'relic') return <i class="reward-icon" data-paint="relic" data-relic={o.id} />;
   return <i class="reward-icon" data-paint="medal" data-field="gold,4" data-medal="plain" />;
 }
 

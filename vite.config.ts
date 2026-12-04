@@ -54,7 +54,9 @@ const BUILD_ID = process.env.GITHUB_SHA?.slice(0, 7) ?? 'local';
 const LEAF_VERSION = (() => {
   const h = createHash('sha1');
   const dir = resolve(import.meta.dirname, 'src/ui/leaf');
-  for (const f of readdirSync(dir)
+  // The folders under it too (the relic drawings, src/ui/leaf/relics): a changed drawing must not show stale.
+  for (const f of readdirSync(dir, { recursive: true })
+    .map((f) => String(f).replaceAll('\\', '/'))
     .filter((f) => f.endsWith('.ts'))
     .sort())
     h.update(f).update(readFileSync(resolve(dir, f)));
