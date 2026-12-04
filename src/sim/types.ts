@@ -305,7 +305,15 @@ export type GroundEffect = {
   t: number;
   total: number;
   kind:
-    'volatile' | 'slam' | 'explosion' | 'caustic' | 'burning' | 'chilling' | 'shocking' | 'sigil';
+    | 'volatile'
+    | 'slam'
+    | 'explosion'
+    | 'caustic'
+    | 'burning'
+    | 'chilling'
+    | 'shocking'
+    | 'sigil'
+    | 'blight';
   /** A blast: damage when it lands. A lasting zone (caustic, burning, chilling, shocking): damage per second. */
   damage: number;
   /** Zones: time since the last damage pulse. */

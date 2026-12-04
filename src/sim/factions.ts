@@ -13,6 +13,7 @@ import { flaskWards } from './afflict';
 import type { Actor, GroundEffect, World } from './types';
 import { spawnMonster } from './world';
 import { hunted } from './side';
+import { restlessRises } from './dangers';
 import type { Side } from './side';
 
 /**
@@ -181,10 +182,20 @@ export type Corpse = {
   name: string;
   /** The life the monster had at most: what a corpse explosion is a share of. */
   life: number;
+  /** The Descent's restless dead (sim/dangers.ts): whether its chance to rise has been rolled. */
+  restless?: boolean;
 };
 
-export type ZoneKind = 'caustic' | 'burning' | 'chilling' | 'shocking' | 'sigil';
-export const ZONE_KINDS: ZoneKind[] = ['caustic', 'burning', 'chilling', 'shocking', 'sigil'];
+/** `blight`: the Descent's spreading ground (sim/dangers.ts). */
+export type ZoneKind = 'caustic' | 'burning' | 'chilling' | 'shocking' | 'sigil' | 'blight';
+export const ZONE_KINDS: ZoneKind[] = [
+  'caustic',
+  'burning',
+  'chilling',
+  'shocking',
+  'sigil',
+  'blight',
+];
 /** Seconds between two hexes from a Hexer's sigil to whoever stands in it (docs/ENCOUNTERS.md 7). */
 export const SIGIL_EVERY = 1.5;
 
@@ -307,7 +318,7 @@ export function openZone(
     damage: dps,
     ...(mire ? { mire: true } : {}),
     dtype:
-      kind === 'caustic' || kind === 'sigil'
+      kind === 'caustic' || kind === 'sigil' || kind === 'blight'
         ? 4
         : kind === 'burning'
           ? 3
@@ -484,6 +495,10 @@ export function tickCorpses(w: World, dt: number): void {
       raise(w, c);
       continue;
     }
+    if (restlessRises(w, c)) {
+      raise(w, c);
+      continue;
+    }
     if (c.age < CORPSE_LIFE) w.corpses[j++] = c;
   }
   w.corpses.length = j;
@@ -538,7 +553,7 @@ export function tickZones(w: World, dt: number): void {
     e.acc = (e.acc ?? 0) + dt;
     while (e.acc >= ZONE_PULSE) {
       e.acc -= ZONE_PULSE;
-      if (e.kind === 'caustic' || e.kind === 'burning')
+      if (e.kind === 'caustic' || e.kind === 'burning' || e.kind === 'blight')
         for (const a of caught)
           rawHit(
             w,
@@ -546,7 +561,11 @@ export function tickZones(w: World, dt: number): void {
             e.damage * ZONE_PULSE,
             e.dtype,
             null,
-            e.kind === 'caustic' ? 'Caustic cloud' : 'Burning ground',
+            e.kind === 'caustic'
+              ? 'Caustic cloud'
+              : e.kind === 'blight'
+                ? 'Spreading ground'
+                : 'Burning ground',
           );
     }
   }

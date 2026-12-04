@@ -101,6 +101,8 @@ export const PINNED_BIOME: Partial<Record<MapTypeId, BiomeId>> = {
   holdout: 'hollow',
   collapse: 'ruins',
   crawl: 'warren',
+  // The Descent's depths are caves (docs/DESCENT.md).
+  depth: 'cavern',
 };
 
 /**

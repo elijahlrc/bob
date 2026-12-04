@@ -7,8 +7,9 @@ import { CRAWL_SEGMENTS, mapTypeDef, THRONG_AFFIX, type MapTypeId } from '../dat
 import { themeDef, type ThemeDef } from '../data/themes';
 import { generateArena } from './arena';
 import { attachArena } from './bossArena';
-import { BOSSES, bossForMap } from '../data/bosses';
-import { generateLabyrinth, type Labyrinth } from './labyrinth';
+import { BOSSES, bossForMap, type BossId } from '../data/bosses';
+import { DEPTH_ROOMS, type DangerId } from '../data/descent';
+import { FLOOR, generateLabyrinth, type Labyrinth } from './labyrinth';
 import { LAYOUTS } from './layouts';
 import { populate, type EndKind, type Population } from './population';
 
@@ -37,6 +38,16 @@ export type MapPlan = {
   endKind: EndKind;
   lab: Labyrinth;
   pop: Population;
+  /** Where a way down lies in the end room (docs/DESCENT.md), when this map holds one. */
+  wayDown?: { x: number; y: number };
+  /** A depth of the Descent: which (1 to 7) and the dangers on it, each with its strength (0 to 1). */
+  depth?: { n: number; dangers: { id: DangerId; power: number }[] };
+};
+
+/** What makes a map a part of the Descent (docs/DESCENT.md): a way down in its end room, or a depth with its dangers. */
+export type DescentPlan = {
+  wayDown?: boolean;
+  depth?: { n: number; dangers: { id: DangerId; power: number }[]; boss?: BossId };
 };
 
 /** The size of a map grows steadily with the map number: 4 rooms on the first, 9 on the hundredth (docs/MAP-VARIETY.md W2). */
@@ -118,29 +129,40 @@ export function makeMapPlan(
   mapNoise = 0,
   biomeId = 'crypt',
   densityId: DensityId = 'standard',
+  descent: DescentPlan = {},
 ): MapPlan {
   const root = new Rng(seed);
   const genRng = root.fork('mapgen');
   const crawl = type === 'crawl';
+  const depth = type === 'depth' ? descent.depth : undefined;
   const drawn = map <= 4 ? 0 : genRng.int(0, 2);
   // A Quarry is a short hunt and a Collapse a race: neither has side branches.
   const biome = biomeDef(biomeId);
   const layout = LAYOUTS[biome.layout];
   const sideBranches =
-    type === 'quarry' || type === 'collapse' || crawl
+    type === 'quarry' || type === 'collapse' || crawl || depth
       ? 0
       : drawn + (map <= 4 ? 0 : layout.extraBranches);
   // A Crawl's maps are short: three rooms, and the last of the three ends on a mini-boss.
   const rooms =
     type === 'quarry'
       ? 4
-      : crawl
-        ? 3
-        : Math.max(3, Math.round(roomsForPlan(map, root.fork('size')) * layout.rooms));
+      : depth
+        ? DEPTH_ROOMS
+        : crawl
+          ? 3
+          : Math.max(3, Math.round(roomsForPlan(map, root.fork('size')) * layout.rooms));
   const theme = themeDef(themeId);
-  const endKind = crawl && segment === CRAWL_SEGMENTS - 1 ? 'miniboss' : endKindForMap(map);
+  // A depth ends on a rare, or on its guardian at the bottom.
+  const endKind: EndKind = depth
+    ? depth.boss
+      ? 'boss'
+      : 'rare'
+    : crawl && segment === CRAWL_SEGMENTS - 1
+      ? 'miniboss'
+      : endKindForMap(map);
   // A boss is fought in an arena past the last room (docs/BOSSES.md 12).
-  const boss = endKind === 'boss' ? bossForMap(map) : null;
+  const boss = endKind === 'boss' ? (depth?.boss ?? bossForMap(map)) : null;
   const maze =
     type === 'holdout'
       ? generateArena()
@@ -154,7 +176,12 @@ export function makeMapPlan(
   const xpMult =
     theme.xpMult *
     (1 +
-      affixes.reduce((n, id) => n + (affixReward(mapAffixDef(id), areaLevel).experience ?? 0), 0) +
+      (depth
+        ? 0
+        : affixes.reduce(
+            (n, id) => n + (affixReward(mapAffixDef(id), areaLevel).experience ?? 0),
+            0,
+          )) +
       (mapTypeDef(type).reward.experience ?? 0));
   const pop = populate(root.fork('monsters'), lab, {
     areaLevel,
@@ -186,5 +213,27 @@ export function makeMapPlan(
     endKind,
     lab,
     pop,
+    ...(descent.wayDown && !boss ? { wayDown: wayDownSpot(lab) } : {}),
+    ...(depth ? { depth: { n: depth.n, dangers: depth.dangers } } : {}),
   };
+}
+
+/** Where the way down lies: a floor tile of the end room, a few steps from the exit. */
+function wayDownSpot(lab: Labyrinth): { x: number; y: number } {
+  const end = lab.rooms[lab.mainPath[lab.mainPath.length - 1]];
+  const free = (x: number, y: number) =>
+    x >= 0 && y >= 0 && x < lab.w && y < lab.h && lab.tiles[y * lab.w + x] === FLOOR;
+  let best = { x: Math.floor(end.cx), y: Math.floor(end.cy) };
+  let far = -1;
+  for (let y = end.rect.y; y < end.rect.y + end.rect.h; y++)
+    for (let x = end.rect.x; x < end.rect.x + end.rect.w; x++) {
+      if (!free(x, y) || !free(x + 1, y) || !free(x, y + 1) || !free(x - 1, y) || !free(x, y - 1))
+        continue;
+      const d = Math.hypot(x - lab.exit.x, y - lab.exit.y);
+      if (d > far && d <= 4) {
+        far = d;
+        best = { x, y };
+      }
+    }
+  return { x: best.x + 0.5, y: best.y + 0.5 };
 }

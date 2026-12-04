@@ -509,3 +509,18 @@ html.leaf .stop-card .stop-emblem {
     content: ': ';
   }
 }
+
+/* The Descent's choice (docs/DESCENT.md): the next depth, its prize and its dangers. */
+html.leaf .reward.descent {
+  width: min(100%, 560px);
+}
+html.leaf .descent-next {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+  width: 100%;
+}
+html.leaf .descent-dangers {
+  margin: 0;
+  padding-left: 18px;
+}

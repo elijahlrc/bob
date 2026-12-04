@@ -515,6 +515,14 @@ export function botTidy(run: RunState, keep = 12): void {
     }
 }
 
+/**
+ * The bot's rule for a way down (docs/DESCENT.md, a first guess): go down while it carries most of its life and a depth's
+ * prize is still a small one; the deep depths are the player's gamble.
+ */
+export function botDescends(_run: RunState, depth: number, res: MapResult): boolean {
+  return depth < 3 && res.vitals.life >= 0.7;
+}
+
 /** Take the reward offer that scores best (items equipped, gems socketed). */
 /** How the bot spends currency: by the sheet ('greedy'), at random, or not at all. */
 export type CraftPolicy = 'greedy' | 'random' | 'none';
@@ -701,6 +709,10 @@ export function botRun(
         killer.tick(w);
         met.tick(w);
         opts.onTick?.(w, run);
+      },
+      {
+        down: botDescends,
+        pick: (r) => botReward(r, opts.crafting !== 'none', opts.wayside !== false),
       },
     );
     opts.onMap?.(res, run);

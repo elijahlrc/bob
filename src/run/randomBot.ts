@@ -269,6 +269,10 @@ export function randomRun(
       rng.pick(run.offers.filter((o) => o.kind === 'map')),
       undefined,
       killer.tick,
+      {
+        down: () => rng.chance(0.5),
+        pick: (r) => takeReward(r, rng.pick(r.reward!).uid),
+      },
     );
     maps.push({
       map: run.map,

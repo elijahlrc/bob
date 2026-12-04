@@ -38,12 +38,13 @@ import {
 } from './provisions';
 import type { ProvisionId } from '../data/provisions';
 import type { CraftResult } from './craft';
-import type { MapOffer } from './offers';
-import { combineCrawl } from './play';
+import { holdsWayDown, type MapOffer } from './offers';
+import { combineCrawl, grantPrize } from './play';
+import { combineDescent, deeper, depthPlan, rollPrize } from './descent';
 import { galleryEntries, galleryRun, galleryWorld, type GalleryEntry } from './gallery';
 import { pruneFound } from './found';
 import { loadFound, recordFound } from './codex';
-import { finishMap, newRun, planFor, setMap, worldOptsFor, type RunState } from './run';
+import { finishMap, newRun, planFor, setMap, takeReward, worldOptsFor, type RunState } from './run';
 import {
   deleteSlot,
   listSlots,
@@ -766,6 +767,8 @@ export class Controller {
           }
         : null;
     const plan = planFor(run, offer);
+    this.mapOffer = offer;
+    this.descent = null;
     this.world = createWorld({ plan, build: run.build, xp: run.xp, opts: worldOptsFor(run, plan) });
     this.acc = 0;
     this.screen = 'map';
@@ -868,7 +871,8 @@ export class Controller {
       return;
     }
     if (this.gallery && w.t > GALLERY_SECONDS) this.galleryGo('next');
-    else if (w.status !== 'running') this.endMap();
+    // The Descent's choice waits on the cleared map (docs/DESCENT.md).
+    else if (w.status !== 'running' && !this.descent?.waiting) this.endMap();
   }
 
   private endMap(): void {
@@ -916,6 +920,53 @@ export class Controller {
       res = combineCrawl(crawl.parts);
       this.crawl = null;
     }
+    // The Descent (docs/DESCENT.md): a cleared map with a way down, or a depth just played below one.
+    const descent = this.descent;
+    if (descent) {
+      descent.parts.push(res);
+      descent.fired.push(...(res.reprieves ?? []));
+      if (res.status === 'cleared') {
+        descent.build = { ...descent.build, level: res.level };
+        descent.xp = res.xp;
+        descent.start = res.vitals;
+        const prize = rollPrize(run, descent.offer, descent.depth);
+        grantPrize(run, prize);
+        descent.dust = prize.dust;
+        // The prize is taken for good: an undo in camp must not hand it back.
+        this.undoStack = [];
+        // The choice waits even at the bottom: its prize is picked there, then the player leaves.
+        descent.waiting = true;
+        this.changed();
+        return;
+      }
+      res = combineDescent(descent.parts);
+      this.descent = null;
+    } else if (
+      res.status === 'cleared' &&
+      w.plan.wayDown &&
+      this.mapOffer &&
+      holdsWayDown(run.seed, run.map, this.mapOffer)
+    ) {
+      this.descent = {
+        offer: this.mapOffer,
+        depth: 0,
+        parts: [res],
+        fired: [...(res.reprieves ?? [])],
+        build: { ...run.build, level: res.level },
+        xp: res.xp,
+        start: res.vitals,
+        waiting: true,
+        dust: 0,
+      };
+      this.changed();
+      return;
+    }
+    this.closeMap(res);
+  }
+
+  /** The map (and any Crawl or Descent) is over: the run takes its result, and the game goes to camp or the end. */
+  private closeMap(res: MapResult): void {
+    const run = this.run!;
     this.lastResult = res;
     finishMap(run, res);
     // A level gained can change which skill is strongest; a primary the game picked is picked again.
@@ -930,6 +981,69 @@ export class Controller {
       this.refreshSaves();
     }
     this.goTo(run.phase === 'dead' ? 'summary' : run.phase === 'victory' ? 'victory' : 'camp');
+  }
+
+  /** The offer of the map being played. */
+  private mapOffer: MapOffer | null = null;
+
+  /**
+   * The Descent being made (docs/DESCENT.md): the depth just cleared (0 the map), the results so far, what the character
+   * carries down, and whether the choice is waiting. Read by the HUD's choice.
+   */
+  descent: {
+    offer: MapOffer;
+    depth: number;
+    parts: MapResult[];
+    fired: string[];
+    build: Build;
+    xp: number;
+    start: Vitals;
+    waiting: boolean;
+    /** The Bone Dust the depth just cleared paid. */
+    dust: number;
+  } | null = null;
+
+  /** Go down to the next depth (docs/DESCENT.md): the prize of the last must be taken first. */
+  descend(): boolean {
+    const run = this.run;
+    const d = this.descent;
+    if (!run || !d?.waiting || run.reward || !deeper(d.depth)) return false;
+    d.depth++;
+    d.waiting = false;
+    d.dust = 0;
+    const plan = depthPlan(run, d.offer, d.depth);
+    this.bus.emit('mapEnd', null);
+    this.world = createWorld({
+      plan,
+      build: d.build,
+      xp: d.xp,
+      opts: { ...worldOptsFor(run, plan), start: d.start, reprieves: readyReprieves(run, d.fired) },
+    });
+    this.acc = 0;
+    this.bus.emit('select', { id: null });
+    this.bus.emit('mapStart', { world: this.world });
+    this.changed();
+    return true;
+  }
+
+  /** Leave the Descent with what it paid: the map and the depths below it end as one (the prize of the last must be taken). */
+  leaveDescent(): boolean {
+    const run = this.run;
+    const d = this.descent;
+    if (!run || !d?.waiting || run.reward) return false;
+    this.descent = null;
+    this.closeMap(combineDescent(d.parts));
+    return true;
+  }
+
+  /** Take a card of a depth's prize (or pass on it): final, like a craft. */
+  takePrize(uid: number | null): boolean {
+    const run = this.run;
+    if (!run || !this.descent?.waiting) return false;
+    const ok = takeReward(run, uid);
+    this.undoStack = [];
+    this.changed();
+    return ok;
   }
 
   /** The Crawl being played, if any (docs/MAPS.md 9.2). */
@@ -1024,6 +1138,7 @@ export class Controller {
     this.duel = null;
     this.lastDuel = null;
     this.crawl = null;
+    this.descent = null;
     this.run = null;
     this.rivals = null;
     this.slot = null;

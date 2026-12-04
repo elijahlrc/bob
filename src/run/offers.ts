@@ -1,5 +1,6 @@
 import { Rng } from '../core/rng';
 import { typesFor, type MapTypeId } from '../data/mapTypes';
+import { DESCENT_CHANCE, DESCENT_FROM } from '../data/descent';
 import {
   leaderOf,
   OSSUARY_CAP_FROM,
@@ -217,4 +218,15 @@ export function rollOffers(seed: number, map: number): MapOffer[] {
     if (type !== 'plain') typed++;
     return makeOffer(seed, map, slot, themeId, offset, type);
   });
+}
+
+/**
+ * Whether an offered map holds a way down (docs/DESCENT.md): about one in fifteen, from the run seed and the offer, so a
+ * replay finds the same; never on the first levels, on a Crawl or on a boss or champion map (every tenth). The card does not
+ * show it: it is found in the map.
+ */
+export function holdsWayDown(seed: number, map: number, offer: MapOffer): boolean {
+  if (offer.kind !== 'map' || offer.type === 'crawl' || offer.type === 'depth') return false;
+  if (map < DESCENT_FROM || map % 10 === 0) return false;
+  return new Rng(seed).fork(`waydown.${offer.id}`).chance(DESCENT_CHANCE);
 }

@@ -3,6 +3,7 @@ import { THRONG_AFFIX } from './mapTypes';
 import { PROVISION_AFFIXES } from './provisions';
 import { CURSE_AFFIXES } from './reprieves';
 import { BLESSING_AFFIXES } from './blessings';
+import { DEPTH_AFFIXES } from './descent';
 
 /**
  * Map affixes (EXPANSION 7.5, docs/MAPS.md section 6): from map 5 an offered map can carry modifiers that
@@ -336,6 +337,8 @@ export const MAP_AFFIXES: MapAffixDef[] = [
   ...CURSE_AFFIXES,
   // ... and the Shrine's blessings (data/blessings.ts).
   ...BLESSING_AFFIXES,
+  // ... and the hidden affixes of the Descent's depths (data/descent.ts).
+  ...DEPTH_AFFIXES,
 ];
 
 export function mapAffixDef(id: string): MapAffixDef {

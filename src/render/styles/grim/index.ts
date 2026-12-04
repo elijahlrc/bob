@@ -106,6 +106,7 @@ const ZONE_LOOK: Record<string, { fill: number; edge: number }> = {
   chilling: { fill: 0x2a5a8a, edge: 0x9ad8ff },
   shocking: { fill: 0x4a2a8a, edge: 0xc8a0ff },
   sigil: { fill: 0x3a1050, edge: 0xd070ff },
+  blight: { fill: 0x5a2a7a, edge: 0xe8dcff },
 };
 /** The gilded edge of a monster by rarity (docs/WORLD-LEAF.md 3.5); a boss has its ring and light instead. */
 const RIM_COLOR: Record<string, number> = {
@@ -378,6 +379,25 @@ export class GrimStyle extends StyleBase {
       };
       pa.setScale(1, 0.55);
       pb.setScale(0.7, 0.4);
+    }
+    // A way down (docs/DESCENT.md): a dark pit in the end room with a violet glow at its lip, there from the start.
+    const down = world.plan.wayDown;
+    if (down) {
+      const at = this.project(down.x, down.y);
+      const pit = s.add
+        .image(at.x, at.y, 'g_portal')
+        .setDepth(1000 + at.y - 2)
+        .setTint(0x120818)
+        .setScale(1.1, 0.6);
+      const lip = s.add
+        .image(at.x, at.y, 'g_portal')
+        .setDepth(1000 + at.y - 1)
+        .setBlendMode(Phaser.BlendModes.ADD)
+        .setTint(0x8a4ad0)
+        .setAlpha(0.55)
+        .setScale(0.8, 0.42);
+      this.owned.push(pit, lip);
+      this.addLight(at.x, at.y, 110, 0x8a4ad0, 0.9);
     }
     this.scene.events.emit('gstyle-built');
   }

@@ -212,6 +212,16 @@ export function Reward({ c, onTaken }: { c: Controller; onTaken?: (uid: number) 
     cards.current?.querySelector('button')?.focus({ preventScroll: true });
   }, [offers]);
   const take = (uid: number) => {
+    // A depth's prize (docs/DESCENT.md) is taken for good, as a craft is: no undo hands it back.
+    if (c.descent?.waiting) {
+      if (!c.takePrize(uid)) {
+        sfx('denied');
+        return;
+      }
+      sfx('equip');
+      onTaken?.(uid);
+      return;
+    }
     // The run's first skill gem goes straight into a socket (docs/NEWPLAYER.md N7); the camp then says where it is.
     const ok = c.act((r) => {
       const took = takeReward(r, uid, drop ?? undefined);
@@ -280,7 +290,11 @@ export function Reward({ c, onTaken }: { c: Controller; onTaken?: (uid: number) 
                       : 'Choose a reward'}
           </h2>
           <div class="reward-sub">
-            {second ? 'The fallen boss leaves a relic' : `Map ${last} cleared`}
+            {c.descent?.waiting
+              ? `Depth ${c.descent.depth} cleared`
+              : second
+                ? 'The fallen boss leaves a relic'
+                : `Map ${last} cleared`}
             {two && (
               <span class="reward-pips" aria-label={`Pick ${second ? 2 : 1} of 2`}>
                 <i class={second ? '' : 'on'} />

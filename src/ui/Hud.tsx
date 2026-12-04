@@ -36,6 +36,8 @@ import { MAX_LEVEL, xpToNext } from '../data/xpTable';
 import { SkillBar } from './SkillBar';
 import { manaStarved } from './skillStatus';
 import { FirstMap } from './FirstMap';
+import { DescentChoice } from './DescentChoice';
+import { DESCENT_DEPTHS } from '../data/descent';
 import { introSeen } from './intro';
 import { FLASK_REFILL } from '../data/glossary';
 import { ringProps } from './leaf/ring';
@@ -625,6 +627,7 @@ export function Hud({ c }: { c: Controller }) {
     <div class={xpBar ? 'hud has-xp' : 'hud'}>
       {xpBar && <XpBar s={w.sides[0]} />}
       {intro && <FirstMap c={c} onDone={() => setIntroDone(true)} />}
+      {c.descent?.waiting && <DescentChoice c={c} />}
       {!sc && !intro && w.t < 5 && (
         <div class="biome-banner" key={w.plan.seed} data-paint="panel">
           {/* A duel names its place, not the biome the arena borrowed: the banner's text describes a layout the arena has not. */}
@@ -664,6 +667,7 @@ export function Hud({ c }: { c: Controller }) {
                     ? ` in ${Math.max(0, Math.ceil(COLLAPSE_START - w.t))} s`
                     : ` ${Math.max(0, w.collapseGap).toFixed(0)} tiles behind you`)}
                 {w.plan.type === 'crawl' && ` ${w.plan.segment + 1}/${w.plan.segments}`}
+                {w.plan.depth && ` ${w.plan.depth.n}/${DESCENT_DEPTHS}`}
                 {w.plan.type === 'holdout' &&
                   ` wave ${w.holdout.spawned}/${HOLDOUT_WAVES} (${w.holdout.cleared} survived)`}
               </span>

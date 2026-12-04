@@ -85,7 +85,7 @@ export function densityDef(id: string): DensityDef {
 export const DENSITY_FROM = 3;
 
 /** Types whose crowd is already their own (a Throng, a Quarry, a Holdout, a Crawl), and so take no style. */
-const NO_STYLE: MapTypeId[] = ['throng', 'quarry', 'holdout', 'crawl'];
+const NO_STYLE: MapTypeId[] = ['throng', 'quarry', 'holdout', 'crawl', 'depth'];
 
 /** A debug override (the Debug panel): when set, every map has this style. */
 let forced: DensityId | null = null;

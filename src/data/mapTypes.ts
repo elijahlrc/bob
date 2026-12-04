@@ -3,7 +3,15 @@
  * An offered map has at most one. Types never appear on a mini-boss or boss map (every tenth).
  */
 export type MapTypeId =
-  'plain' | 'crescendo' | 'quarry' | 'throng' | 'holdout' | 'collapse' | 'crawl';
+  | 'plain'
+  | 'crescendo'
+  | 'quarry'
+  | 'throng'
+  | 'holdout'
+  | 'collapse'
+  | 'crawl'
+  /** A depth of the Descent (docs/DESCENT.md): never offered, reached by a way down. */
+  | 'depth';
 
 export type MapTypeDef = {
   id: MapTypeId;
@@ -86,6 +94,15 @@ export const MAP_TYPES: MapTypeDef[] = [
     reward: {},
     loot: 'Choice of three rewards, one a unique',
     pressure: 1.4,
+  },
+  {
+    id: 'depth',
+    name: 'Depth',
+    text: 'A small floor below the map, harder at every depth; each one cleared pays a prize.',
+    from: 1,
+    reward: {},
+    pressure: 1.5,
+    withheld: true,
   },
 ];
 

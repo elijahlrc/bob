@@ -37,6 +37,8 @@ export type MapResult = {
   report?: MapReport;
   /** The reprieves that fired on this map (docs/WAYSIDE.md 7), in order. */
   reprieves?: string[];
+  /** The deepest depth of the Descent reached below the map (docs/DESCENT.md), when the player went down. */
+  depth?: number;
 };
 
 export function hashEvents(h: Hasher, w: World): void {

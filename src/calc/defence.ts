@@ -199,7 +199,10 @@ export function defenceFromDb(db: ModDB, ctx: ModCtx, opts: DefenceOpts): Defenc
     reflectPhysPct: clamp(db.sum('base', 'reflectPhysPct', ctx) / 100, 0, 1),
     leechRate: db.mult('leechRate', ctx),
     replenishShare:
-      clamp(REPLENISH_SHARE + db.sum('base', 'replenishShare', ctx), 0, REPLENISH_SHARE_CAP) / 100,
+      (clamp(REPLENISH_SHARE + db.sum('base', 'replenishShare', ctx), 0, REPLENISH_SHARE_CAP) /
+        100) *
+      // Less of it only from the Descent's choked recovery (docs/DESCENT.md): a `more` on the share.
+      db.mult('replenishShare', ctx),
     replenishWindow: clamp(
       REPLENISH_WINDOW * db.mult('replenishWindow', ctx),
       REPLENISH_WINDOW_MIN,

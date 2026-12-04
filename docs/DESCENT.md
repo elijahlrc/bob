@@ -1,6 +1,6 @@
 # Bob — The Descent
 
-Status: designed 2026-12-03 in an interview with the owner (docs/STOPS.md, step 5); not built. Section 1 holds the owner's
+Status: designed 2026-12-03 in an interview with the owner (docs/STOPS.md, step 5); milestones 1 to 4 built 2026-12-04. Section 1 holds the owner's
 decisions, section 2 what is still open, section 3 the milestones. Decisions taken while building go in section 1 and in
 DESIGN.md Appendix A.
 
@@ -43,10 +43,35 @@ average boss of the level it is met at**. Its plates fall away as its life drops
 from the floor around it and Quillbacks wake in the dark around the arena; its slam shatters the character's resistances
 for a while.
 
+## 1b. Taken while building (2026-12-03/04, first guesses to be tuned in play)
+
+These are not the owner's decisions; they are what the build needed, recorded so they can be changed.
+
+- **Where it is found:** from level 6 (`DESCENT_FROM`), never on a tenth map (boss or champion), in a Crawl or in a depth.
+  The roll is seeded by the offer (`holdsWayDown`, `src/run/offers.ts`), so a replay finds the same. The way down is drawn
+  in the end room, within four tiles of the exit (a dark pit with a violet lip).
+- **The choice:** when the map is cleared, the game holds on the choice screen (`src/ui/DescentChoice.tsx`): the prize just
+  paid (a pick when it has cards), then the next depth's prize and dangers and what the character carries. The bottom shows
+  its pick and then only Leave. The run records one map with the depth reached (`MapRecord.depth`).
+- **A depth** (`src/data/descent.ts`, `src/run/descent.ts`): two rooms (`DEPTH_ROOMS`), no side branches, a cavern, the
+  map's area level, ending on a rare (the seventh on its guardian). Its monsters deal 22% more damage and have 18% more life
+  per depth (`DEPTH_DAMAGE`, `DEPTH_LIFE`), and from the second depth each depth stacks one more ordinary monster affix
+  (one that changes only the monsters), drawn once for the way down. A depth's affixes pay nothing: no item quantity,
+  rarity or experience from them.
+- **The dangers:** one more at each depth, in an order drawn for each way down, each stronger the deeper it is met
+  (`dangerPower`: from about a third at depth 1 to full at depth 6). At full power: a patch of spreading ground every six
+  seconds near the character, widening from 0.8 to 3.2 tiles over twelve seconds and burning up to 6% of life a second as
+  chaos; flasks lose 1.2% of their charges a second and gain 60% fewer; regeneration, leech and replenish 60% less;
+  maximum resistances 15% lower; every seven seconds five tremors marked for 1.2 seconds, one under the character, each 30%
+  of life and energy shield as physical damage; a slain monster has a 35% chance to rise once, 2.5 seconds later, at half
+  life and paying nothing (never a guardian or a champion).
+- **Prizes:** the Bone Dust of depth 1 is 80 before the level factor (`DEPTH_DUST`); prizes are rolled at the area level
+  plus the depth; the rares lean as the Quartermaster's; the gems are four the run does not hold.
+- **The bot** goes down while it carries at least 70% of its life and only to the third depth; the random bot tosses a coin.
+
 ## 2. Open
 
-- Which dangers come at which depth, and how the modifiers stack.
-- The numbers: how hard each depth is, how small a floor is, the size of each prize.
+- The numbers (section 1b holds first guesses): how hard each depth is, how small a floor is, the size of each prize.
 - The Lightless's bodies (which rigs of `src/render/style/`), archetypes and defence profiles, by the roster's method
   (docs/ROSTER.md).
 - Whether the Gem Hoard's gem pick moves here (docs/STOPS.md section 3); depth 3 already offers one of four gems.

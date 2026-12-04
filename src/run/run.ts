@@ -44,7 +44,9 @@ import { fullVitals, type DeathRecap, type Vitals, type MapOpts, type World } fr
 import type { MapResult } from '../sim/runMap';
 import { refillWorn, restAtCamp } from './camp';
 import { noteFound, stampAll } from './found';
-import { makeOffer, rollOffers, type MapOffer } from './offers';
+import { holdsWayDown, makeOffer, rollOffers, type MapOffer } from './offers';
+import { DEPTH_THEME, type DangerId } from '../data/descent';
+import type { BossId } from '../data/bosses';
 import { grantRelic, heldReward, waysideOf, type Wayside } from './wayside';
 import { payBounty, rollBossRelics, throneDraught } from './relics';
 import type { RunRewardId } from '../data/runRewards';
@@ -89,6 +91,8 @@ export type MapRecord = {
   saved?: string[];
   /** Crafts made at a Respite, or throws made at the Knucklebone Man, on a level passed without a map (docs/STOPS.md). */
   crafts?: number;
+  /** The deepest depth of the Descent reached below the map (docs/DESCENT.md). */
+  depth?: number;
   time: number;
   levelAfter: number;
   kills: number;
@@ -277,7 +281,18 @@ export function advanceLevel(run: RunState): void {
  * The plan of an offered map. A theme id stands for a map of that theme as the offer in its slot (or
  * the first slot) would roll at the current map number; tests and tools use it to try a theme.
  */
-export function planFor(run: RunState, offer: MapOffer | string, segment = 0): MapPlan {
+export function planFor(
+  run: RunState,
+  offer: MapOffer | string,
+  segment = 0,
+  /** A depth of the Descent below this offer (docs/DESCENT.md): `segment` is then the depth, and these its hidden affixes. */
+  depth?: {
+    n: number;
+    dangers: { id: DangerId; power: number }[];
+    boss?: BossId;
+    affixes: string[];
+  },
+): MapPlan {
   if (typeof offer !== 'string' && offer.kind !== 'map')
     throw new Error('a Respite or a stop has no map');
   if (typeof offer === 'string') {
@@ -287,24 +302,29 @@ export function planFor(run: RunState, offer: MapOffer | string, segment = 0): M
     );
     offer = makeOffer(run.seed, run.map, slot, offer);
   }
-  // The later maps of a Crawl have layouts of their own.
+  // The later maps of a Crawl and the depths below a map have layouts of their own.
   const seed =
     segment === 0
       ? mapSeed(run, offer)
-      : new Rng(mapSeed(run, offer)).fork(`crawl${segment}`).nextU32();
+      : new Rng(mapSeed(run, offer)).fork(depth ? `depth${segment}` : `crawl${segment}`).nextU32();
+  const type = depth ? 'depth' : offer.type;
+  // The provisions burning on the map are hidden affixes on top of the offer's own (docs/WAYSIDE.md 6); a depth adds its own.
+  const affixes = [...mapAffixList(run, offer, waysideOf(run).active), ...(depth?.affixes ?? [])];
   return makeMapPlan(
     seed,
     run.map,
-    offer.themeId,
-    // The provisions burning on the map are hidden affixes on top of the offer's own (docs/WAYSIDE.md 6).
-    mapAffixList(run, offer, waysideOf(run).active),
+    depth ? (DEPTH_THEME ?? offer.themeId) : offer.themeId,
+    affixes,
     offer.areaLevel,
-    offer.type,
+    type,
     segment,
     run.difficulty ?? LEGACY,
     offerNoise(run.seed, offer.id),
-    biomeFor(run.seed, run.map, Number(offer.id.split('.')[1] ?? 0), offer.type),
-    densityFor(run.seed, offer.id, run.map, offer.type),
+    biomeFor(run.seed, run.map, Number(offer.id.split('.')[1] ?? 0), type),
+    densityFor(run.seed, offer.id, run.map, type),
+    depth
+      ? { depth: { n: depth.n, dangers: depth.dangers, boss: depth.boss } }
+      : { wayDown: segment === 0 && holdsWayDown(run.seed, run.map, offer) },
   );
 }
 
@@ -342,7 +362,8 @@ export function worldOptsFor(run: RunState, plan: MapPlan): MapOpts {
       if (!m.mon) return [];
       // Item quantity and rarity from gear, and from any flask active right now.
       const mults = lootMults(w);
-      const affix = affixRewards(plan.affixes, plan.areaLevel);
+      // A depth's affixes make it harder and pay nothing: the depth pays its prize (docs/DESCENT.md).
+      const affix = affixRewards(plan.depth ? [] : plan.affixes, plan.areaLevel);
       const { rarity, currency } = affix;
       // The map type pays too; a Crescendo kill pays more the later in the map it is made (docs/MAPS.md 9.1).
       const type = mapTypeDef(plan.type);
@@ -419,6 +440,7 @@ export function finishMap(run: RunState, res: MapResult): void {
     kills: res.kills,
     stuck: res.stuck,
     ...(res.reprieves ? { saved: res.reprieves } : {}),
+    ...(res.depth ? { depth: res.depth } : {}),
   });
   for (const id of res.reprieves ?? []) spendReprieve(run, id);
   run.build = { ...run.build, level: res.level };

@@ -27,7 +27,7 @@ import {
   rollUniqueOf,
   socketLimit,
 } from '../gen/loot';
-import type { AffixRoll, InventoryItem, Item, ItemBase } from '../data/types';
+import type { AffixRoll, GemItem, InventoryItem, Item, ItemBase } from '../data/types';
 import { canEquip, slotsFor } from './inventory';
 import { noteFound } from './found';
 import { addProvision } from './provisions';
@@ -62,7 +62,7 @@ function tempUid(): () => number {
   return () => -++n;
 }
 
-function heldGems(run: RunState): Set<string> {
+export function heldGems(run: RunState): Set<string> {
   const held = new Set<string>();
   for (const it of run.inventory) if (it.kind === 'gem') held.add(it.gemId);
   for (const it of Object.values(run.build.equipment))
@@ -74,10 +74,16 @@ function heldGems(run: RunState): Set<string> {
  * A rare worth a stop (docs/STOPS.md step 3, the owner 2026-12-03): rolled as a drop is, but leaning towards more affixes,
  * better tiers and more sockets, with none of them promised; one the character can wear, if a few rolls find one.
  */
-function fineRare(run: RunState, rng: Rng, uid: () => number, ilvl: number): Item {
+export function fineRare(
+  run: RunState,
+  rng: Rng,
+  uid: () => number,
+  ilvl: number,
+  base: (rng: Rng) => ItemBase = (r) => rollBase(r, ilvl),
+): Item {
   let item: Item | null = null;
   for (let i = 0; i < GEAR_TRIES; i++) {
-    item = leanedRare(rng, uid, rollBase(rng, ilvl), ilvl);
+    item = leanedRare(rng, uid, base(rng), ilvl);
     if (slotsFor(item).some((s) => canEquip(run, item!, s).ok)) break;
   }
   return item!;
@@ -120,6 +126,22 @@ function leanedRare(rng: Rng, uid: () => number, base: ItemBase, ilvl: number): 
   };
 }
 
+/** A gem the run does not hold, and not one already in `taken` (which it joins). */
+export function newGem(
+  run: RunState,
+  rng: Rng,
+  uid: () => number,
+  level: number,
+  taken: Set<string>,
+): GemItem {
+  const held = heldGems(run);
+  let gem = rollGem(rng, uid, { classId: run.build.classId, ilvl: level });
+  for (let i = 0; i < 20 && (held.has(gem.gemId) || taken.has(gem.gemId)); i++)
+    gem = rollGem(rng, uid, { classId: run.build.classId, ilvl: level });
+  taken.add(gem.gemId);
+  return gem;
+}
+
 /** What one slot holds: drawn from the run seed, the level and the offer, so a reload shows the same stock. */
 function ware(run: RunState, slot: Slot, index: number, rng: Rng, taken: Set<string>): Ware {
   const level = run.map;
@@ -127,12 +149,7 @@ function ware(run: RunState, slot: Slot, index: number, rng: Rng, taken: Set<str
   const price = (base: number) => priceAt(base, level);
   switch (slot) {
     case 'gem': {
-      // One the run does not hold, and not one of the other gems laid out.
-      const held = heldGems(run);
-      let gem = rollGem(rng, uid, { classId: run.build.classId, ilvl: level });
-      for (let i = 0; i < 20 && (held.has(gem.gemId) || taken.has(gem.gemId)); i++)
-        gem = rollGem(rng, uid, { classId: run.build.classId, ilvl: level });
-      taken.add(gem.gemId);
+      const gem = newGem(run, rng, uid, level, taken);
       return { id: String(index), kind: 'gem', price: price(WARE_BASE.gem), item: gem };
     }
     case 'flask': {
