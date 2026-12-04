@@ -69,6 +69,26 @@ const kindOf = (b: ItemBase): string =>
   ].join('|');
 
 /**
+ * The best base of an item's kind, at most `level`, that the character can wear in one of `slots`, its own among them; null when
+ * none can be worn. A Reforge moves a worn item to it, and the Quartermaster's rares are made on it.
+ */
+export function bestBase(
+  run: RunState,
+  it: Item,
+  level: number,
+  slots: readonly EquipSlot[],
+): ItemBase | null {
+  const kind = kindOf(itemBase(it.baseId));
+  let best: ItemBase | null = null;
+  for (const b of ITEM_BASES) {
+    if (b.uniqueOnly || b.level > level || (best && b.level <= best.level)) continue;
+    if (kindOf(b) !== kind) continue;
+    if (slots.some((s) => canEquip(run, { ...it, baseId: b.id }, s).ok)) best = b;
+  }
+  return best;
+}
+
+/**
  * The base a Reforge puts a worn item on: the highest base of its kind the level being played allows that the character can
  * wear in the item's slot; its own when none is higher.
  */
@@ -76,18 +96,12 @@ export function reforgeBase(run: RunState, it: Item): ItemBase {
   const own = itemBase(it.baseId);
   const slot = worn(run).find(([, x]) => x.uid === it.uid)?.[0];
   if (!slot) return own;
-  const kind = kindOf(own);
-  const level = Math.max(it.ilvl, run.map);
-  let best = own;
-  for (const b of ITEM_BASES) {
-    if (b.uniqueOnly || b.level <= best.level || b.level > level || kindOf(b) !== kind) continue;
-    if (canEquip(run, { ...it, baseId: b.id }, slot).ok) best = b;
-  }
-  return best;
+  const best = bestBase(run, it, Math.max(it.ilvl, run.map), [slot]);
+  return best && best.level > own.level ? best : own;
 }
 
 /** Whether a Reforge would change a worn item: a better base, or an affix that would rise a tier. */
-function reforgeHelps(run: RunState, it: Item): boolean {
+export function reforgeHelps(run: RunState, it: Item): boolean {
   if (it.uniqueId || it.sealed || !it.affixes.length) return false;
   if (reforgeBase(run, it).id !== it.baseId) return true;
   const lifted = { ...it, ilvl: Math.max(it.ilvl, run.map) };
@@ -96,20 +110,22 @@ function reforgeHelps(run: RunState, it: Item): boolean {
 
 // ---- What a visit lays out ---------------------------------------------------------------------
 
-/** Every craft a Respite could lay out on what the character wears now. */
-function candidates(run: RunState): RespiteCraft[] {
+/** Every craft that could be made on a worn item now (the Respite lays some out; the Quartermaster takes orders for them). */
+export function itemCrafts(run: RunState, it: Item): RespiteCraft[] {
   const out: RespiteCraft[] = [];
-  for (const [, it] of worn(run)) {
-    if (addableFamilies(it).length) out.push({ kind: 'affix', itemUid: it.uid });
-    for (const a of it.affixes)
-      if (nextTier(it, a.family, run.map))
-        out.push({ kind: 'tier', itemUid: it.uid, family: a.family });
-    if (!it.sealed && !it.fixedSockets && it.sockets.length < socketCeiling(it))
-      out.push({ kind: 'socket', itemUid: it.uid });
-    if (reforgeHelps(run, it)) out.push({ kind: 'reforge', itemUid: it.uid });
-  }
+  if (addableFamilies(it).length) out.push({ kind: 'affix', itemUid: it.uid });
+  for (const a of it.affixes)
+    if (nextTier(it, a.family, run.map))
+      out.push({ kind: 'tier', itemUid: it.uid, family: a.family });
+  if (!it.sealed && !it.fixedSockets && it.sockets.length < socketCeiling(it))
+    out.push({ kind: 'socket', itemUid: it.uid });
+  if (reforgeHelps(run, it)) out.push({ kind: 'reforge', itemUid: it.uid });
   return out;
 }
+
+/** Every craft a Respite could lay out on what the character wears now. */
+const candidates = (run: RunState): RespiteCraft[] =>
+  worn(run).flatMap(([, it]) => itemCrafts(run, it));
 
 /**
  * Draw a visit's crafts from the seed, the level and the slot: a kind of craft at random among those possible, then one of
@@ -155,36 +171,30 @@ export const respiteMade = (run: RunState, slot: number, index: number): boolean
 
 // ---- Prices ------------------------------------------------------------------------------------
 
-/** Bone Dust for a craft, by what it makes (data/craftPrices.ts), raised by the item's level; Thrifty Hands halves it. */
-export function respiteCraftCost(run: RunState, craft: RespiteCraft): number {
+/** Bone Dust for a craft, by what it makes (data/craftPrices.ts), raised by the item's level: the price before any discount. */
+export function craftDust(run: RunState, craft: RespiteCraft): number {
   const it = held(run, craft.itemUid);
   if (!it) return 0;
-  let dust: number;
-  if (craft.kind === 'affix') dust = priceAt(affixDust(it.affixes.length + 1), it.ilvl);
-  else if (craft.kind === 'socket') dust = priceAt(socketDust(it.sockets.length + 1), it.ilvl);
-  else if (craft.kind === 'reforge')
-    dust = priceAt(reforgeDust(it.affixes.length), Math.max(it.ilvl, run.map));
-  else {
-    const tiers = family(craft.family).tiers;
-    const up = nextTier(it, craft.family, run.map);
-    const rank = up ? tiers.indexOf(up) / Math.max(1, tiers.length - 1) : 1;
-    dust = priceAt(tierDust(rank), it.ilvl);
-  }
+  if (craft.kind === 'affix') return priceAt(affixDust(it.affixes.length + 1), it.ilvl);
+  if (craft.kind === 'socket') return priceAt(socketDust(it.sockets.length + 1), it.ilvl);
+  if (craft.kind === 'reforge')
+    return priceAt(reforgeDust(it.affixes.length), Math.max(it.ilvl, run.map));
+  const tiers = family(craft.family).tiers;
+  const up = nextTier(it, craft.family, run.map);
+  const rank = up ? tiers.indexOf(up) / Math.max(1, tiers.length - 1) : 1;
+  return priceAt(tierDust(rank), it.ilvl);
+}
+
+/** What a Respite asks for a craft; Thrifty Hands halves it. */
+export function respiteCraftCost(run: RunState, craft: RespiteCraft): number {
+  const dust = craftDust(run, craft);
   return heldReward(run, 'thriftyHands') > 0 ? Math.ceil(dust / 2) : dust;
 }
 
 // ---- Making a craft ----------------------------------------------------------------------------
 
-/** Whether a laid-out craft can be made: null when it can, else why not. */
-export function respiteProblem(run: RunState, slot: number, index: number): string | null {
-  if (run.phase !== 'camp') return 'not in camp';
-  if (run.offers[slot]?.kind !== 'respite') return 'no Respite here';
-  if (run.map >= TOTAL_MAPS) return 'The last level has no Respite';
-  const visit = respiteVisit(run);
-  if (visit && visit.slot !== slot) return 'no Respite here';
-  const craft = respiteMenu(run, slot)[index];
-  if (!craft) return 'No such craft';
-  if (respiteMade(run, slot, index)) return 'Already made';
+/** Why a craft cannot be made on its item now (null: it can), Bone Dust aside. */
+export function craftBlocker(run: RunState, craft: RespiteCraft): string | null {
   const it = held(run, craft.itemUid);
   if (!it) return 'That item is gone';
   if (craft.kind === 'affix' && !addableFamilies(it).length)
@@ -196,6 +206,35 @@ export function respiteProblem(run: RunState, slot: number, index: number): stri
     (it.sealed || it.fixedSockets || it.sockets.length >= socketCeiling(it))
   )
     return 'That item has no room for a socket';
+  if (craft.kind === 'reforge' && !reforgeHelps(run, it)) return 'A Reforge would change nothing';
+  return null;
+}
+
+/** Make a craft on its item (the price is the caller's business). */
+export function applyCraft(run: RunState, craft: RespiteCraft): CraftResult {
+  const it = held(run, craft.itemUid);
+  if (!it) return { ok: false, reason: 'That item is gone' };
+  return craft.kind === 'affix'
+    ? addRandomAffix(run, craft.itemUid)
+    : craft.kind === 'tier'
+      ? raiseTier(run, craft.itemUid, craft.family)
+      : craft.kind === 'socket'
+        ? addSocket(run, craft.itemUid)
+        : renewItem(run, craft.itemUid, reforgeBase(run, it).id);
+}
+
+/** Whether a laid-out craft can be made: null when it can, else why not. */
+export function respiteProblem(run: RunState, slot: number, index: number): string | null {
+  if (run.phase !== 'camp') return 'not in camp';
+  if (run.offers[slot]?.kind !== 'respite') return 'no Respite here';
+  if (run.map >= TOTAL_MAPS) return 'The last level has no Respite';
+  const visit = respiteVisit(run);
+  if (visit && visit.slot !== slot) return 'no Respite here';
+  const craft = respiteMenu(run, slot)[index];
+  if (!craft) return 'No such craft';
+  if (respiteMade(run, slot, index)) return 'Already made';
+  const why = craftBlocker(run, craft);
+  if (why) return why;
   const cost = respiteCraftCost(run, craft);
   if (run.dust < cost) return `That needs ${cost} Bone Dust`;
   return null;
@@ -208,14 +247,7 @@ export function craftAtRespite(run: RunState, slot: number, index: number): Craf
   viewRespite(run, slot);
   const craft = respiteMenu(run, slot)[index];
   const cost = respiteCraftCost(run, craft);
-  const res =
-    craft.kind === 'affix'
-      ? addRandomAffix(run, craft.itemUid)
-      : craft.kind === 'tier'
-        ? raiseTier(run, craft.itemUid, craft.family)
-        : craft.kind === 'socket'
-          ? addSocket(run, craft.itemUid)
-          : renewItem(run, craft.itemUid, reforgeBase(run, held(run, craft.itemUid)!).id);
+  const res = applyCraft(run, craft);
   if (!res.ok) return res;
   run.dust -= cost;
   const r = waysideOf(run).respite!;

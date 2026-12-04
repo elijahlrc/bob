@@ -27,21 +27,35 @@ import {
 import { shadeItems, shadeKey } from '../run/shades';
 import { ItemCard, itemTitle, rarityClass } from './ItemCard';
 import { RelicPanel } from './WareCard';
-import { runRewardDef } from '../data/runRewards';
+import { runRewardDef, type RunRewardId } from '../data/runRewards';
 import type { Controller } from '../run/controller';
 import { hoardGems, hoardKinds, stopProblem, type StopChoice } from '../run/stops';
 import { GemCard } from './GemCard';
 import { blessingDef } from '../data/blessings';
 import { REPRIEVES } from '../data/reprieves';
 import {
+  buyRespec,
   cartCost,
   cartProblem,
+  craftToOrder,
+  orderPrice,
+  orderProblem,
+  qmServices,
   refillPrice,
+  relicBuyback,
+  respecPrice,
   restockPrice,
   restockQuartermaster,
   saleStock,
+  sellableRelics,
+  sellRelic,
   shrineBlessings,
+  type QmService,
 } from '../run/stops';
+import { itemCrafts, reforgeBase, type RespiteCraft } from '../run/respite';
+import { slotName } from '../run/inventoryOps';
+import { EQUIP_SLOTS, type Item } from '../data/types';
+import { ask } from './Confirm';
 import { reprieveBlocker } from '../run/reprieves';
 import { waysideOf } from '../run/wayside';
 import { ReprieveCard } from './Satchel';
@@ -290,7 +304,9 @@ export function StopScreen({
             onClick={take}
             title={problem ?? ''}
           >
-            {offer.stop === 'knucklebone' || (offer.stop === 'enviousDead' && duel !== 'won')
+            {offer.stop === 'knucklebone' ||
+            (offer.stop === 'enviousDead' && duel !== 'won') ||
+            (offer.stop === 'quartermaster' && locked && !cart.length && !refill)
               ? 'Leave'
               : offer.stop === 'enviousDead'
                 ? 'Take them'
@@ -423,11 +439,14 @@ function Quartermaster({
   onRefill: (on: boolean) => void;
 }) {
   const run = c.run!;
-  const stock = saleStock(run, run.offers[slot]);
+  const offer = run.offers[slot];
+  const stock = saleStock(run, offer);
   const refillCost = refillPrice(run);
-  const restockCost = restockPrice(run);
+  const restockCost = restockPrice(run, offer);
   const cost = cartCost(stock, cart) + (refill ? refillCost : 0);
   const why = cartProblem(run, stock, cart, refill);
+  const visit = waysideOf(run).stopVisit;
+  const paid = visit?.slot === slot && (visit.paid ?? 0) > 0;
   const toggle = (id: string) =>
     onCart((ids) => (ids.includes(id) ? ids.filter((x) => x !== id) : [...ids, id]));
   const restock = () => {
@@ -478,6 +497,158 @@ function Quartermaster({
           </div>
         ))}
       </div>
+      <QmServices c={c} slot={slot} paid={paid} />
+    </div>
+  );
+}
+
+const SERVICE_NAME: Record<QmService, string> = {
+  respec: 'Refund points',
+  reforge: 'Reforge',
+  order: 'Crafts to order',
+  sellRelic: 'Sell a relic',
+};
+
+/** What a craft to order does, in a few words. */
+function orderTitle(run: NonNullable<Controller['run']>, craft: RespiteCraft, it: Item): string {
+  switch (craft.kind) {
+    case 'affix':
+      return 'Add an affix';
+    case 'tier': {
+      const a = it.affixes.find((x) => x.family === craft.family);
+      return `Tier up: ${a ? modsText(a.mods).join(', ') : craft.family}`;
+    }
+    case 'socket':
+      return `Add a socket (${it.sockets.length} → ${it.sockets.length + 1})`;
+    case 'reforge': {
+      const to = reforgeBase(run, it);
+      return `Reforge at level ${Math.max(it.ilvl, run.map)}${to.id !== it.baseId ? `, on ${to.name}` : ''}`;
+    }
+  }
+}
+
+/**
+ * The Quartermaster's services of the visit (docs/STOPS.md step 3): each paid and done at once, and from the first one the visit
+ * holds the level.
+ */
+function QmServices({ c, slot, paid }: { c: Controller; slot: number; paid: boolean }) {
+  const run = c.run!;
+  const services = qmServices(run, slot);
+  const [itemUid, setItemUid] = useState<number | null>(null);
+  const [error, setError] = useState<string | null>(null);
+  if (!services.length) return null;
+  const worn = EQUIP_SLOTS.map((s) => [s, run.build.equipment[s]] as const).filter(
+    (x): x is readonly [(typeof EQUIP_SLOTS)[number], Item] => !!x[1],
+  );
+  const crafting = services.filter(
+    (s): s is 'reforge' | 'order' => s === 'reforge' || s === 'order',
+  );
+  const craftsOf = (it: Item) =>
+    itemCrafts(run, it).filter((k) =>
+      crafting.includes(k.kind === 'reforge' ? 'reforge' : 'order'),
+    );
+  const craftable = worn.filter(([, it]) => craftsOf(it).length);
+  const chosen = craftable.find(([, it]) => it.uid === itemUid)?.[1];
+  const done = (res: { ok: boolean; reason?: string } | undefined) => {
+    if (res?.ok) {
+      sfx('dust');
+      setError(null);
+    } else {
+      sfx('denied');
+      setError(res?.reason ?? 'Not possible');
+    }
+  };
+  const sell = async (id: RunRewardId) => {
+    const def = runRewardDef(id);
+    const ok = await ask({
+      title: `Sell ${def.name}?`,
+      body: def.text,
+      facts: [`${relicBuyback(run, id)} Bone Dust`],
+      confirm: 'Sell it',
+      danger: true,
+    });
+    if (ok) done(c.craft((r) => sellRelic(r, slot, id)));
+  };
+  return (
+    <div class="qm-services">
+      <div class="stop-item-name">Services</div>
+      {!paid && (
+        <div class="muted">Paid at once. Once you pay for one, leaving passes the level.</div>
+      )}
+      {services.includes('respec') && (
+        <div class="stop-kinds">
+          <button
+            class="btn small"
+            disabled={run.dust < respecPrice(run, slot)}
+            onClick={() => done(c.craft((r) => buyRespec(r, slot)))}
+          >
+            A passive refund point: {respecPrice(run, slot)} Bone Dust
+          </button>
+          {run.refundPoints > 0 && <span class="muted">You hold {run.refundPoints}.</span>}
+        </div>
+      )}
+      {services.includes('sellRelic') && (
+        <div class="stop-kinds">
+          {sellableRelics(run).map((id) => (
+            <button key={id} class="btn small" onClick={() => void sell(id)}>
+              Sell {runRewardDef(id).name}: {relicBuyback(run, id)} Bone Dust
+            </button>
+          ))}
+          {!sellableRelics(run).length && <span class="muted">No relic it would buy.</span>}
+        </div>
+      )}
+      {crafting.length > 0 && (
+        <>
+          <div class="muted">
+            {crafting.map((s) => SERVICE_NAME[s]).join(' and ')} on a worn item:
+          </div>
+          <div class="stop-kinds">
+            {craftable.map(([s, it]) => (
+              <button
+                key={it.uid}
+                class={'btn small' + (it.uid === itemUid ? ' on' : '')}
+                onClick={() => {
+                  setItemUid(it.uid);
+                  setError(null);
+                }}
+              >
+                {slotName(s)}
+              </button>
+            ))}
+            {!craftable.length && <span class="muted">Nothing you wear can be crafted.</span>}
+          </div>
+          {chosen && (
+            <>
+              <div class="stop-list">
+                {craftsOf(chosen).map((k) => {
+                  const problem = orderProblem(run, slot, k);
+                  return (
+                    <button
+                      key={k.kind + ('family' in k ? k.family : '')}
+                      class="stop-item"
+                      {...plaque(false)}
+                      disabled={problem !== null}
+                      title={problem ?? ''}
+                      onClick={() => done(c.craft((r) => craftToOrder(r, slot, k)))}
+                    >
+                      <span class="stop-item-name">{orderTitle(run, k, chosen)}</span>
+                      <span class="muted">{orderPrice(run, k)} Bone Dust</span>
+                    </button>
+                  );
+                })}
+              </div>
+              <div class="respite-item">
+                <ItemCard it={chosen} build={run.build} />
+              </div>
+            </>
+          )}
+        </>
+      )}
+      {error && (
+        <div class="stop-warn" data-paint="panel" data-thin data-field="vermilion">
+          {error}
+        </div>
+      )}
     </div>
   );
 }

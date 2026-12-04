@@ -66,6 +66,7 @@ import {
   hoardKinds,
   refillPrice,
   restockPrice,
+  qmServices,
   restockQuartermaster,
   saleStock,
   shrineBlessings,
@@ -363,7 +364,7 @@ function look(run: RunState, i: number): void {
       break;
     case 'quartermaster':
       console.log(
-        `  refill every flask: ${refillPrice(run)} Bone Dust · restock: ${restockPrice(run)} · you have ${run.dust}`,
+        `  refill every flask: ${refillPrice(run)} Bone Dust · restock: ${restockPrice(run, o)} · services: ${qmServices(run, run.offers.indexOf(o)).join(', ') || 'none'} · you have ${run.dust}`,
       );
       for (const w of saleStock(run, o)) {
         const what = w.item

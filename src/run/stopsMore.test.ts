@@ -6,8 +6,23 @@ import { makeStop } from './offers';
 import { addProvision, pouchCount } from './provisions';
 import { standingAffixes } from './reprieves';
 import { newRun, planFor, setMap, type RunState } from './run';
-import { saleStock, shrineBlessings, stopProblem, takeStop } from './stops';
-import { waysideOf } from './wayside';
+import {
+  buyRespec,
+  qmServices,
+  relicBuyback,
+  respecPrice,
+  restockPrice,
+  restockQuartermaster,
+  saleStock,
+  sellRelic,
+  shrineBlessings,
+  stopProblem,
+  takeStop,
+  visitLocked,
+} from './stops';
+import { grantRelic, heldReward, waysideOf } from './wayside';
+import { GEMS_SOLD, priceAt, QUARTERMASTER_SIZE, RESTOCK_BASE, SERVICES_OPEN } from '../data/sale';
+import { relicDef, type RunRewardId } from '../data/runRewards';
 
 /** A run on a level with the given stop put in its second slot (the schedule is tested in stops.test.ts). */
 function withStop(stop: StopId, map: number, seed = 31): { run: RunState; slot: number } {
@@ -126,5 +141,63 @@ describe('the bot at every stop', () => {
     const choice = botStopChoice(sale.run, 1);
     expect(choice).toMatchObject({ stop: 'quartermaster' });
     expect(stopProblem(sale.run, 1, choice!)).toBeNull();
+  });
+});
+
+describe("the Quartermaster's second pass (docs/STOPS.md step 3)", () => {
+  it('lays out three different gems, rares of five or six affixes, and relics at six times their base', () => {
+    const { run, slot } = withStop('quartermaster', 30);
+    const stock = saleStock(run, run.offers[slot]);
+    expect(stock).toHaveLength(QUARTERMASTER_SIZE);
+    const gems = stock
+      .filter((w) => w.kind === 'gem')
+      .map((w) => (w.item as { gemId: string }).gemId);
+    expect(gems).toHaveLength(GEMS_SOLD);
+    expect(new Set(gems).size).toBe(GEMS_SOLD);
+    for (const w of stock.filter((x) => x.kind === 'gear' && x.item?.kind === 'item'))
+      if (w.item!.kind === 'item' && w.item!.rarity === 'rare')
+        expect(w.item!.affixes.length).toBeGreaterThanOrEqual(5);
+    const relic = stock.find((w) => w.kind === 'reward');
+    if (relic) expect(relic.price).toBe(priceAt(relicDef(relic.ref as RunRewardId).base * 6, 30));
+  });
+
+  it('a service is paid at once and holds the level; a restock costs twice as much each time', () => {
+    const { run, slot } = withStop('quartermaster', 30);
+    run.dust = 10_000;
+    const offer = run.offers[slot];
+    const first = restockPrice(run, offer);
+    expect(visitLocked(waysideOf(run).stopVisit)).toBe(false);
+    expect(restockQuartermaster(run, slot).ok).toBe(true);
+    expect(run.dust).toBe(10_000 - first);
+    expect(restockPrice(run, offer)).toBe(priceAt(RESTOCK_BASE * 2, 30));
+    expect(visitLocked(waysideOf(run).stopVisit)).toBe(true);
+    // Another stop cannot be visited now; leaving passes the level and records what was paid for.
+    run.offers[2] = makeStop(30, 2, 'quartermaster');
+    expect(restockQuartermaster(run, 2).ok).toBe(false);
+    expect(takeStop(run, slot, { stop: 'quartermaster', buy: [] }).ok).toBe(true);
+    expect(run.history.at(-1)).toMatchObject({ stop: 'quartermaster', crafts: 1 });
+  });
+
+  it('buys a refund point at a rising price, and buys a relic back for Dust', () => {
+    const { run, slot } = withStop('quartermaster', 30);
+    run.dust = 10_000;
+    grantRelic(run, 'keenEye');
+    const services = qmServices(run, slot);
+    expect(services.length).toBeLessThanOrEqual(SERVICES_OPEN);
+    if (services.includes('respec')) {
+      const p1 = respecPrice(run, slot);
+      expect(buyRespec(run, slot).ok).toBe(true);
+      expect(run.refundPoints).toBe(1);
+      expect(respecPrice(run, slot)).toBeGreaterThan(p1);
+    }
+    if (services.includes('sellRelic')) {
+      const dust = run.dust;
+      const pay = relicBuyback(run, 'keenEye');
+      expect(sellRelic(run, slot, 'keenEye').ok).toBe(true);
+      expect(heldReward(run, 'keenEye')).toBe(0);
+      expect(run.dust).toBe(dust + pay);
+    }
+    // The services drawn are kept for the visit once one is paid for.
+    expect(qmServices(run, slot)).toEqual(services);
   });
 });

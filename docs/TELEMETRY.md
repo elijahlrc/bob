@@ -21,7 +21,7 @@ cookie, no id that links one run to a person. Every string is cut to 64 characte
 | `details` (json)                                        | difficulty settings, maps played, seconds, kills, passives allocated, build signature (main gem, keystones, uniques), the gear, the levels passed without a map (`stops`, below), and for a death the fields below |
 
 `stops` (2026-12-03, docs/STOPS.md) lists the levels passed without a map, oldest first: `12r` a Respite, `12r2` one with two crafts,
-`15:shrine` a stop, `22:knucklebone3` one with three throws. What each level offered is not sent: the seed alone decides it
+`15:shrine` a stop, `22:knucklebone3` one with three throws, `25:quartermaster2` one with two services paid for. What each level offered is not sent: the seed alone decides it
 (`stopSchedule` and `respiteSlot`, src/run/offers.ts), so the pick rates come from the seed and this line.
 
 ### `details` for a death

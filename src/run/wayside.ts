@@ -42,6 +42,12 @@ export type StopVisit = {
   shade?: Shade;
   /** The Envious Dead's duel: under way, won or lost (a draw is lost). */
   duel?: 'fought' | 'won' | 'lost';
+  /** The Quartermaster's: services paid for at once (a restock, a craft, a refund point, a relic sold) this visit. */
+  paid?: number;
+  /** The Quartermaster's services of this visit, kept once one is paid for (a craft could change which apply). */
+  services?: string[];
+  /** Passive refund points bought this visit (each costs more). */
+  respecs?: number;
 };
 
 export type Curse = {

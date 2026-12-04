@@ -37,10 +37,29 @@ import { BOSS_RELIC_CHOICES, type RunRewardId } from '../data/runRewards';
 import type { Mod } from '../mods/types';
 import { knuckleCan, throwBones } from './craft';
 import { BLESSING_LEVELS, BLESSINGS, SHRINE_CHOICES, type BlessingId } from '../data/blessings';
-import { priceAt, REFILL_BASE, RESTOCK_BASE } from '../data/sale';
+import {
+  ORDER_MARKUP,
+  RELIC_BUYBACK,
+  priceAt,
+  REFILL_BASE,
+  RESPEC_BASE,
+  RESPEC_GROWTH,
+  RESTOCK_BASE,
+  SERVICES_OPEN,
+} from '../data/sale';
+import { POUCH_LIMIT } from '../data/provisions';
+import { RUN_REWARDS } from '../data/runRewards';
+import {
+  applyCraft,
+  craftBlocker,
+  craftDust,
+  itemCrafts,
+  reforgeHelps,
+  type RespiteCraft,
+} from './respite';
 import { REPRIEVES, type ReprieveId } from '../data/reprieves';
-import { grantWare, rollSale } from './sale';
-import { pouchRoom } from './provisions';
+import { grantWare, relicPrice, rollSale } from './sale';
+import { pouchCount, pouchRoom } from './provisions';
 import { acquireReprieve, addCurse, reprieveBlocker } from './reprieves';
 
 /** What the player decided at a stop. The stop's screen builds one and `takeStop` applies it all at once, so nothing is half done. */
@@ -102,7 +121,7 @@ export function shrineBlessings(run: RunState, offer: MapOffer): BlessingId[] {
 // ---- The Quartermaster -----------------------------------------------------------------------------
 
 /**
- * The Quartermaster's wares for an offer: eight, the same every time they are looked at (run/sale.ts), and new ones after each
+ * The Quartermaster's wares for an offer: eleven, the same every time they are looked at (run/sale.ts), and new ones after each
  * restock bought there.
  */
 export function saleStock(run: RunState, offer: MapOffer): Ware[] {
@@ -110,20 +129,171 @@ export function saleStock(run: RunState, offer: MapOffer): Ware[] {
   return rollSale(run, n ? `${offer.id}#${n}` : offer.id);
 }
 
-/** What the Quartermaster's services cost at this level (docs/ATTRITION.md): every flask refilled, and new wares. */
+/** What the Quartermaster's flask refill costs at this level (docs/ATTRITION.md). */
 export const refillPrice = (run: RunState): number => priceAt(REFILL_BASE, run.map);
-export const restockPrice = (run: RunState): number => priceAt(RESTOCK_BASE, run.map);
+/** What a restock costs: doubling with each one bought at this offer (docs/STOPS.md step 3). */
+export const restockPrice = (run: RunState, offer: MapOffer): number =>
+  priceAt(RESTOCK_BASE * 2 ** (waysideOf(run).restocks[offer.id] ?? 0), run.map);
+
+/**
+ * The services a Quartermaster may offer besides the refill and the restock (docs/STOPS.md step 3, the owner 2026-12-03): a passive
+ * refund point, a Reforge of a worn item, crafts to order on one, and a relic bought back. A visit offers `SERVICES_OPEN` of
+ * those that can be used, in an order drawn from the offer's seed.
+ */
+export type QmService = 'respec' | 'reforge' | 'order' | 'sellRelic';
+const QM_SERVICES: QmService[] = ['respec', 'reforge', 'order', 'sellRelic'];
+
+const wornItems = (run: RunState): Item[] =>
+  EQUIP_SLOTS.map((s) => run.build.equipment[s]).filter((x): x is Item => !!x);
+
+/**
+ * The relics the Quartermaster would buy back: not one used on the passive tree, and not the Gravewarden's Satchel while the pouch
+ * holds or arms more than it would without it.
+ */
+export function sellableRelics(run: RunState): RunRewardId[] {
+  const way = waysideOf(run);
+  return RUN_REWARDS.filter(
+    (r) =>
+      heldReward(run, r.id) > 0 &&
+      !r.uses &&
+      (r.id !== 'deeperPouch' ||
+        (pouchCount(run) <= POUCH_LIMIT && way.armed.length <= POUCH_LIMIT)),
+  ).map((r) => r.id);
+}
+
+function serviceUsable(run: RunState, s: QmService): boolean {
+  switch (s) {
+    case 'respec':
+      return true;
+    case 'reforge':
+      return wornItems(run).some((it) => reforgeHelps(run, it));
+    case 'order':
+      return wornItems(run).some((it) => itemCrafts(run, it).some((c) => c.kind !== 'reforge'));
+    case 'sellRelic':
+      return sellableRelics(run).length > 0;
+  }
+}
+
+/** The Quartermaster's visit in a slot, if one is under way. */
+const qmVisit = (run: RunState, slot: number): StopVisit | null => {
+  const v = waysideOf(run).stopVisit;
+  return v && v.slot === slot ? v : null;
+};
+
+/** The services the Quartermaster in a slot offers this visit (kept once one is paid for). */
+export function qmServices(run: RunState, slot: number): QmService[] {
+  const kept = qmVisit(run, slot)?.services;
+  if (kept) return kept as QmService[];
+  const order = [...QM_SERVICES];
+  new Rng(run.seed).fork(`qmservices${run.offers[slot]?.id}`).shuffle(order);
+  return order.filter((s) => serviceUsable(run, s)).slice(0, SERVICES_OPEN);
+}
+
+/** Why nothing can be paid for at the Quartermaster in a slot now (null: it can). */
+function qmProblem(run: RunState, slot: number): string | null {
+  const offer = run.offers[slot];
+  if (run.phase !== 'camp' || offer?.kind !== 'stop' || offer.stop !== 'quartermaster')
+    return 'No Quartermaster here';
+  if (run.map >= TOTAL_MAPS) return 'The last level has no stop';
+  const v = waysideOf(run).stopVisit;
+  if (v && v.slot !== slot && visitLocked(v)) return 'No Quartermaster here';
+  return null;
+}
+
+/**
+ * Pay for a service at once: the Dust goes, and the visit holds the level from then on (leaving passes it), as the Knucklebone
+ * Man's does after a throw.
+ */
+function paidAt(
+  run: RunState,
+  slot: number,
+  cost: number,
+  services: QmService[],
+  extra: Partial<StopVisit> = {},
+): void {
+  const way = waysideOf(run);
+  const v = qmVisit(run, slot) ?? { slot };
+  run.dust -= cost;
+  way.stopVisit = { ...v, ...extra, services, paid: (v.paid ?? 0) + 1 };
+}
 
 /** Buy a restock at the Quartermaster in a slot: paid at once, and the stock is new (what was in the cart goes back). */
 export function restockQuartermaster(run: RunState, slot: number): CraftResult {
+  const why = qmProblem(run, slot);
+  if (why) return fail(why);
   const offer = run.offers[slot];
-  if (run.phase !== 'camp' || offer?.kind !== 'stop' || offer.stop !== 'quartermaster')
-    return fail('No Quartermaster here');
-  const price = restockPrice(run);
+  const price = restockPrice(run, offer);
   if (run.dust < price) return fail(`A restock costs ${price} Bone Dust`);
-  run.dust -= price;
+  const services = qmServices(run, slot);
   const way = waysideOf(run);
   way.restocks[offer.id] = (way.restocks[offer.id] ?? 0) + 1;
+  paidAt(run, slot, price, services);
+  return { ok: true };
+}
+
+/** What the next passive refund point of this visit costs. */
+export const respecPrice = (run: RunState, slot: number): number =>
+  priceAt(RESPEC_BASE * RESPEC_GROWTH ** (qmVisit(run, slot)?.respecs ?? 0), run.map);
+
+/** Buy a passive refund point. */
+export function buyRespec(run: RunState, slot: number): CraftResult {
+  const why = qmProblem(run, slot);
+  if (why) return fail(why);
+  const services = qmServices(run, slot);
+  if (!services.includes('respec')) return fail('Not offered here');
+  const price = respecPrice(run, slot);
+  if (run.dust < price) return fail(`That costs ${price} Bone Dust`);
+  run.refundPoints += 1;
+  paidAt(run, slot, price, services, { respecs: (qmVisit(run, slot)?.respecs ?? 0) + 1 });
+  return { ok: true };
+}
+
+/** What the Quartermaster asks for a craft to order or a Reforge: more than a Respite (data/sale.ts). */
+export const orderPrice = (run: RunState, craft: RespiteCraft): number =>
+  Math.ceil(craftDust(run, craft) * ORDER_MARKUP);
+
+/** Why a craft cannot be ordered at the Quartermaster in a slot (null: it can). */
+export function orderProblem(run: RunState, slot: number, craft: RespiteCraft): string | null {
+  const why = qmProblem(run, slot);
+  if (why) return why;
+  if (!qmServices(run, slot).includes(craft.kind === 'reforge' ? 'reforge' : 'order'))
+    return 'Not offered here';
+  if (!wornItems(run).some((it) => it.uid === craft.itemUid)) return 'Only worn items';
+  const blocked = craftBlocker(run, craft);
+  if (blocked) return blocked;
+  const price = orderPrice(run, craft);
+  return run.dust < price ? `That costs ${price} Bone Dust` : null;
+}
+
+/** Make a craft to order, or a Reforge, on a worn item: paid and made at once. */
+export function craftToOrder(run: RunState, slot: number, craft: RespiteCraft): CraftResult {
+  const why = orderProblem(run, slot, craft);
+  if (why) return fail(why);
+  const services = qmServices(run, slot);
+  const price = orderPrice(run, craft);
+  const res = applyCraft(run, craft);
+  if (!res.ok) return res;
+  paidAt(run, slot, price, services);
+  return res;
+}
+
+/** What the Quartermaster pays for a relic: a share of what it would ask. */
+export const relicBuyback = (run: RunState, id: RunRewardId): number =>
+  Math.round(relicPrice(run, id) * RELIC_BUYBACK);
+
+/** Sell a relic back to the Quartermaster: it is gone, and its Dust is paid at once. */
+export function sellRelic(run: RunState, slot: number, id: RunRewardId): CraftResult {
+  const why = qmProblem(run, slot);
+  if (why) return fail(why);
+  const services = qmServices(run, slot);
+  if (!services.includes('sellRelic')) return fail('Not offered here');
+  if (!sellableRelics(run).includes(id)) return fail('It will not buy that');
+  const pay = relicBuyback(run, id);
+  const held = { ...run.build.relics };
+  if ((held[id] ?? 0) > 1) held[id] = held[id]! - 1;
+  else delete held[id];
+  run.build = { ...run.build, relics: held };
+  paidAt(run, slot, -pay, services);
   return { ok: true };
 }
 
@@ -202,11 +372,11 @@ export function knuckleItems(run: RunState): Item[] {
 }
 
 /**
- * Whether a stop's visit holds the level (docs/ATTRITION.md): once a throw is made or the duel fought, leaving the stop passes the
- * level, as the Respite does after a craft. A shade only drawn holds nothing.
+ * Whether a stop's visit holds the level (docs/ATTRITION.md): once a throw is made, the duel fought or a Quartermaster's service
+ * paid for, leaving the stop passes the level, as the Respite does after a craft. A shade only drawn holds nothing.
  */
 export const visitLocked = (v: StopVisit | null): boolean =>
-  !!v && ((v.throws ?? 0) > 0 || !!v.duel);
+  !!v && ((v.throws ?? 0) > 0 || !!v.duel || (v.paid ?? 0) > 0);
 
 /** The throws made this visit at the stop in a slot. */
 const throwsAt = (run: RunState, slot: number): number => {
@@ -435,6 +605,9 @@ export function takeStop(run: RunState, slot: number, choice: StopChoice): Craft
     stop: offer.stop,
     ...(offer.stop === 'knucklebone' && way.stopVisit?.throws
       ? { crafts: way.stopVisit.throws }
+      : {}),
+    ...(offer.stop === 'quartermaster' && way.stopVisit?.slot === slot && way.stopVisit.paid
+      ? { crafts: way.stopVisit.paid }
       : {}),
     time: 0,
     levelAfter: run.build.level,

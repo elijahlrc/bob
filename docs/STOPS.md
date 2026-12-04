@@ -1,6 +1,6 @@
 # Bob — Stops and crafting, second pass
 
-Status: planned 2026-12-03, from an interview with the owner the same day; steps 1 and 2 built the same day. Section 2 holds the owner's decisions; section 3
+Status: planned 2026-12-03, from an interview with the owner the same day; steps 1 to 3 built the same day. Section 2 holds the owner's decisions; section 3
 what is still open; section 4 the steps. It follows docs/ATTRITION.md (flask scarcity, the Respite's crafts, the stops of
 2026-10-30) and docs/WAYSIDE.md (stops, provisions, reprieves), and changes what they built.
 
@@ -51,6 +51,9 @@ The owner's diagnosis (2026-12-03):
   few affixes or sockets). No extra price for a second craft of a visit.
 - **The Surgeon:** smaller gains; the first trade of a visit clearly worth it, the second only slightly, the third a loss that
   only some builds will take.
+- **The Quartermaster's relics** cost about six times what they did. **Its gear** is rarer: good bases, higher affixes, more
+  sockets, now and then a unique. **It sells several gems**, so it is another way to choose gems. **Its services:** refund
+  points, Reforge, crafts to order and buying a relic back, not all of them on every visit. The rest of its stock stays.
 - **Not wanted:** a crafting budget on every item (it solves no real problem); the Quartermaster lending.
 
 ## 3. Open
@@ -60,7 +63,9 @@ The owner's diagnosis (2026-12-03):
 - Whether reforging the same item again costs more than the first time.
 - Whether breaking a vow only ends the blessing or also curses.
 - The Knucklebone Man's redesign (a push-your-luck streak was proposed): after it is measured.
-- More Bone Dust to match the new costs: how much, and from where (the Descent may pay some).
+- More Bone Dust to match the new costs: how much, and from where (the Descent may pay some). The Quartermaster's prices
+  went up with the Respite's (a fine rare is about 250 to 500 Bone Dust from level 20 to 70, a relic 300 to 650), so this
+  matters more now.
 - The Workbench and the old currency: left shut for now; whether they return is open.
 - The Descent's details: which maps show it, how much harder each depth is, what each depth pays.
 
@@ -80,7 +85,17 @@ The owner's diagnosis (2026-12-03):
    level allows. **The Surgeon** (`SURGEON_TRADES`, `SURGEON_KEEP` in `src/data/stops.ts`): gains about two small passives
    at full strength against a price of about one, the second trade keeping 60% of its gain and the third 30%. Built
    2026-12-03.
-3. **The Quartermaster:** relics priced much higher; better items; build-changing services.
+3. **The Quartermaster** (`src/run/sale.ts`, `src/run/stops.ts`, `src/data/sale.ts`, `src/ui/Stop.tsx`). Eleven wares:
+   relics at six times their base price (`RELIC_MARKUP`); two gear wares, each a unique 15% of the time, else a rare on the
+   best base of its kind the character can wear, with five or six affixes at the best tier its item level allows and a socket
+   short of the most at worst, priced by what it carries (`gearWareDust`); three gems the run does not hold, all different;
+   a utility flask, three provisions and a reprieve as before. Each visit offers two of four services (`SERVICES_OPEN`), drawn
+   from the offer's seed among those that can be used: a passive refund point (each one of the visit costs half as much
+   again), a Reforge or crafts to order on a worn item (an affix, a tier up, a socket) at 1.5 times a Respite's price, and a
+   relic bought back for a third of what it would sell for (not a relic used on the tree, nor the Gravewarden's Satchel while
+   the pouch needs it). A service is paid and made at once, and from then on the visit holds the level, as the Knucklebone
+   Man's does; a restock counts as one, and its price doubles with each one of the visit (a cheap restock fished for relics
+   and uniques). Every number is a first guess. Built 2026-12-03.
 4. **The Shrine's vows.**
 5. **The Descent:** some maps' cards show a way down; once the map is cleared it pauses: go down or leave. Each depth is a
    short floor, harder than the last, with life, mana and flasks carried over and nothing refilled; between depths the

@@ -1,16 +1,33 @@
 import { Rng } from '../core/rng';
 import { flaskBase } from '../data/flasks';
+import { family } from '../data/affixes';
 import {
-  GEAR_CANDIDATES,
   GEAR_ILVL_BONUS,
+  GEAR_TRIES,
+  gearWareDust,
+  GEMS_SOLD,
   priceAt,
   QUARTERMASTER_SIZE,
+  RELIC_MARKUP,
+  UNIQUE_WARE_BASE,
+  UNIQUE_WARE_CHANCE,
   WARE_BASE,
 } from '../data/sale';
 import { PROVISIONS, type ProvisionId } from '../data/provisions';
 import { REPRIEVES, type ReprieveId } from '../data/reprieves';
-import { rollDrop, rollFlask, rollGem } from '../gen/loot';
-import type { Item } from '../data/types';
+import {
+  rollAffix,
+  rollBase,
+  rollFlask,
+  rollGem,
+  rollItemOf,
+  rollUniqueOf,
+  socketLimit,
+} from '../gen/loot';
+import type { InventoryItem, Item } from '../data/types';
+import { renewedItem } from './craft';
+import { slotsFor } from './inventory';
+import { bestBase } from './respite';
 import { noteFound } from './found';
 import { addProvision } from './provisions';
 import { acquireReprieve } from './reprieves';
@@ -19,11 +36,14 @@ import { uidSource } from './run';
 import { grantRelic, keptRelics, type Ware } from './wayside';
 import { relicDef, type RunRewardId } from '../data/runRewards';
 
-/** The Quartermaster's: nine wares, a reprieve and a run reward among them (docs/WAYSIDE.md 5.2, docs/ATTRITION.md). */
+/**
+ * The Quartermaster's: eleven wares, three gems, a reprieve and a run reward among them (docs/WAYSIDE.md 5.2, docs/ATTRITION.md,
+ * docs/STOPS.md step 3).
+ */
 const SALE_SLOTS = [
   'gear',
   'gear',
-  'gem',
+  ...new Array<'gem'>(GEMS_SOLD).fill('gem'),
   'flask',
   'provision',
   'provision',
@@ -34,11 +54,6 @@ const SALE_SLOTS = [
 ] as const;
 
 type Slot = (typeof SALE_SLOTS)[number];
-
-/** How strong a rare is, roughly: the tiers of its affixes (a higher tier is a rarer, stronger roll). */
-function itemPower(it: Item): number {
-  return it.affixes.reduce((n, a) => n + a.tier, 0);
-}
 
 /** Stock items carry a negative uid until they are bought (a real uid comes from the run's counter, so the roll never moves it). */
 function tempUid(): () => number {
@@ -54,17 +69,50 @@ function heldGems(run: RunState): Set<string> {
   return held;
 }
 
+/**
+ * A rare worth a stop (docs/STOPS.md step 3): on the best base of its kind the item level allows that the character can wear, with
+ * five or six affixes at the best tier of that item level, and a socket short of the most at worst. Null when no roll could be worn.
+ */
+function fineRare(run: RunState, rng: Rng, uid: () => number, ilvl: number): Item | null {
+  for (let i = 0; i < GEAR_TRIES; i++) {
+    const rolled = rollItemOf(rng, uid, rollBase(rng, ilvl), ilvl, 'rare');
+    const base = bestBase(run, rolled, ilvl, slotsFor(rolled));
+    if (!base) continue;
+    const affixes = [...rolled.affixes];
+    const used = new Set(affixes.map((a) => a.family));
+    const count = (t: 'prefix' | 'suffix') =>
+      affixes.filter((a) => family(a.family).type === t).length;
+    const target = rng.chance(0.4) ? 6 : 5;
+    for (let guard = 0; affixes.length < target && guard < 12; guard++) {
+      const type =
+        count('prefix') < 3 && (count('suffix') >= 3 || rng.chance(0.5)) ? 'prefix' : 'suffix';
+      if (count(type) >= 3) break;
+      const a = rollAffix(rng, base, ilvl, 'rare', type, used);
+      if (!a) continue;
+      used.add(a.family);
+      affixes.push(a);
+    }
+    const made = renewedItem({ ...rolled, affixes }, base.id, ilvl, rng);
+    const most = socketLimit(base, ilvl);
+    const sockets = Math.min(most, Math.max(made.sockets.length, most - 1));
+    return { ...made, sockets: new Array(sockets).fill(null) };
+  }
+  return null;
+}
+
 /** What one slot holds: drawn from the run seed, the level and the offer, so a reload shows the same stock. */
-function ware(run: RunState, slot: Slot, index: number, rng: Rng): Ware {
+function ware(run: RunState, slot: Slot, index: number, rng: Rng, taken: Set<string>): Ware {
   const level = run.map;
   const uid = tempUid();
   const price = (base: number) => priceAt(base, level);
   switch (slot) {
     case 'gem': {
+      // One the run does not hold, and not one of the other gems laid out.
       const held = heldGems(run);
       let gem = rollGem(rng, uid, { classId: run.build.classId, ilvl: level });
-      for (let i = 0; i < 12 && held.has(gem.gemId); i++)
+      for (let i = 0; i < 20 && (held.has(gem.gemId) || taken.has(gem.gemId)); i++)
         gem = rollGem(rng, uid, { classId: run.build.classId, ilvl: level });
+      taken.add(gem.gemId);
       return { id: String(index), kind: 'gem', price: price(WARE_BASE.gem), item: gem };
     }
     case 'flask': {
@@ -86,20 +134,21 @@ function ware(run: RunState, slot: Slot, index: number, rng: Rng): Ware {
       return { id: String(index), kind: 'reprieve', price: price(r.base), ref: r.id };
     }
     default: {
-      // As good as the best a map of the level could drop (docs/WAYSIDE.md 3): the best of a few rares rolled at the item level of an
-      // offer two levels up, by the tiers of their affixes.
-      const ctx = {
-        ilvl: Math.min(100, level + GEAR_ILVL_BONUS),
-        monster: 'rare' as const,
-        classId: run.build.classId,
+      const ilvl = Math.min(100, level + GEAR_ILVL_BONUS);
+      // Now and then a unique (the owner, 2026-12-03).
+      const unique: InventoryItem | null = rng.chance(UNIQUE_WARE_CHANCE)
+        ? rollUniqueOf(rng, uid, ilvl)
+        : null;
+      if (unique)
+        return { id: String(index), kind: 'gear', price: price(UNIQUE_WARE_BASE), item: unique };
+      const item =
+        fineRare(run, rng, uid, ilvl) ?? rollItemOf(rng, uid, rollBase(rng, ilvl), ilvl, 'rare');
+      return {
+        id: String(index),
+        kind: 'gear',
+        price: price(gearWareDust(item.affixes.length, item.sockets.length)),
+        item,
       };
-      let best: Item | null = null;
-      for (let i = 0; i < GEAR_CANDIDATES; i++) {
-        const it = rollDrop(rng, uid, ctx, true);
-        if (it.kind === 'item' && (!best || itemPower(it) > itemPower(best))) best = it;
-      }
-      const item = best ?? (rollDrop(rng, uid, ctx, true) as Item);
-      return { id: String(index), kind: 'gear', price: price(WARE_BASE.gear), item };
     }
   }
 }
@@ -115,10 +164,11 @@ export function rollSale(run: RunState, offerId: string): Ware[] {
   );
   // The run reward draws from a stream of its own, so the other wares are what they were before it was added.
   const rr = new Rng(run.seed).fork(`salereward${offerId}`);
+  const taken = new Set<string>();
   return slots.map((slot, i) =>
     slot === 'reward'
-      ? (rewardWare(run, offerId, i, rr) ?? ware(run, 'provision', i, rr))
-      : ware(run, slot, i, rng),
+      ? (rewardWare(run, offerId, i, rr) ?? ware(run, 'provision', i, rr, taken))
+      : ware(run, slot, i, rng, taken),
   );
 }
 
@@ -129,8 +179,12 @@ export function rollSale(run: RunState, offerId: string): Ware[] {
 function rewardWare(run: RunState, offerId: string, index: number, rng: Rng): Ware | null {
   const id = keptRelics(run, `sale${offerId}.${index}`, rng, 1)[0];
   if (!id) return null;
-  return { id: String(index), kind: 'reward', price: priceAt(relicDef(id).base, run.map), ref: id };
+  return { id: String(index), kind: 'reward', price: relicPrice(run, id), ref: id };
 }
+
+/** What the Quartermaster asks for a relic: six times its base (the owner, 2026-12-03), by the level. */
+export const relicPrice = (run: RunState, id: RunRewardId): number =>
+  priceAt(relicDef(id).base * RELIC_MARKUP, run.map);
 
 /** The ware joins the run (the Dust is the caller's business). */
 export function grantWare(run: RunState, ware: Ware): void {
