@@ -54,6 +54,8 @@ export const FACTION_DEFENCE: Partial<Record<FactionId, DefenceProfile>> = {
   drowned: { res: { fire: 40, cold: 30, lightning: -40 }, immune: ['freeze'] },
   // Made of fire: it shrugs off flame, cannot be set alight, and is quenched by cold.
   emberborn: { res: { fire: 75, cold: -40 }, immune: ['ignite'] },
+  // The Lightless (docs/DESCENT.md): plated and pale, hard to the cold and the storm of the deep, and they shrink from fire.
+  lightless: { armour: 60, res: { fire: -30, cold: 25, lightning: 25, chaos: 25 } },
   // Gilt does not burn, and conducts.
   gilded: { res: { fire: 20, cold: -35, lightning: -30 } },
 };

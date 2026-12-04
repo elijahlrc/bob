@@ -15,11 +15,12 @@ export type BossId =
   | 'prismWarden'
   | 'twins'
   | 'rotwife'
-  | 'unmaker';
+  | 'unmaker'
+  | 'motherBelow';
 
 export type BossDef = {
   id: BossId;
-  /** The map it ends. */
+  /** The map it ends; 0 for a guardian met elsewhere (the Mother Below, at the bottom of the Descent: docs/DESCENT.md). */
   map: number;
   /** Its monster type (its body, its stats). */
   type: MonsterTypeId;
@@ -183,6 +184,23 @@ export const BOSSES: Record<BossId, BossDef> = {
     stunMult: 4,
     curseEffect: 0.67,
     fightMix: [1, 0, 0, 0, 0],
+  },
+  // Last in the list: with no map, it is never the boss of a map or the one ahead (`bossForMap`, `bossAhead`).
+  motherBelow: {
+    id: 'motherBelow',
+    map: 0,
+    type: 'motherBelow',
+    name: 'the Mother Below',
+    test: 'Breaking defences: plate, and the brood that wakes as it falls.',
+    brief: [
+      'A vast blind thing in plates, at the bottom of everything.',
+      'Its brood is never far.',
+    ],
+    says: ['“Down here, nothing sees you come. Nothing sees you go.”'],
+    stunMult: 4,
+    curseEffect: 0.67,
+    // Not measured: its slam is 70% physical and 30% chaos, and its brood adds both.
+    fightMix: [0.7, 0, 0, 0, 0.3],
   },
 };
 

@@ -4,7 +4,7 @@ import { DEPTH_STACK_FROM, type DangerId } from '../data/descent';
 import { affixesConflict, MAP_AFFIXES } from '../data/mapAffixes';
 
 /** The guardian of the seventh depth (docs/DESCENT.md), when it exists. */
-export const DESCENT_BOSS: BossId | null = null;
+export const DESCENT_BOSS: BossId | null = 'motherBelow';
 
 /** The danger that is a plain modifier, by its affix family (the rest are rules the sim plays, `sim/dangers.ts`). */
 const DANGER_AFFIX: Partial<Record<DangerId, string>> = {

@@ -62,6 +62,9 @@ export const STATUS_LOOK: Record<StatusId, StatusLook> = {
   scar: { glyph: 'asterisk', color: 0xc84040 },
   venomed: { glyph: 'drop', color: 0xb8e848 },
   doomed: { glyph: 'skull', color: 0x8fd070 },
+  // The Lightless's blows: a plate cracked, every ward broken (docs/DESCENT.md).
+  sundered: { glyph: 'crack', color: 0xd8d0e8 },
+  shattered: { glyph: 'hollow', color: 0x9a5ad8 },
 };
 
 /** The look of a skill's damage over time, by the damage type it deals: the element's colour and a glyph of its nature. */

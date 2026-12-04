@@ -1,4 +1,5 @@
 import { hasRelic } from '../calc/relics';
+import { lightlessHitPlayer, shellbackHit } from './lightless';
 import {
   AGONY_SHARE,
   FLAYING_REFLECT,
@@ -282,6 +283,8 @@ export function flaskMask(s: Side): number {
 export function refreshPlayerDefence(w: World, s: Side): void {
   const p = s.player;
   p.def = s.char.defence(playerConds(w, s, null), flaskMask(s), s.lifeMult);
+  // A Shellback's slam sunders the character's armour for a while (docs/DESCENT.md).
+  if (p.fx.sundered) p.def = { ...p.def, armour: p.def.armour * (1 - p.fx.sundered.v / 100) };
   const cap = lifeCap(p);
   if (p.life > cap) p.life = cap;
   if (p.es > p.def.maxEs) p.es = p.def.maxEs;
@@ -370,13 +373,13 @@ export function applyDamage(w: World, dst: Actor, dmg: number[], src?: DmgSrc): 
   // ES absorbs non-chaos damage first (unless it protects mana instead).
   let esTaken = 0;
   let manaTaken = 0;
-  if (!def.esProtectsMana && dst.es > 0) {
+  if (!def.esProtectsMana && dst.es > 0 && !src?.pastEs) {
     const a = Math.min(dst.es, rest);
     dst.es -= a;
     rest -= a;
     esTaken = a;
   }
-  if (!def.esProtectsMana && dst.brim && rest > 0) {
+  if (!def.esProtectsMana && dst.brim && rest > 0 && !src?.pastEs) {
     const a = Math.min(dst.brim, rest);
     dst.brim -= a;
     rest -= a;
@@ -782,7 +785,10 @@ export function applyHit(w: World, src: Actor, dst: Actor, p: SkillProfile, res:
   const wasAlive = dst.alive;
   if (src.isPlayer) applyPlayerHexes(w, src.side!, dst);
   if (src.isPlayer) noteCause(dst, p.tagMask, false, p.gains, src.side!);
-  applyDamage(w, dst, res.dmg, how);
+  // A Lamprey's bite goes past energy shield, straight to life (docs/DESCENT.md).
+  applyDamage(w, dst, res.dmg, how && src.mon?.kind.pastEs ? { ...how, pastEs: true } : how);
+  // A Shellback sheds a plate every few hits.
+  if (wasAlive && dst.alive && dst.mon && !src.mon) shellbackHit(w, dst);
   // A mark gives life and mana back on each attack hit.
   if (src.isPlayer && p.isAttack)
     hexHit(w, src.side!, dst, maskIntersects(p.tagMask, tagBit('melee')));
@@ -1136,6 +1142,7 @@ function takeFlaskCharges(victim: Side, m: Actor, share: number): number {
 
 /** What a monster's hit does to the player besides damage: steal charges (a Cutpurse, the Flask-taker mod), hobble. */
 function onMonsterHitPlayer(w: World, src: Actor, dst: Actor, prof: SkillProfile): void {
+  lightlessHitPlayer(w, src, dst);
   const steal = abilitiesOf(src.mon!.spec.type).find((a) => a.id === 'steal');
   if (steal || src.modIds.includes('flaskTaker') || src.modIds.includes('treasurer')) {
     const got = takeFlaskCharges(dst.side!, src, steal?.amount ?? 0.2);

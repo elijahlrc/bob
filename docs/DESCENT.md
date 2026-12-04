@@ -1,6 +1,6 @@
 # Bob — The Descent
 
-Status: designed 2026-12-03 in an interview with the owner (docs/STOPS.md, step 5); milestones 1 to 4 built 2026-12-04. Section 1 holds the owner's
+Status: designed 2026-12-03 in an interview with the owner (docs/STOPS.md, step 5); all seven milestones built 2026-12-04. Section 1 holds the owner's
 decisions, section 2 what is still open, section 3 the milestones. Decisions taken while building go in section 1 and in
 DESIGN.md Appendix A.
 
@@ -68,12 +68,30 @@ These are not the owner's decisions; they are what the build needed, recorded so
 - **Prizes:** the Bone Dust of depth 1 is 80 before the level factor (`DEPTH_DUST`); prizes are rolled at the area level
   plus the depth; the rares lean as the Quartermaster's; the gems are four the run does not hold.
 - **The bot** goes down while it carries at least 70% of its life and only to the third depth; the random bot tosses a coin.
+- **The Lightless** (`src/data/lightless.ts`, `src/sim/lightless.ts`; their theme is the Lightless Deep, hidden from offers and
+  duels): as a faction 60% more armour, fire resistance -30%, cold, lightning and chaos +25%. Bodies are branches of rigs that
+  exist, chalk-white with violet: the Shellback on the beetle (a row of plates), the Brood Matron on the spider (an egg sac),
+  the Lamprey on the worm (a ringed sucker), the Quillback on the boar (a fan of quills that rise as it winds up).
+  - **Shellback** (bruiser): 160% more armour on top, a slam; every three hits it takes it sheds one of four plates, down to
+    a fifth of its armour; its slam sunders, 50% less armour for 4 seconds.
+  - **Brood Matron** (support): every six seconds wards Lightless within five tiles that have none with half their life;
+    the ward mends 35% of its size a second, so only a blow bigger than what is left breaks it, and broken it is gone. Her
+    death ends her wards.
+  - **Lamprey** (ambusher): burrows and rises under the character; its bite goes past energy shield (a flag on the hit,
+    so its damage keeps its type).
+  - **Quillback** (sniper): a lance down a marked lane every three seconds, a large hit that ignores half the character's
+    armour.
+- **The Mother Below** (a boss with no map of its own, `map: 0`): 250% more armour, its slam shatters, -30% to every
+  resistance for 6 seconds; at 75%, 50% and 25% of its life it sheds a plate (armour to three quarters, half, a quarter of
+  what it was), is 15% faster for each, and two Lampreys burst from the floor around it while two Quillbacks wake six to
+  nine tiles away. Harder than its peers: life 0.7 and damage 1.15 of a type's (the other bosses 0.25 to 0.56 and 0.55 to 1),
+  on top of the seventh depth's modifiers. It pays no boss relic pick of its own: the seventh depth's prize is the relic.
 
 ## 2. Open
 
 - The numbers (section 1b holds first guesses): how hard each depth is, how small a floor is, the size of each prize.
-- The Lightless's bodies (which rigs of `src/render/style/`), archetypes and defence profiles, by the roster's method
-  (docs/ROSTER.md).
+- The Lightless's bodies, archetypes and defence profiles: first guesses in section 1b, for the owner's review
+  (`npm run sheet -- out.svg --types shellback,broodmatron,lamprey,quillback,motherBelow`).
 - Whether the Gem Hoard's gem pick moves here (docs/STOPS.md section 3); depth 3 already offers one of four gems.
 
 ## 3. Milestones

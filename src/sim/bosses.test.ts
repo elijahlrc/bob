@@ -849,7 +849,8 @@ describe('no boss can out-heal a build (docs/BOSSES.md 2, rule 10)', () => {
 describe('a boss map at camp (docs/BOSSES.md 10)', () => {
   it('is the one offer of its level, at its own level, with no Respite and no map type', async () => {
     const { rollOffers } = await import('../run/offers');
-    for (const id of BOSS_IDS) {
+    // (The Mother Below ends no map: it waits at the bottom of the Descent.)
+    for (const id of BOSS_IDS.filter((b) => BOSSES[b].map > 0)) {
       const offers = rollOffers(5, BOSSES[id].map);
       expect(offers).toHaveLength(1);
       expect(offers[0].kind).toBe('map');

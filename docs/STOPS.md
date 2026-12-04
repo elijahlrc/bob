@@ -107,7 +107,7 @@ The owner's diagnosis (2026-12-03):
    Man's does. The restock is cut (it fished for relics and uniques). Every number is a first guess. Built 2026-12-03.
 4. **The Shrine's patrons.** Postponed (the owner, 2026-12-03): the vows proposed cost little because the choices they forbid
    are mostly fine anyway. It comes back after step 7.
-5. **The Descent:** its own plan, [DESCENT.md](DESCENT.md) (milestones 1 to 7).
+5. **The Descent:** its own plan, [DESCENT.md](DESCENT.md) (milestones 1 to 7). Built 2026-12-04.
 6. **The Knucklebone Man**, once measured; **rare finds**, if the owner keeps them.
 
 7. **Make the player's decisions more meaningful** (the owner, 2026-12-03), once steps 5 and 6 are done: more choices that

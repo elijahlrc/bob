@@ -109,6 +109,7 @@ export function statusTaken(a: Actor): { res: number[]; vulnType: number[] } {
     const s = fx[id];
     if (type !== undefined && s) res[type] += s.v;
   }
+  if (fx.shattered) for (let i = 1; i < 5; i++) res[i] += fx.shattered.v;
   if (fx.maim) vulnType[0] += fx.maim.x / 100;
   if (fx.scarred) vulnType[0] += fx.scarred.v / 100;
   if (fx.rimed) vulnType[2] += fx.rimed.v / 100;

@@ -10,6 +10,8 @@ export type ThemeDef = {
   factions?: Partial<Record<FactionId, number>>;
   /** Not offered before this map (default 1). */
   fromMap?: number;
+  /** Never offered and never a duel's: met only where the game puts it (the Lightless Deep, the Descent's depths). */
+  hidden?: true;
   /** Extra essences the map pays out (EXPANSION 7.4). */
   extraEssence?: number;
   /** A currency the miniboss of this map always drops one more of (EXPANSION 7.4), by id. */
@@ -499,9 +501,31 @@ export const MIXED_THEMES: ThemeDef[] = LED.flatMap((a, i) =>
 );
 THEMES.push(...MIXED_THEMES);
 
+/**
+ * The Lightless Deep (docs/DESCENT.md): the theme of every depth of the Descent. Hidden, and last in the list, so the themes
+ * offered and drawn for a duel are the same as before it existed.
+ */
+export const LIGHTLESS_DEEP = 'lightlessDeep';
+THEMES.push({
+  id: LIGHTLESS_DEEP,
+  name: 'the Lightless Deep',
+  elementWeights: {},
+  typeWeights: { shellback: 1.5, quillback: 1.2 },
+  factions: { lightless: 100 },
+  hidden: true,
+  itemQuantity: 0,
+  rareWeightMult: 1,
+  xpMult: 1,
+  extraRarePacks: 0,
+  extraChests: 0,
+  bonusText: '',
+  floor: 0x2a2432,
+  wall: 0x110c18,
+});
+
 /** The themes that can be offered on a map. */
 export function themesFor(map: number): ThemeDef[] {
-  return THEMES.filter((t) => (t.fromMap ?? 1) <= map);
+  return THEMES.filter((t) => !t.hidden && (t.fromMap ?? 1) <= map);
 }
 
 export function themeDef(id: string): ThemeDef {

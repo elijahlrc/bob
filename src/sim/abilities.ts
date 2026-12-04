@@ -13,6 +13,7 @@ import { markPlayer, noteDevoured, quenched } from './encounters';
 import { awaitsEncircle } from './packPlays';
 import type { Actor, World } from './types';
 import { hunted } from './side';
+import { giveWard } from './lightless';
 
 /**
  * The active abilities of the monster types (docs/ENEMIES.md 7.3), run every tick for a chasing monster. A type lists its
@@ -360,6 +361,21 @@ const ACTIVE: Partial<Record<AbilityDef['id'], (c: Ctx) => void>> = {
     // Half a second's grace before it bites: the time to step out.
     w.effects[w.effects.length - 1].acc = SIGIL_EVERY - 0.5;
     w.events.push({ t: 'window', id: m.id, kind: 'sigil' });
+  },
+  ward({ w, m, dt, ab, i }) {
+    // A Brood Matron wards her kin near her that have no ward (sim/lightless.ts: it mends until it breaks).
+    m.abT[i] = (m.abT[i] ?? 0) - dt;
+    if (m.abT[i] > 0) return;
+    m.abT[i] = ab.interval!;
+    let warded = false;
+    for (const o of w.actors) {
+      if (o.isPlayer || !o.alive || o === m || o.mon?.kind.faction !== 'lightless') continue;
+      if (o.mon.spec.type === m.mon?.spec.type || o.shellBy) continue;
+      if (Math.hypot(o.x - m.x, o.y - m.y) > ab.range!) continue;
+      giveWard(w, m, o, o.def.maxLife * ab.amount!);
+      warded = true;
+    }
+    if (warded) cue(w, 'ward', m, ab.range!);
   },
   shell({ w, m, ab }) {
     let warded = false;

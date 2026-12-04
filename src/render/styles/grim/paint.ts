@@ -191,6 +191,20 @@ const FACTION_PALETTE: Record<FactionId, Partial<Record<Role, RGB>>> = {
     metal: step('plaster', 1),
     metalShade: hex(0x38342f),
   },
+  // The Lightless (docs/DESCENT.md): chalk-white and violet, glistening, eyeless.
+  lightless: {
+    bone: hex(0xece6f2),
+    boneShade: hex(0xa89cb8),
+    cloth: hex(0xd8cce4),
+    clothShade: hex(0x8a7aa0),
+    accent: hex(0x9a5ad8),
+    eye: hex(0xd8b0ff),
+    glow: hex(0xc080ff),
+    skin: hex(0xe0d6ea),
+    metal: hex(0xcfc4dc),
+    metalShade: hex(0x6e5e88),
+    dark: hex(0x2a1838),
+  },
   drowned: {
     bone: step('sky', 4),
     boneShade: step('sky', 2),

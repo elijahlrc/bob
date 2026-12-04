@@ -56,7 +56,8 @@ function gearOf(build: Build): string[] {
  */
 function fit(details: Record<string, unknown>): void {
   const size = () => JSON.stringify(details).length;
-  for (const key of ['strat', 'gear', 'stops']) if (size() > DETAILS_ROOM) delete details[key];
+  for (const key of ['strat', 'gear', 'stops', 'descents'])
+    if (size() > DETAILS_ROOM) delete details[key];
   const hits = details.hits as unknown[] | undefined;
   while (hits && hits.length > 1 && size() > DETAILS_ROOM) hits.shift();
 }
@@ -74,6 +75,17 @@ export function levelsWithoutMap(run: RunState): string | null {
     .map(
       (h) => `${h.map}${h.status === 'respite' ? 'r' : `:${h.stop}`}${h.crafts ? h.crafts : ''}`,
     );
+  return out.length ? out.join(' ').slice(0, STOPS_TEXT) : null;
+}
+
+/**
+ * The ways down found and how deep each went (docs/DESCENT.md), in a line: `14d0` a way down left at once, `14d3` three depths
+ * cleared below level 14, `14d3x` death below it. Null when none was found.
+ */
+export function descentsOf(run: RunState): string | null {
+  const out = run.history
+    .filter((h) => h.depth !== undefined)
+    .map((h) => `${h.map}d${h.depth}${h.status === 'dead' ? 'x' : ''}`);
   return out.length ? out.join(' ').slice(0, STOPS_TEXT) : null;
 }
 
@@ -96,6 +108,8 @@ export function runRecord(run: RunState, res: MapResult, version: string): RunRe
   details.gear = gearOf(run.build);
   const stops = levelsWithoutMap(run);
   if (stops) details.stops = stops;
+  const descents = descentsOf(run);
+  if (descents) details.descents = descents;
   const strat = run.build.strategy;
   if (strat)
     details.strat = [

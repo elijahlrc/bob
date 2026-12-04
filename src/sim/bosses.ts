@@ -139,6 +139,15 @@ import { armourReduction, hitChance } from '../calc/formulas';
 import type { Action, Actor, GroundEffect, World } from './types';
 import { spawnMonster } from './world';
 import { applyStatus } from './statuses';
+import {
+  MOTHER_BARE,
+  MOTHER_HASTE,
+  MOTHER_LAMPREYS,
+  MOTHER_QUILLBACKS,
+  MOTHER_SHEDS,
+  SHATTER,
+  SHATTER_SECONDS,
+} from '../data/lightless';
 import { hunted } from './side';
 import type { Side } from './side';
 
@@ -201,6 +210,9 @@ export type BossState = {
   exposedT: number;
   dealt: number[];
   adapt: number[];
+  // The Mother Below: the plates it has shed, and its armour before the first.
+  shed: number;
+  armour0: number;
   // The Siege Marshal.
   wave: number;
   waveT: number;
@@ -325,6 +337,8 @@ export function initBoss(w: World, a: Actor): void {
     exposedT: 0,
     dealt: [0, 0, 0, 0, 0],
     adapt: [0, 0, 0, 0, 0],
+    shed: 0,
+    armour0: a.def.armour,
     wave: 0,
     waveT: 0,
     hornT: 0,
@@ -398,6 +412,9 @@ export function tickBoss(w: World, m: Actor, dt: number): void {
       break;
     case 'unmaker':
       tickUnmaker(w, m, st, dt);
+      break;
+    case 'motherBelow':
+      tickMother(w, m, st);
       break;
     case 'courser':
       // The Courser is never stunned at a gallop.
@@ -498,6 +515,7 @@ export function bossSpeedMult(m: Actor): number {
   const st = states.get(m);
   if (st?.id === 'tollkeeper') return 1 + TOLL_SPEED * st.tolls;
   if (st?.id === 'twins' && st.grief) return 1 + GRIEF_SPEED;
+  if (st?.id === 'motherBelow') return 1 + MOTHER_HASTE * st.shed;
   return 1;
 }
 
@@ -554,6 +572,9 @@ export function bossHitPlayer(w: World, s: Side, src: Actor): void {
   // The Tollkeeper's flail and Ash's blows scar: no life regeneration for a while.
   if (st?.id === 'tollkeeper' || (st?.id === 'twins' && st.twin === 'ash'))
     applyStatus(w, s.player, 'scar');
+  // The Mother Below's slam shatters the character's resistances for a while.
+  if (st?.id === 'motherBelow')
+    applyStatus(w, s.player, 'shattered', { v: SHATTER, seconds: SHATTER_SECONDS });
   if (st?.id !== 'rotwife') return;
   const kind = ROT_ROTATION[st.rot % ROT_ROTATION.length];
   st.rot++;
@@ -653,6 +674,43 @@ function bring(
   a.summonedBy = m.id;
   a.state = 'chase';
   return a;
+}
+
+// ---------------------------------------------------------------------------------------------------------------------
+// The Mother Below (docs/DESCENT.md): the guardian at the bottom of the Descent.
+
+/** A floor spot at a distance from a point, for what wakes around the Mother (the point itself when none is found). */
+function floorAround(w: World, x: number, y: number, min: number, max: number) {
+  for (let i = 0; i < 10; i++) {
+    const a = w.rngAi.next() * Math.PI * 2;
+    const d = min + w.rngAi.next() * (max - min);
+    const tx = x + Math.cos(a) * d;
+    const ty = y + Math.sin(a) * d;
+    if (w.grid.isFloor(Math.floor(tx), Math.floor(ty))) return { x: tx, y: ty };
+  }
+  return { x, y };
+}
+
+/**
+ * As its life drops past each mark, a plate falls away (less armour, more speed: `bossSpeedMult`), Lampreys burst from the
+ * floor around it and Quillbacks wake in the dark around the arena.
+ */
+function tickMother(w: World, m: Actor, st: BossState): void {
+  const frac = m.life / m.def.maxLife;
+  while (st.shed < MOTHER_SHEDS.length && frac <= MOTHER_SHEDS[st.shed]) {
+    st.shed++;
+    const left = Math.max(MOTHER_BARE, 1 - st.shed / (MOTHER_SHEDS.length + 1));
+    m.def = { ...m.def, armour: st.armour0 * left };
+    w.events.push({ t: 'window', id: m.id, kind: 'plate' });
+    for (let i = 0; i < MOTHER_LAMPREYS; i++) {
+      const at = floorAround(w, m.x, m.y, 1.5, 3.5);
+      st.soldiers.push(bring(w, m, 'lamprey', at.x, at.y));
+    }
+    for (let i = 0; i < MOTHER_QUILLBACKS; i++) {
+      const at = floorAround(w, m.x, m.y, 6, 9);
+      st.soldiers.push(bring(w, m, 'quillback', at.x, at.y));
+    }
+  }
 }
 
 // ---------------------------------------------------------------------------------------------------------------------

@@ -13,8 +13,8 @@ export const DESCENT_CHANCE = 1 / 15;
 export const DESCENT_FROM = 6;
 /** The deepest depth: the seventh pays a relic, and its guardian waits there. */
 export const DESCENT_DEPTHS = 7;
-/** The theme of every depth: the Lightless, a faction met only there (null until it exists: the offer's own theme). */
-export const DEPTH_THEME: string | null = null;
+/** The theme of every depth: the Lightless Deep, the Lightless alone (data/themes.ts; null would keep the map's own). */
+export const DEPTH_THEME: string | null = 'lightlessDeep';
 /** A depth is a small floor: this many rooms, no side branches. */
 export const DEPTH_ROOMS = 2;
 

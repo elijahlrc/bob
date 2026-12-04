@@ -1,4 +1,5 @@
 import { mapPlayerMods } from './mapMods';
+import { tickWards } from './lightless';
 import { tickDangers } from './dangers';
 import { hasRelic } from '../calc/relics';
 import { BRIMMING_FADE } from '../data/runRewards';
@@ -937,6 +938,7 @@ export function stepWorld(w: World, policy: FlaskPolicy = autoFlaskPolicy): void
   updateProjectiles(w, dt);
   tickEffects(w, dt);
   tickDangers(w, dt);
+  tickWards(w, dt);
   tickZones(w, dt);
   tickCorpses(w, dt);
   separate(w);

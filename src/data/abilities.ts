@@ -1,3 +1,4 @@
+import { WARD_EVERY, WARD_RANGE, WARD_SHARE } from './lightless';
 import type { ThreatTag } from './monsterInfo';
 
 /**
@@ -28,6 +29,7 @@ export type AbilityId =
   | 'tithe'
   | 'sigil'
   | 'stasis'
+  | 'ward'
   // Passive: applied where the rule lives.
   | 'rise'
   | 'burst'
@@ -127,6 +129,13 @@ export const ABILITY_INFO: Record<AbilityId, AbilityInfo> = {
     tag: 'healers',
     text: (a) =>
       `Allies within ${s(a.range)} tiles carry an energy shield of ${pct(a.amount)} of their life while it lives.`,
+  },
+  ward: {
+    name: 'Mending ward',
+    active: true,
+    tag: 'healers',
+    text: (a) =>
+      `Every ${s(a.interval)} s wards kin within ${s(a.range)} tiles with ${pct(a.amount)} of their life; the ward mends until a heavy blow breaks it.`,
   },
   leap: {
     name: 'Leap',
@@ -316,6 +325,7 @@ export const TYPE_ABILITIES: Partial<Record<string, AbilityDef[]>> = {
   gloomstalker: [{ id: 'blink', interval: BLINK_INTERVAL, telegraph: BLINK_TELEGRAPH }],
   wisp: [{ id: 'wispNova' }],
   wight: [{ id: 'shell', range: WIGHT_RANGE, amount: WIGHT_SHELL }],
+  broodmatron: [{ id: 'ward', interval: WARD_EVERY, range: WARD_RANGE, amount: WARD_SHARE }],
   // The Hexer's hex is a sigil on the ground (docs/ENCOUNTERS.md 7).
   hexer: [{ id: 'sigil', interval: HEXER_INTERVAL + 1, range: 1.6, amount: 4 }],
   censer: [{ id: 'aura', range: CENSER_RANGE }],

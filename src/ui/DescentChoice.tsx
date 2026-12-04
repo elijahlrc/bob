@@ -1,6 +1,8 @@
+import { GLOSSARY } from '../data/glossary';
 import { dangerDef, DESCENT_DEPTHS } from '../data/descent';
 import type { Controller } from '../run/controller';
 import { deeper, depthDangers, depthPrize } from '../run/descent';
+import { infoProps } from './info';
 import { Reward } from './Reward';
 import { sfx } from './sound/engine';
 
@@ -43,7 +45,7 @@ export function DescentChoice({ c }: { c: Controller }) {
     <div class="reward-modal" role="dialog" aria-modal="true" aria-labelledby="descent-head">
       <div class="reward-scroll">
         <div class="reward descent" data-paint="panel" data-field="porphyry">
-          <h2 id="descent-head" class="lf-h">
+          <h2 id="descent-head" class="lf-h" {...infoProps(GLOSSARY.descent)}>
             {d.depth === 0 ? 'A way down' : more ? `Depth ${d.depth} cleared` : 'The bottom'}
           </h2>
           <div class="reward-sub">

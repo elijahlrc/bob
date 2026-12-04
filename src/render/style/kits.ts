@@ -59,6 +59,12 @@ const ADJUST: Partial<Record<MonsterTypeId, KitAdjust>> = {
   wrack: { scale: 1.08, hunch: 7 },
   pyrepriest: { scale: 1.12 },
   slagworm: { scale: 0.78 },
+  // The Lightless (docs/DESCENT.md): a Shellback as big as a brute, a Brood Matron bigger than a spider, the Mother vast.
+  shellback: { scale: 1.55 },
+  broodmatron: { scale: 1.3 },
+  lamprey: { scale: 0.85 },
+  quillback: { scale: 0.95 },
+  motherBelow: { scale: 2.7 },
   tidecaller: { scale: 1.3 },
   choirmaster: { scale: 1.12 },
 };

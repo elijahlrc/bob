@@ -66,6 +66,11 @@ export type MonsterTypeId =
   | 'slagbrute'
   | 'pyrepriest'
   | 'slagworm'
+  // The Lightless (docs/DESCENT.md): met only in the depths of the Descent.
+  | 'shellback'
+  | 'broodmatron'
+  | 'lamprey'
+  | 'quillback'
   // The bosses and what they bring (docs/BOSSES.md): never met in packs.
   | 'tollkeeper'
   | 'siegeMarshal'
@@ -79,7 +84,8 @@ export type MonsterTypeId =
   | 'cinder'
   | 'rotwife'
   | 'unmaker'
-  | 'shard';
+  | 'shard'
+  | 'motherBelow';
 
 /** The monster families (EXPANSION 7.3). The Choir, the Swarm and the Reliquary join in later milestones. */
 export type FactionId =
@@ -92,7 +98,8 @@ export type FactionId =
   | 'kennel'
   | 'gilded'
   | 'drowned'
-  | 'emberborn';
+  | 'emberborn'
+  | 'lightless';
 
 export const FACTION_NAMES: Record<FactionId, string> = {
   ossuary: 'Ossuary',
@@ -105,6 +112,7 @@ export const FACTION_NAMES: Record<FactionId, string> = {
   gilded: 'the Gilded',
   drowned: 'the Drowned',
   emberborn: 'the Emberborn',
+  lightless: 'the Lightless',
 };
 
 /** The body a type is drawn with (humanoid factions reuse the figure rig with a new palette). */
@@ -221,6 +229,8 @@ export type MonsterTypeDef = {
    * and the flat boss bonuses do not apply to it (its card says everything).
    */
   bossOnly?: true;
+  /** Its hits go past energy shield, straight to life (the Lamprey, docs/DESCENT.md). */
+  pastEs?: true;
   lifeMult: number;
   dmgMult: number;
   /** Attack reach (melee) or preferred range (ranged), tiles. */
@@ -1223,6 +1233,86 @@ export const MONSTER_TYPES: Record<MonsterTypeId, MonsterTypeDef> = {
     radius: 0.55,
     mods: [mod('convert.physical.fire', 'base', 55)],
   },
+
+  // The Lightless (docs/DESCENT.md): pale things that never saw light, met only below a way down. They ask whether a build
+  // can break defences: plate that cracks, a ward that only burst breaks, hits that go past a shield or through armour.
+  shellback: {
+    id: 'shellback',
+    role: 'front',
+    name: 'Shellback',
+    faction: 'lightless',
+    body: 'beetle',
+    archetype: 'bruiser',
+    movement: [{ id: 'momentum', from: 0.6, to: 1.2, seconds: 3 }],
+    // Plate on plate: it sheds them as it is hit (sim/lightless.ts).
+    defence: { armour: 160, stun: 100 },
+    shape: { id: 'slam', radius: 2, mult: 1.4, lock: 0.3 },
+    lifeMult: 2.2,
+    dmgMult: 1.3,
+    range: 1.7,
+    attack: 'melee',
+    speed: 1.8,
+    attackTime: 2.2,
+    radius: 0.75,
+    mods: [],
+  },
+  broodmatron: {
+    id: 'broodmatron',
+    role: 'support',
+    name: 'Brood Matron',
+    faction: 'lightless',
+    body: 'spider',
+    archetype: 'support',
+    movement: [{ id: 'follow' }],
+    lifeMult: 1.3,
+    dmgMult: 0.5,
+    range: 6,
+    attack: 'spell',
+    speed: 2.2,
+    attackTime: 1.8,
+    radius: 0.6,
+    mods: [mod('convert.physical.chaos', 'base', 60)],
+  },
+  lamprey: {
+    id: 'lamprey',
+    role: 'special',
+    name: 'Lamprey',
+    faction: 'lightless',
+    body: 'worm',
+    archetype: 'ambusher',
+    movement: [{ id: 'burrow', dive: 8, seconds: 2 }],
+    shape: { id: 'strike', mult: 1 },
+    innate: true,
+    noBody: true,
+    pastEs: true,
+    lifeMult: 0.9,
+    dmgMult: 1.6,
+    range: 1.2,
+    attack: 'melee',
+    speed: 3.5,
+    attackTime: 1.3,
+    radius: 0.45,
+    mods: [],
+  },
+  quillback: {
+    id: 'quillback',
+    role: 'ranged',
+    name: 'Quillback',
+    faction: 'lightless',
+    body: 'boar',
+    archetype: 'sniper',
+    senses: { aggro: 16 },
+    // A volley of bone quills down a marked lane: one large hit at range, through half the character's armour.
+    shape: { id: 'lance', length: 11, width: 1.1, mult: 1.9, lock: 0.3 },
+    lifeMult: 0.8,
+    dmgMult: 1.6,
+    range: 9,
+    attack: 'projectile',
+    speed: 1.6,
+    attackTime: 3,
+    radius: 0.55,
+    mods: [mod('armourIgnore', 'base', 50)],
+  },
   // The bosses (docs/BOSSES.md). Their life is the boss rarity's times `lifeMult`; their fights are `sim/bosses.ts`.
   tollkeeper: {
     id: 'tollkeeper',
@@ -1484,6 +1574,32 @@ export const MONSTER_TYPES: Record<MonsterTypeId, MonsterTypeDef> = {
     attackTime: 1,
     radius: 0.4,
     mods: [],
+  },
+  motherBelow: {
+    id: 'motherBelow',
+    role: 'front',
+    name: 'the Mother Below',
+    faction: 'lightless',
+    body: 'beetle',
+    archetype: 'bruiser',
+    // Its plates fall away as its life drops (sim/bosses.ts): heavy armour at first, then less, and faster.
+    defence: {
+      armour: 250,
+      res: { fire: -25, cold: 25, lightning: 25, chaos: 25 },
+      immune: ['stun'],
+    },
+    shape: { id: 'slam', radius: 2.6, mult: 1.5, lock: 0.3 },
+    bossOnly: true,
+    noBody: true,
+    // Harder than the average boss of its level (the owner): more life and damage than its peers (0.25 to 0.56, 0.55 to 1).
+    lifeMult: 0.7,
+    dmgMult: 1.15,
+    range: 2,
+    attack: 'melee',
+    speed: 2.2,
+    attackTime: 1.9,
+    radius: 1.1,
+    mods: [mod('convert.physical.chaos', 'base', 30)],
   },
 };
 

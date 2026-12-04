@@ -24,7 +24,10 @@ export type StatusId =
   | 'rimed'
   | 'tornLightning'
   | 'tornCold'
-  | 'tornFire';
+  | 'tornFire'
+  // Put on the character by the Lightless (docs/DESCENT.md).
+  | 'sundered'
+  | 'shattered';
 
 export const STATUS_IDS: StatusId[] = [
   'hinder',
@@ -39,6 +42,8 @@ export const STATUS_IDS: StatusId[] = [
   'exposedFire',
   'overpowered',
   'doomed',
+  'sundered',
+  'shattered',
   'venomed',
   'regenLess',
   'scarred',
@@ -226,6 +231,24 @@ export const STATUSES: Record<StatusId, StatusDef> = {
     v: 50,
     max: 1,
     text: 'if it dies poisoned, the enemies around it take {v}% of its remaining poison damage each second',
+  },
+  // A Shellback's slam (docs/DESCENT.md): the character's armour is cut.
+  sundered: {
+    id: 'sundered',
+    name: 'Sundered',
+    seconds: 4,
+    v: 50,
+    max: 1,
+    text: '{v}% less armour',
+  },
+  // The Mother Below's slam (docs/DESCENT.md): every resistance is lowered.
+  shattered: {
+    id: 'shattered',
+    name: 'Shattered',
+    seconds: 6,
+    v: 30,
+    max: 1,
+    text: '-{v}% to all resistances',
   },
   doomed: {
     id: 'doomed',

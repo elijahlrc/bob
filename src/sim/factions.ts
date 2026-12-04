@@ -477,7 +477,7 @@ export function onMonsterDeath(w: World, a: Actor): void {
     }
   }
   if (spurred) cue(w, 'zeal', a, ZEAL_RANGE);
-  if (type === 'wight')
+  if (type === 'wight' || type === 'broodmatron')
     for (const o of w.actors)
       if (o.alive && o.shellBy === a.id) {
         o.shellBy = 0;

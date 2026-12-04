@@ -109,6 +109,10 @@ export const TYPE_WEIGHTS: Record<MonsterTypeId, number> = {
   slagbrute: 28,
   pyrepriest: 16,
   slagworm: 12,
+  shellback: 30,
+  broodmatron: 14,
+  lamprey: 20,
+  quillback: 18,
   // The bosses and their creatures are placed by the boss maps, never rolled (docs/BOSSES.md).
   tollkeeper: 0,
   courser: 0,
@@ -123,6 +127,7 @@ export const TYPE_WEIGHTS: Record<MonsterTypeId, number> = {
   rotwife: 0,
   unmaker: 0,
   shard: 0,
+  motherBelow: 0,
 };
 
 /** Whether the faction has any type that can appear on a map of this level (a faction's types all have a first level). */

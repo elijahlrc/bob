@@ -28,6 +28,8 @@ export type DmgSrc = {
   /** The side whose damage it is, when it is a character's (or a minion's): what it deals is credited to that side. */
   side?: Side;
   split?: { name: string; kind: RowKind; wt: number[]; side?: Side }[];
+  /** It goes past energy shield, straight to life (a Lamprey's bite, docs/DESCENT.md). */
+  pastEs?: boolean;
 };
 
 /** Damage over time of one kind of ailment that one side's hits put on an actor: the side (none for no owner) and its dps. */

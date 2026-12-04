@@ -53,7 +53,8 @@ describe('the offer set rules (docs/ENEMIES.md 4.2)', () => {
   });
 
   it("a faction theme's chief is of its leading faction", () => {
-    for (const t of THEMES.filter((x) => !x.id.startsWith('mix:') && !ossuaryLed(x))) {
+    // (A hidden theme ends on no champion: the Lightless Deep's depths end on a rare or the Mother Below.)
+    for (const t of THEMES.filter((x) => !x.id.startsWith('mix:') && !ossuaryLed(x) && !x.hidden)) {
       expect(t.chief, t.id).toBeDefined();
       expect(MONSTER_TYPES[t.chief!.type].faction, t.id).toBe(leaderOf(t));
     }

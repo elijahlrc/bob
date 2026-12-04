@@ -753,6 +753,41 @@ function buildCreature(kind: FigureKind, pose: Pose, type?: MonsterTypeId): Prim
       break;
     }
     case 'boar': {
+      if (type === 'quillback') {
+        // The Quillback (docs/DESCENT.md): a hunched, pale, eyeless beast with a fan of long bone quills along its back that
+        // rise as it winds up (`charge`), and a blunt, earless head.
+        for (const [x, ph] of [
+          [-7, pose.legB],
+          [-3, pose.legA],
+          [4, pose.legB],
+          [7, pose.legA],
+        ] as const)
+          cap(b, x, -6 + lift, x + ph * 2.5, 0, 1.4, 'boneShade');
+        circ(b, 0, -10 + lift, 7.5, 'skin');
+        circ(b, -3, -12 + lift, 6, 'bone');
+        const rise = 1 + pose.charge * 0.6;
+        for (let i = 0; i < 5; i++) {
+          const a = -Math.PI * 0.85 + (i / 4) * Math.PI * 0.7;
+          const bx = -6 + i * 2.8;
+          const by = -15 + lift;
+          b.prims.push({
+            k: 'tri',
+            pts: [
+              bx - 1.5,
+              by,
+              bx + Math.cos(a) * 12 * rise,
+              by + Math.sin(a) * 12 * rise,
+              bx + 1.5,
+              by,
+            ],
+            role: i % 2 ? 'bone' : 'boneShade',
+          });
+        }
+        circ(b, 8.5, -8 + lift + pose.head * 2, 4, 'bone');
+        box(b, 12, -7 + lift, 3.5, 3, 0, 'boneShade');
+        circ(b, 9, -9 + lift, 0.8, 'accent');
+        break;
+      }
       // A heavy hog: a hump of shoulders, short thick legs, tusks and a ridge of bristles.
       for (const [x, ph] of [
         [-7, pose.legB],
@@ -986,6 +1021,25 @@ function buildCreature(kind: FigureKind, pose: Pose, type?: MonsterTypeId): Prim
       break;
     }
     case 'worm': {
+      if (type === 'lamprey') {
+        // The Lamprey (docs/DESCENT.md): a pale, glistening eel out of the floor, its head a round sucker ringed with teeth.
+        const sw3 = pose.legA * 3.5;
+        circ(b, 0, -2, 6.5, 'boneShade');
+        for (let i = 0; i < 6; i++) {
+          const x = (Math.sin(i * 1.1) * 1.4 + sw3) * (i / 5) * 1.5;
+          circ(b, x, -4 - i * 4.4 + lift, 4.2 - i * 0.25, i % 2 ? 'skin' : 'bone');
+        }
+        const lx = sw3 * 1.5 + 2.5;
+        const ly = -30 + lift;
+        circ(b, lx, ly, 4.6, 'bone');
+        circ(b, lx + 1.6, ly + 0.4, 3.4, 'accent');
+        circ(b, lx + 1.6, ly + 0.4, 2.2, 'dark');
+        for (let k = 0; k < 6; k++) {
+          const a = (k / 6) * Math.PI * 2;
+          circ(b, lx + 1.6 + Math.cos(a) * 2.6, ly + 0.4 + Math.sin(a) * 2.6, 0.55, 'bone');
+        }
+        break;
+      }
       if (type === 'slagworm') {
         // Thicker, of dark stone with bands of fire, and horned.
         const sw2 = pose.legA * 3;
@@ -1517,6 +1571,32 @@ function buildCreature(kind: FigureKind, pose: Pose, type?: MonsterTypeId): Prim
       break;
     }
     case 'spider': {
+      if (type === 'broodmatron') {
+        // The Brood Matron (docs/DESCENT.md): a vast pale egg sac on thin legs, clusters of violet eggs in it, a small eyeless
+        // head held low.
+        const ph = pose.legA;
+        for (let i = 0; i < 6; i++) {
+          const dir = i - 2.5;
+          const x0 = -1 + i * 1.2;
+          const kx = x0 + dir * 3.2;
+          const fx = x0 + dir * 5 + (i % 2 ? ph : -ph) * 2.5;
+          cap(b, x0, -10 + lift, kx, -16 + lift, 0.7, i < 3 ? 'boneShade' : 'bone');
+          cap(b, kx, -16 + lift, fx, 0, 0.6, i < 3 ? 'boneShade' : 'bone');
+        }
+        circ(b, -5, -15 + lift, 9.5, 'skin');
+        circ(b, -6, -16.5 + lift, 7.5, 'bone');
+        for (const [x, y] of [
+          [-9, -16],
+          [-5, -20],
+          [-2, -14],
+          [-7, -12],
+          [-3, -18],
+        ] as const)
+          circ(b, x, y + lift, 1.5, 'accent');
+        circ(b, 4.5, -9 + lift, 3.2, 'boneShade');
+        cap(b, 6.5, -8 + lift, 8, -5.5 + lift, 0.5, 'bone');
+        break;
+      }
       // Eight legs in two banks, a swollen abdomen, a small head with four eyes and fangs.
       const ph = pose.legA;
       const leg = (x0: number, i: number, role: Role) => {
@@ -1597,6 +1677,43 @@ function buildCreature(kind: FigureKind, pose: Pose, type?: MonsterTypeId): Prim
       break;
     }
     case 'beetle': {
+      if (type === 'shellback' || type === 'motherBelow') {
+        // The Lightless (docs/DESCENT.md): a long, blind crawler under a row of chalk plates with violet seams between them, a
+        // soft pale belly, many legs and a blunt eyeless head with mandibles. The Mother is the same thing grown vast: more
+        // plates, more legs, a crest of spines and feelers trailing from its back, a glow in its seams.
+        const mother = type === 'motherBelow';
+        const legs = mother ? 6 : 4;
+        for (let i = 0; i < legs; i++) {
+          const x = -10 + (i * 20) / (legs - 1);
+          const ph = i % 2 ? pose.legA : pose.legB;
+          cap(b, x, -5 + lift, x + ph * 3 - 1.5, 0, mother ? 1.2 : 1, 'boneShade');
+        }
+        circ(b, 0, -6.5 + lift, 9.5, 'skin');
+        const plates = mother ? 5 : 4;
+        for (let i = 0; i < plates; i++) {
+          const k = i / (plates - 1);
+          const x = -9 + k * 17;
+          const y = -10 + lift - Math.sin(k * Math.PI) * 3;
+          circ(b, x, y, 5.4, i % 2 ? 'metal' : 'bone');
+          circ(b, x + 2.6, y + 1.5, 1, mother ? 'glow' : 'accent');
+        }
+        const hx = 11.5;
+        const hy = -6 + lift + pose.head * 2;
+        circ(b, hx, hy, 3.8, 'boneShade');
+        cap(b, hx + 2, hy + 1.5, hx + 5.5 + pose.armA, hy + 3, 0.7, 'bone');
+        cap(b, hx + 2, hy - 1, hx + 5.5 + pose.armA, hy - 2.5, 0.7, 'bone');
+        if (mother) {
+          for (let i = 0; i < 3; i++)
+            b.prims.push({
+              k: 'tri',
+              pts: [-6 + i * 5, -14 + lift, -4.5 + i * 5, -21 + lift, -3 + i * 5, -14 + lift],
+              role: 'bone',
+            });
+          cap(b, -11, -9 + lift, -17, -14 + lift + pose.legA * 2, 0.8, 'clothShade');
+          cap(b, -11, -7 + lift, -18, -6 + lift - pose.legB * 2, 0.7, 'clothShade');
+        }
+        break;
+      }
       // A domed shell over six small legs, with a blunt head.
       for (const i of [-1, 0, 1]) {
         const ph = i % 2 ? pose.legA : pose.legB;

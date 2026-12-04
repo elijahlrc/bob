@@ -112,7 +112,7 @@ export function duelPlan(seed: number, areaLevel: number): MapPlan {
   };
   // The biome follows the seed, from every biome there is (a duel is on no map number); a biome forced from the Debug panel wins.
   const biome = biomeFor(seed, 100, 0, 'plain');
-  const theme = new Rng(seed).fork('duelTheme').pick(THEMES);
+  const theme = new Rng(seed).fork('duelTheme').pick(THEMES.filter((t) => !t.hidden));
   const start = { x: mid + 0.5 - DUEL_GAP / 2, y: mid + 0.5 };
   return {
     seed,

@@ -69,6 +69,7 @@ const FACTION_PRESSURE: Record<FactionId, number> = {
   gilded: 1.25,
   drowned: 1.3,
   emberborn: 1.3,
+  lightless: 1.35,
 };
 const ALL_VARIANTS = Object.keys(ELEMENT_WEIGHTS) as Variant[];
 
