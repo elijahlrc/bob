@@ -19,7 +19,7 @@ import { DENSITIES, forceDensity, type DensityId } from '../data/density';
 import { REPRIEVES } from '../data/reprieves';
 import type { Controller } from '../run/controller';
 import { botBuild } from '../run/duelBot';
-import { forceWayDown } from '../run/offers';
+import { forceKnucklebone, forceWayDown } from '../run/offers';
 import { debugEnabled } from './debugFlag';
 import { loadPref, savePref } from './prefs';
 
@@ -80,6 +80,27 @@ function WayDownRow() {
           const v = (e.target as HTMLInputElement).checked;
           setOn(v);
           savePref('debugWayDown', v);
+        }}
+      />
+      <span class="muted">in every map</span>
+    </label>
+  );
+}
+
+/** Every map from now on holds the Knucklebone Man (docs/LOOT.md), but one with a way down; remembered between visits. */
+function KnuckleRow() {
+  const [on, setOn] = useState<boolean>(() => loadPref<boolean>('debugKnuckle', false));
+  useEffect(() => forceKnucklebone(on), [on]);
+  return (
+    <label class="debug-row">
+      <span class="debug-label">Knucklebone</span>
+      <input
+        type="checkbox"
+        checked={on}
+        onChange={(e) => {
+          const v = (e.target as HTMLInputElement).checked;
+          setOn(v);
+          savePref('debugKnuckle', v);
         }}
       />
       <span class="muted">in every map</span>
@@ -257,6 +278,7 @@ export function DebugPanel({ c }: { c: Controller }) {
       <summary>Debug: difficulty and maps</summary>
       <MapLooks />
       <WayDownRow />
+      <KnuckleRow />
       {atCamp && <DuelRow c={c} />}
       {atCamp && <ReprieveRow c={c} />}
       <div class="muted">

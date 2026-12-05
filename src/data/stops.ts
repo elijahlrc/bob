@@ -84,7 +84,8 @@ export const STOPS: StopDef[] = [
     text: 'He throws his bones over one of your items, for Bone Dust.',
     how: 'Choose an item and throw. Each throw costs more than the last.',
     flavour: 'The bones decide. The bones always decide.',
-    weight: 20,
+    // No longer scheduled (docs/LOOT.md, 2026-12-04): he is met in maps now. Kept for a save that offers him already.
+    weight: 0,
     from: 8,
   },
   {

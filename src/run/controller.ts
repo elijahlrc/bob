@@ -968,7 +968,7 @@ export class Controller {
   private closeMap(res: MapResult): void {
     const run = this.run!;
     this.lastResult = res;
-    finishMap(run, res);
+    finishMap(run, res, this.mapOffer ?? undefined);
     // A level gained can change which skill is strongest; a primary the game picked is picked again.
     if (run.phase === 'camp') run.build = settlePrimary(run);
     if (run.phase !== 'camp') this.onRunEnd?.(run, res);

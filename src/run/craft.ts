@@ -1,7 +1,9 @@
 import { KNUCKLE_ODDS, type KnuckleFall, type KnuckleThrow } from '../data/stops';
+import { GAMBLE_ODDS, type GambleFall } from '../data/knucklebone';
 import { Rng } from '../core/rng';
 import { family, familyMods, FAMILIES, type Family } from '../data/affixes';
 import { itemBase } from '../data/bases';
+import { salvageCut } from '../data/constants';
 import {
   augerCost,
   BENCH_RECIPES,
@@ -25,6 +27,7 @@ import {
   eligible,
   itemTags,
   magicName,
+  rarityWeights,
   rareName,
   rollAffix,
   rollAffixOfFamily,
@@ -37,6 +40,7 @@ import {
 } from '../gen/loot';
 import { uidSource, type RunState } from './run';
 import { noteFound } from './found';
+import { discard, unequip } from './inventory';
 import { dustCut } from './relics';
 
 /**
@@ -339,6 +343,130 @@ export function throwBones(run: RunState, itemUid: number): CraftResult & { what
   }
   replace(run, loc, it);
   return { ok: true, what };
+}
+
+// ---- The Knucklebone Man in maps (docs/LOOT.md) ------------------------------------------------------
+
+/** The level his crafts reach: the item's own, or the area level of the map he waited in if higher. */
+export const rerollLevel = (run: RunState, it: Item): number =>
+  Math.max(it.ilvl, run.knuckle?.level ?? run.map);
+
+/** Why the Knucklebone Man cannot touch an item (null: he can). */
+function knuckleRefuses(it: Item): string | null {
+  if (it.uniqueId) return 'He will not touch a unique';
+  if (it.sealed) return 'A sealed item can never be changed';
+  return null;
+}
+
+/**
+ * Re-roll an affix: the one chosen goes, and a random affix of the same kind (prefix or suffix) that the item can take
+ * comes in its place, at any tier the level allows, weighed as a drop's; never the one that went.
+ */
+export function rerollAffix(run: RunState, itemUid: number, familyId: string): CraftResult {
+  const loc = locate(run, itemUid);
+  if (!loc) return fail('No such item');
+  const it = loc.item;
+  const no = knuckleRefuses(it);
+  if (no) return fail(no);
+  const old = it.affixes.find((a) => a.family === familyId);
+  if (!old) return fail('The item has no such affix');
+  const rng = craftRng(run);
+  const base = itemBase(it.baseId);
+  const roll = rollAffix(
+    rng,
+    base,
+    rerollLevel(run, it),
+    it.rarity,
+    typeOf(old),
+    new Set(it.affixes.map((a) => a.family)),
+  );
+  if (!roll) return fail('No other affix fits this item');
+  run.craftSeq++;
+  const affixes = it.affixes.map((a) => (a.family === familyId ? roll : a));
+  const polished = (it.polished ?? []).filter((f) => f !== familyId);
+  replace(run, loc, {
+    ...it,
+    affixes,
+    name: it.rarity === 'magic' ? magicName(base, affixes) : it.name,
+    polished: polished.length ? polished : undefined,
+  });
+  return OK;
+}
+
+/** Re-roll a tier: the affix chosen rolls its tier again among those the level allows, weighed as a drop's. */
+export function rerollTier(run: RunState, itemUid: number, familyId: string): CraftResult {
+  const loc = locate(run, itemUid);
+  if (!loc) return fail('No such item');
+  const it = loc.item;
+  const no = knuckleRefuses(it);
+  if (no) return fail(no);
+  if (!it.affixes.some((a) => a.family === familyId)) return fail('The item has no such affix');
+  const tiers = family(familyId).tiers.filter((t) => t.minIlvl <= rerollLevel(run, it));
+  const rng = craftRng(run);
+  run.craftSeq++;
+  const tier = tiers[rng.weightedIndex(tiers.map((t) => t.weight))];
+  replace(run, loc, retiered(it, familyId, tier, rng));
+  return OK;
+}
+
+/** Re-roll sockets: the count rolls again as a drop of the level would roll it (gems in lost sockets go to the bag). */
+export function rerollSockets(run: RunState, itemUid: number): CraftResult {
+  const loc = locate(run, itemUid);
+  if (!loc) return fail('No such item');
+  const no = knuckleRefuses(loc.item);
+  if (no) return fail(no);
+  const base = itemBase(loc.item.baseId);
+  const level = rerollLevel(run, loc.item);
+  if (socketLimit(base, level) <= 0) return fail('This item takes no sockets');
+  const rng = craftRng(run);
+  run.craftSeq++;
+  replace(run, loc, resocket(run, loc, rollSockets(rng, base, level)));
+  return OK;
+}
+
+/**
+ * Gamble an item (`GAMBLE_ODDS`): it is destroyed (its gems go to the bag), becomes a plain drop of its base, a strong rare
+ * (`strong`, the Quartermaster's lean), or a unique of its base (a strong rare where the base has none). It keeps its gems
+ * where the sockets allow. Returns how it fell.
+ */
+/** The uniques a gamble may make of a base (none: that share of the gamble is a strong rare). */
+export const uniquesOfBase = (baseId: string) =>
+  UNIQUES.filter((u) => u.baseId === baseId && !u.noDrop);
+
+export function gambleItem(
+  run: RunState,
+  itemUid: number,
+  strong: (rng: Rng, base: ReturnType<typeof itemBase>, ilvl: number) => Item,
+): CraftResult & { fall?: GambleFall } {
+  const loc = locate(run, itemUid);
+  if (!loc) return fail('No such item');
+  const it = loc.item;
+  const no = knuckleRefuses(it);
+  if (no) return fail(no);
+  const rng = craftRng(run);
+  run.craftSeq++;
+  const falls = Object.keys(GAMBLE_ODDS) as GambleFall[];
+  let fall = falls[rng.weightedIndex(falls.map((f) => GAMBLE_ODDS[f]))];
+  if (fall === 'destroyed') {
+    if (loc.slot) unequip(run, loc.slot);
+    discard(run, it.uid);
+    return { ok: true, fall };
+  }
+  const base = itemBase(it.baseId);
+  const level = rerollLevel(run, it);
+  const uid = uidSource(run);
+  const uniques = uniquesOfBase(base.id);
+  if (fall === 'unique' && !uniques.length) fall = 'strong';
+  let made: Item;
+  if (fall === 'unique') made = rollUnique(rng, uid, rng.pick(uniques), level);
+  else if (fall === 'strong') made = strong(rng, base, level);
+  else {
+    const w = rarityWeights('normal');
+    const rarity = rng.weighted(['normal', 'magic', 'rare'] as Rarity[], (r) => w[r]);
+    made = rollItemOf(rng, uid, base, level, rarity);
+  }
+  replace(run, loc, remake(run, loc, made));
+  return { ok: true, fall };
 }
 
 // ---- The currencies ------------------------------------------------------------------------------
@@ -695,7 +823,11 @@ export function salvageValue(it: InventoryItem, run?: RunState): number {
       ? SALVAGE_BASE.gem
       : it.kind === 'flask'
         ? Math.round(SALVAGE_BASE.flask * (1 + it.ilvl / 50))
-        : Math.round(SALVAGE_BASE[it.rarity] * (1 + it.ilvl / 50));
+        : // Drops grow with level and Bone Dust half as much: an item salvages for less (docs/LOOT.md).
+          Math.max(
+            1,
+            Math.round(SALVAGE_BASE[it.rarity] * (1 + it.ilvl / 50) * salvageCut(it.ilvl)),
+          );
   return run ? dustCut(run, v) : v;
 }
 

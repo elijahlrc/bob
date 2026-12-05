@@ -13,7 +13,7 @@ import { densityDef, densityFor, type DensityId } from '../data/density';
 import { mapTypeDef } from '../data/mapTypes';
 import { themeDef } from '../data/themes';
 import { offersFor } from '../run/preview';
-import { nextRespite } from '../run/offers';
+import { holdsKnucklebone, nextRespite } from '../run/offers';
 import { xpToNext } from '../data/xpTable';
 import { resistPenaltyForMap } from '../gen/mapPlan';
 import type { Controller } from '../run/controller';
@@ -30,7 +30,7 @@ import { OfferInfo, OfferTable } from './OfferInfo';
 import { Rehearsal } from './rehearsal';
 import { CampGems, startGuarded } from './GemFlow';
 import { introSeen, seeIntro } from './intro';
-import { FLASK_REFILL } from '../data/glossary';
+import { FLASK_REFILL, GLOSSARY } from '../data/glossary';
 import { RunIntro, TABS } from './RunIntro';
 import { SupportIntro } from './SupportIntro';
 import { BossAhead, BossCard } from './BossCard';
@@ -53,6 +53,8 @@ import { stopDef } from '../data/stops';
 import { TreeView } from './TreeView';
 import { UpdateNotice } from './UpdateNotice';
 import { UiScalePicker } from './UiScalePicker';
+import { KnuckleMeet } from './Knucklebone';
+import { knuckleMeeting } from '../run/knucklebone';
 
 type Tab = 'tree' | 'sheet' | 'skills' | 'strategy' | 'items' | 'workbench' | 'report' | 'next';
 
@@ -98,6 +100,16 @@ function nextStep(tab: Tab, points: number, unseen?: Tab[]): Tab {
   return WALK.slice(at + 1).find((t) => t !== 'tree' || points > 0) ?? 'next';
 }
 
+/** The Knucklebone Man's mark on a map's card: he waits at its end (docs/LOOT.md). */
+function KnuckleMark() {
+  return (
+    <div class="affix knuckle-mark" {...infoProps(GLOSSARY.knucklebone)}>
+      <StopEmblem stop="knucklebone" />
+      The Knucklebone Man waits at its end
+    </div>
+  );
+}
+
 /**
  * A boss map's offer (docs/BOSSES.md 10): the one way on, presented as a level apart from all the others: a wide arched
  * niche with a vermilion plaque hung over its arch, the boss's name and portrait, a short description, then the map that
@@ -125,6 +137,7 @@ function BossOffer({ c, o }: { c: Controller; o: OfferPreview }) {
         >
           <strong>{t.name}</strong>, level {o.areaLevel}
         </div>
+        {holdsKnucklebone(run.seed, run.map, o) && <KnuckleMark />}
         <OfferTable o={o} />
         {o.affixes.map((aid) => {
           const a = mapAffixDef(aid);
@@ -635,6 +648,7 @@ export function Camp({ c }: { c: Controller }) {
                       </strong>
                     </div>
                   )}
+                  {holdsKnucklebone(run.seed, run.map, o) && <KnuckleMark />}
                   <Density d={densityFor(run.seed, o.id, run.map, o.type)} />
                   <OfferTable o={o} />
                   <OfferInfo o={o} boss={bossForMap(run.map) ?? undefined} more />
@@ -879,8 +893,10 @@ export function Camp({ c }: { c: Controller }) {
       </div>
       {/* The reward pick waits over the camp until a card is taken; the first run's intro, when it shows, comes first. */}
       {run.reward && <Reward c={c} onTaken={setTaken} />}
+      {/* The Knucklebone Man met at the end of the map just cleared waits behind the pick (docs/LOOT.md). */}
+      {!run.reward && knuckleMeeting(run) && <KnuckleMeet c={c} />}
       {runIntro && <RunIntro onDone={() => setRunIntro(false)} />}
-      {!run.reward && !runIntro && (
+      {!run.reward && !knuckleMeeting(run) && !runIntro && (
         <SupportIntro
           run={run}
           ch={ch}

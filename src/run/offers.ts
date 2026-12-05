@@ -1,6 +1,7 @@
 import { Rng } from '../core/rng';
 import { typesFor, type MapTypeId } from '../data/mapTypes';
 import { DESCENT_CHANCE, DESCENT_FROM } from '../data/descent';
+import { KNUCKLE_CHANCE, KNUCKLE_FROM } from '../data/knucklebone';
 import {
   leaderOf,
   OSSUARY_CAP_FROM,
@@ -236,4 +237,23 @@ export function holdsWayDown(seed: number, map: number, offer: MapOffer): boolea
   if (wayDownEverywhere) return map % 10 !== 0;
   if (map < DESCENT_FROM || map % 10 === 0) return false;
   return new Rng(seed).fork(`waydown.${offer.id}`).chance(DESCENT_CHANCE);
+}
+
+/** A debug override (the Debug panel): every map that can hold the Knucklebone Man holds him, from the first. */
+let knuckleEverywhere = false;
+export function forceKnucklebone(on: boolean): void {
+  knuckleEverywhere = on;
+}
+
+/**
+ * Whether an offered map holds the Knucklebone Man (docs/LOOT.md): about one in six from level 8, from the run seed and the
+ * offer, shown on its card; met when it is cleared. Never on a Crawl or a map with a way down (the Descent's choice comes
+ * there).
+ */
+export function holdsKnucklebone(seed: number, map: number, offer: MapOffer): boolean {
+  if (offer.kind !== 'map' || offer.type === 'crawl' || offer.type === 'depth') return false;
+  if (holdsWayDown(seed, map, offer)) return false;
+  if (knuckleEverywhere) return true;
+  if (map < KNUCKLE_FROM) return false;
+  return new Rng(seed).fork(`knuckle.${offer.id}`).chance(KNUCKLE_CHANCE);
 }

@@ -159,6 +159,22 @@ export const FLASK_CHARGES_PER_KILL = 0;
  * holds a random share of its charges, evenly from empty to full (`FlaskItem.fill`).
  */
 export const FLASK_DROP_CHANCE = 0.0375;
+/**
+ * Drops grow with level (docs/LOOT.md, the owner 2026-12-04: late drops were far too low): a monster's items are this many
+ * times what they were, 1 up to item level `DROP_RAMP_FROM` and climbing evenly to `DROP_RAMP_MAX` at `DROP_RAMP_TO`. With a
+ * typical build's item rarity (about +100% by level 40) that is two to four times the worthwhile drops of before. Flasks are
+ * not raised (their share of drops falls as much), and salvage pays less per item (`salvageCut`), so Bone Dust grows about
+ * half as much as the drops.
+ */
+export const DROP_RAMP_FROM = 20;
+export const DROP_RAMP_TO = 60;
+export const DROP_RAMP_MAX = 2.25;
+export function dropRamp(ilvl: number): number {
+  const t = Math.min(1, Math.max(0, (ilvl - DROP_RAMP_FROM) / (DROP_RAMP_TO - DROP_RAMP_FROM)));
+  return 1 + (DROP_RAMP_MAX - 1) * t;
+}
+/** What salvage pays per item, against before, by the item's level: Bone Dust grows half as much as the drops' count. */
+export const salvageCut = (ilvl: number): number => (1 + dropRamp(ilvl)) / (2 * dropRamp(ilvl));
 /** Every flask base holds this many times the reference game's charges (2026-10-28: five drinks of the first life flask, not three). */
 export const FLASK_CAPACITY_SCALE = 1.75;
 /** A mana flask holds this many times instead (2026-10-29: the playtests' casters ran dry by map 8; mana pays for every skill). */

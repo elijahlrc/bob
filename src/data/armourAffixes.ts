@@ -2945,4 +2945,42 @@ export const ARMOUR_FAMILY_DEFS: FamilyDef[] = [
     names: ['of Festering', 'of Rot', 'of the Slow Death'],
     weight: 0.3,
   },
+  // Item rarity (docs/LOOT.md, the owner 2026-12-04): magic find is an ordinary affix of the armour pieces and jewellery, so
+  // that a build carries about +100% by mid game. Our own ladders, about four times the reference's, and on belts as well.
+  {
+    id: 'rarityPrefix',
+    type: 'prefix',
+    slots: ['helmet', 'gloves', 'boots', 'ring', 'amulet', 'belt'],
+    ...tabled(
+      [
+        [1, [12, 20]],
+        [12, [21, 32]],
+        [24, [33, 46]],
+        [36, [47, 60]],
+        [50, [61, 76]],
+        [66, [77, 92]],
+        [82, [93, 108]],
+      ],
+      [{ stat: 'itemRarity', kind: 'inc' }],
+    ),
+    names: ['Gleaning', 'Scavenging', 'Graverobbing'],
+  },
+  {
+    id: 'raritySuffix',
+    type: 'suffix',
+    slots: ['helmet', 'gloves', 'boots', 'ring', 'amulet', 'belt'],
+    ...tabled(
+      [
+        [1, [10, 16]],
+        [12, [17, 26]],
+        [24, [27, 38]],
+        [36, [39, 50]],
+        [50, [51, 64]],
+        [66, [65, 78]],
+        [82, [79, 92]],
+      ],
+      [{ stat: 'itemRarity', kind: 'inc' }],
+    ),
+    names: ['of Scraps', 'of Spoils', 'of the Grave-Robber'],
+  },
 ];

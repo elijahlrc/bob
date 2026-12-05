@@ -75,7 +75,7 @@ The owner's diagnosis (2026-12-03):
 - Whether reforging the same item again costs more than the first time.
 - **The Shrine** (on hold): which patrons there are (more vows and blessings are needed), and first where the bad choices
   they would swear off come from.
-- The Knucklebone Man's redesign (a push-your-luck streak was proposed): after it is measured.
+- The Knucklebone Man's redesign: decided 2026-12-04 without waiting for the measure (docs/LOOT.md).
 - More Bone Dust to match the new costs: how much, and from where (the Descent may pay some). The Quartermaster's prices
   went up with the Respite's (a rare is about 450 to 800 Bone Dust at the median from level 20 to 70, up to several thousand with many sockets; a relic 300 to 650), so this
   matters more now.
@@ -108,7 +108,8 @@ The owner's diagnosis (2026-12-03):
 4. **The Shrine's patrons.** Postponed (the owner, 2026-12-03): the vows proposed cost little because the choices they forbid
    are mostly fine anyway. It comes back after step 7.
 5. **The Descent:** its own plan, [DESCENT.md](DESCENT.md) (milestones 1 to 7). Built 2026-12-04.
-6. **The Knucklebone Man**, once measured; **rare finds**, if the owner keeps them.
+6. **The Knucklebone Man:** redesigned 2026-12-04 as an encounter inside a map, paid with the map's finds, together with more
+   drops and magic find as an affix: its own plan, [LOOT.md](LOOT.md). **Rare finds**, if the owner keeps them.
 
 7. **Make the player's decisions more meaningful** (the owner, 2026-12-03), once steps 5 and 6 are done: more choices that
    tempt and can go wrong, across offers, maps and stops, so a vow has something to swear off. The Shrine's patrons

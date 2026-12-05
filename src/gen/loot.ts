@@ -9,7 +9,7 @@ import {
   type SlotTag,
 } from '../data/affixes';
 import { isWeaponClass, ITEM_BASES, itemBase } from '../data/bases';
-import { FLASK_DROP_CHANCE } from '../data/constants';
+import { dropRamp, FLASK_DROP_CHANCE } from '../data/constants';
 import { FLASK_AFFIXES, FLASK_BASES, type FlaskKind } from '../data/flasks';
 import { classDef } from '../data/classes';
 import { ALL_GEMS, type GemDef } from '../data/gems';
@@ -592,7 +592,8 @@ export function rollDrop(
   ctx: DropContext,
   forceRare = false,
 ): InventoryItem {
-  if (!forceRare && rng.chance(FLASK_DROP_CHANCE)) {
+  // More drops at higher levels are no more flasks (data/constants.ts `dropRamp`).
+  if (!forceRare && rng.chance(FLASK_DROP_CHANCE / dropRamp(ctx.ilvl))) {
     const flask = rollFlask(rng, uid, ctx.ilvl);
     flask.fill = rng.next();
     return flask;
@@ -629,22 +630,31 @@ export function rollGemDrops(rng: Rng, uid: UidSource, ctx: DropContext): GemIte
   return Array.from({ length: n }, () => rollGem(rng, uid, ctx));
 }
 
-/** §11.4 drops for a killed monster. */
+/** A whole number of drops whose mean is `expected`. */
+const countOf = (rng: Rng, expected: number): number => {
+  const whole = Math.floor(expected);
+  // No draw for a whole number, so a level below the ramp rolls as it always did.
+  return whole + (expected > whole && rng.chance(expected - whole) ? 1 : 0);
+};
+
+/** §11.4 drops for a killed monster; more of them at higher levels (`dropRamp`, docs/LOOT.md). */
 export function rollMonsterDrops(rng: Rng, uid: UidSource, ctx: DropContext): InventoryItem[] {
   const q = (1 + (ctx.theme?.itemQuantity ?? 0)) * (ctx.playerQuantity ?? 1);
+  const ramp = dropRamp(ctx.ilvl);
   const out: InventoryItem[] = rollGemDrops(rng, uid, ctx);
+  const drop = (n: number) => {
+    for (let i = 0; i < n; i++) out.push(rollDrop(rng, uid, ctx));
+  };
   switch (ctx.monster) {
     case 'normal':
-      if (rng.chance(0.08 * q)) out.push(rollDrop(rng, uid, ctx));
+      drop(countOf(rng, 0.08 * q * ramp));
       break;
     case 'magic':
-      if (rng.chance(0.25 * q)) out.push(rollDrop(rng, uid, ctx));
+      drop(countOf(rng, 0.25 * q * ramp));
       break;
-    case 'rare': {
-      const n = rng.int(1, 2) + (rng.chance(q - 1) ? 1 : 0);
-      for (let i = 0; i < n; i++) out.push(rollDrop(rng, uid, ctx));
+    case 'rare':
+      drop(countOf(rng, (rng.int(1, 2) + (rng.chance(q - 1) ? 1 : 0)) * ramp));
       break;
-    }
     case 'miniboss':
     case 'boss': {
       // A mini-boss drops a unique from its faction's pool; the boss drops two (EXPANSION 6.2).
@@ -658,7 +668,7 @@ export function rollMonsterDrops(rng: Rng, uid: UidSource, ctx: DropContext): In
           seen.add(uniqueIdOf(u) ?? '');
         } else out.push(rollDrop(rng, uid, ctx, true));
       }
-      for (let i = uniques; i < n; i++) out.push(rollDrop(rng, uid, ctx));
+      drop(countOf(rng, (n - uniques) * ramp));
       break;
     }
   }

@@ -45,6 +45,7 @@ import type { MapResult } from '../sim/runMap';
 import { refillWorn, restAtCamp } from './camp';
 import { noteFound, stampAll } from './found';
 import { holdsWayDown, makeOffer, rollOffers, type MapOffer } from './offers';
+import { meetKnucklebone, type KnuckleMeeting } from './knucklebone';
 import { DEPTH_THEME, type DangerId } from '../data/descent';
 import type { BossId } from '../data/bosses';
 import { grantRelic, heldReward, waysideOf, type Wayside } from './wayside';
@@ -93,6 +94,8 @@ export type MapRecord = {
   crafts?: number;
   /** The deepest depth of the Descent reached below the map (docs/DESCENT.md). */
   depth?: number;
+  /** Crafts made with the Knucklebone Man met at the end of the map (docs/LOOT.md). */
+  knuckle?: number;
   time: number;
   levelAfter: number;
   kills: number;
@@ -124,6 +127,8 @@ export type RunState = {
   inventory: InventoryItem[];
   /** Items put aside with Discard: out of the bag and out of every craft, until they are put back or all salvaged at once. */
   discarded?: InventoryItem[];
+  /** The Knucklebone Man met at the end of the last map, while he waits (docs/LOOT.md, run/knucklebone.ts). */
+  knuckle?: KnuckleMeeting;
   nextUid: number;
   bonusPoints: number;
   refundPoints: number;
@@ -429,7 +434,9 @@ function collectPicked(run: RunState, res: MapResult): void {
  * Apply a finished map's result to the run. A cleared map pays everything; an abandoned one keeps the
  * loot and XP already taken but earns no clear rewards, and the level counts as passed (docs/MAPS.md 7.2).
  */
-export function finishMap(run: RunState, res: MapResult): void {
+export function finishMap(run: RunState, res: MapResult, offer?: MapOffer): void {
+  const played = run.map;
+  delete run.knuckle;
   endProvisions(run);
   run.history.push({
     map: run.map,
@@ -488,6 +495,8 @@ export function finishMap(run: RunState, res: MapResult): void {
   advanceLevel(run);
   waysideOf(run).found = found ?? waysideOf(run).found;
   run.phase = 'camp';
+  // The Knucklebone Man waits at the end of a cleared map that held him (docs/LOOT.md).
+  if (res.status === 'cleared' && offer) meetKnucklebone(run, played, offer);
 }
 
 /**

@@ -144,8 +144,9 @@ describe('hybrid pieces and defence types', () => {
 });
 
 describe('the pools against the reference tables', () => {
-  // Prefixes and suffixes that can roll at item level 84. The reference game has one prefix and one suffix more on most
-  // classes (item rarity), and its accuracy hybrid has a light radius Bob does not.
+  // Prefixes and suffixes that can roll at item level 84. Item rarity is a prefix and a suffix of helmets, gloves, boots,
+  // rings and amulets, as in the reference pools, and of belts too, which the reference's lack (docs/LOOT.md); the reference's
+  // accuracy hybrid has a light radius Bob does not.
   const count = (id: string) => {
     const tags = itemTags(itemBase(id));
     const fams = FAMILIES.filter(
@@ -156,13 +157,13 @@ describe('the pools against the reference tables', () => {
       fams.filter((f) => f.type === 'suffix').length,
     ];
   };
-  it('match the counts of the reference pools less item rarity', () => {
+  it('match the counts of the reference pools, with item rarity on belts as well', () => {
     const want: Record<string, [number, number]> = {
-      helmet_ar_4: [7, 11],
-      helmet_es_4: [9, 10],
-      helmet_arev_4: [8, 12],
-      gloves_ev_4: [11, 12],
-      boots_es_4: [8, 8],
+      helmet_ar_4: [8, 12],
+      helmet_es_4: [10, 11],
+      helmet_arev_4: [9, 13],
+      gloves_ev_4: [12, 13],
+      boots_es_4: [9, 9],
       body_ar_4: [6, 9],
       body_es_4: [8, 9],
       body_eves_4: [9, 11],
@@ -172,9 +173,9 @@ describe('the pools against the reference tables', () => {
       shield_arev_4: [10, 18],
       shield_ares_4: [16, 18],
       shield_eves_4: [15, 20],
-      ring_fire: [11, 21],
-      amulet_str: [14, 21],
-      belt_life: [8, 12],
+      ring_fire: [12, 22],
+      amulet_str: [15, 22],
+      belt_life: [9, 13],
       quiver_acc: [8, 14],
     };
     for (const [id, c] of Object.entries(want)) expect(count(id), id).toEqual(c);

@@ -56,7 +56,7 @@ function gearOf(build: Build): string[] {
  */
 function fit(details: Record<string, unknown>): void {
   const size = () => JSON.stringify(details).length;
-  for (const key of ['strat', 'gear', 'stops', 'descents'])
+  for (const key of ['strat', 'gear', 'stops', 'knuckles', 'descents'])
     if (size() > DETAILS_ROOM) delete details[key];
   const hits = details.hits as unknown[] | undefined;
   while (hits && hits.length > 1 && size() > DETAILS_ROOM) hits.shift();
@@ -89,6 +89,17 @@ export function descentsOf(run: RunState): string | null {
   return out.length ? out.join(' ').slice(0, STOPS_TEXT) : null;
 }
 
+/**
+ * The Knucklebone Man met at the end of a map (docs/LOOT.md), in a line: `14k0` met and left alone, `14k2` two crafts made
+ * after map 14. Null when he was never met.
+ */
+export function knucklesOf(run: RunState): string | null {
+  const out = run.history
+    .filter((h) => h.knuckle !== undefined)
+    .map((h) => `${h.map}k${h.knuckle}`);
+  return out.length ? out.join(' ').slice(0, STOPS_TEXT) : null;
+}
+
 /** The record of a run that has just ended (`run.phase` is 'dead' or 'victory'), from the result of its last map. */
 export function runRecord(run: RunState, res: MapResult, version: string): RunRecord {
   const recap = run.phase === 'dead' ? run.lastRecap : undefined;
@@ -110,6 +121,8 @@ export function runRecord(run: RunState, res: MapResult, version: string): RunRe
   if (stops) details.stops = stops;
   const descents = descentsOf(run);
   if (descents) details.descents = descents;
+  const knuckles = knucklesOf(run);
+  if (knuckles) details.knuckles = knuckles;
   const strat = run.build.strategy;
   if (strat)
     details.strat = [
