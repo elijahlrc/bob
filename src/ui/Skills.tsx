@@ -178,6 +178,7 @@ export function Skills({
     x: number;
     y: number;
     extra?: string;
+    problem?: string;
   } | null>(null);
   // A socketed skill's own critical strike chance and damage, on its card: the tab shows them nowhere else (the owner,
   // 2026-11-04). Worked out when the card opens, not on every move of the pointer.
@@ -189,17 +190,40 @@ export function Skills({
       ? `Your crit chance ${Math.round(s.critChance * 1000) / 10}%, crit damage ${Math.round(s.critMulti * 100)}%`
       : undefined;
   };
+  // Why a socketed gem does nothing (a skill it cannot use, a support with nothing to act on), at the top of its card: the
+  // bar has no room for it (the owner, 2026-11-11).
+  const problemOf = (uid: number | undefined, gemId: string): string | undefined => {
+    if (uid === undefined) return undefined;
+    const a = ch.actives.find((x) => x.gemUid === uid);
+    if (a && !a.usable) return a.reason ?? 'Cannot be used';
+    const st = gemStatus(ch, uid, gemDef(gemId));
+    return st && !st.ok ? st.text : undefined;
+  };
   const hoverGem = (gemId: string, level: number, uid?: number) =>
     coarse
       ? {}
       : {
           onMouseEnter: (e: MouseEvent) =>
-            setTip({ gemId, level, x: e.clientX, y: e.clientY, extra: critOf(uid) }),
+            setTip({
+              gemId,
+              level,
+              x: e.clientX,
+              y: e.clientY,
+              extra: critOf(uid),
+              problem: problemOf(uid, gemId),
+            }),
           onMouseMove: (e: MouseEvent) =>
             setTip((t) =>
               t && t.gemId === gemId
                 ? { ...t, x: e.clientX, y: e.clientY }
-                : { gemId, level, x: e.clientX, y: e.clientY, extra: critOf(uid) },
+                : {
+                    gemId,
+                    level,
+                    x: e.clientX,
+                    y: e.clientY,
+                    extra: critOf(uid),
+                    problem: problemOf(uid, gemId),
+                  },
             ),
           onMouseLeave: () => setTip(null),
         };
@@ -409,6 +433,7 @@ export function Skills({
       x: r ? r.left + 8 : 8,
       y: r ? r.top : 0,
       extra: pick?.from === 'socket' ? critOf(picked.uid) : undefined,
+      problem: pick?.from === 'socket' ? problemOf(picked.uid, picked.d.id) : undefined,
     });
   }, [card]);
   useEffect(() => {
@@ -420,10 +445,10 @@ export function Skills({
 
   const tap = coarse ? 'Tap' : 'Click';
   /**
-   * The bar: one row, the picked thing's buttons and, when it has one, its problem (why a skill cannot be used, a support does
-   * nothing); with nothing picked, what to do. Always the same height.
+   * The bar: one row, the picked thing's buttons (why a gem does nothing is on its card); with nothing picked, what to do.
+   * Always the same height.
    */
-  const bar: { acts: ComponentChildren; note?: string | null } = (() => {
+  const bar: { acts: ComponentChildren } = (() => {
     const cardBtn = coarse && picked && (
       <button class="btn small" onClick={() => setCard(!card)} aria-pressed={card}>
         Card
@@ -458,11 +483,8 @@ export function Skills({
     if (pick?.from === 'socket' && picked) {
       const { d, uid } = picked;
       const a = ch.actives.find((x) => x.gemUid === uid);
-      const st = gemStatus(ch, uid, d);
-      const why = a && !a.usable ? a.reason : st && !st.ok ? st.text : null;
       const canMain = d.kind === 'active' && !d.utility && !!a?.usable;
       return {
-        note: why,
         acts: (
           <>
             {d.kind === 'active' && (
@@ -492,7 +514,7 @@ export function Skills({
     }
     return { acts: null };
   })();
-  const note = msg || bar.note;
+  const note = msg;
 
   const summary = ch.mainSheet();
   const secondary = ch.secondarySheets();

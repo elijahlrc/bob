@@ -542,6 +542,12 @@ html.leaf .item-card.gem :is(.muted, .gem-tags, .ic-base) {
   color: var(--muted);
   font-size: var(--size, 17px);
 }
+/* Why a socketed gem does nothing where it stands, under its type (the bar had no room for it). */
+html.leaf .item-card.gem .gem-problem {
+  margin-top: 4px;
+  color: var(--madder);
+  font-size: var(--size, 17px);
+}
 html.leaf .item-card.gem .ic-mod {
   color: var(--pearl);
   font-size: var(--size, 17px);
