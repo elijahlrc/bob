@@ -4,6 +4,11 @@ Player-facing notes, newest first, shown on the Patch notes screen of the main m
 would notice. Plain text: no markdown emphasis or code, no first person, no file names or internal terms, nothing that did not
 change, and our own names only. Dash bullets under plain headings.
 
+## 2026-12-05
+
+- The High scores screen and the end of a run now show a Last 30 days list beside the all-time one.
+- On the Skills tab, the reason a socketed gem does nothing now shows at the top of its card.
+
 ## 2026-12-04
 
 - About one map in fifteen holds an optional way down: up to seven harder floors held by the Lightless, a new faction, each with a new danger and a bigger prize, ending on a boss.
