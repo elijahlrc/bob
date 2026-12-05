@@ -8,6 +8,7 @@ change, and our own names only. Dash bullets under plain headings.
 
 - The High scores screen and the end of a run now show a Last 30 days list beside the all-time one.
 - On the Skills tab, the reason a socketed gem does nothing now shows at the top of its card.
+- The next map's cards now show their type, rewards, monsters and modifiers as icons, each explained on a hover or tap. A tap on a card picks it, and a second tap starts the map.
 
 ## 2026-12-04
 
