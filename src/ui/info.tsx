@@ -45,6 +45,20 @@ export function hoverInfo(text: string | undefined): Hover {
   return text && !isCoarse() ? hover(text) : {};
 }
 
+/**
+ * The text for an icon on a map's card (docs/MAP-ICONS.md): the tip on hover with a mouse, and on a click or a tap with
+ * any pointer, which goes no further than the icon, so the card behind it is not picked.
+ */
+export function tapInfo(text: string | undefined): Hover & { onClick?: (e: MouseEvent) => void } {
+  if (!text) return {};
+  const onClick = (e: MouseEvent) => {
+    const r = (e.currentTarget as HTMLElement).getBoundingClientRect();
+    e.stopPropagation();
+    show({ text, x: r.left + r.width / 2, y: r.top });
+  };
+  return isCoarse() ? { onClick } : { ...hover(text), onClick };
+}
+
 export function infoProps(text: string | undefined): Hover & {
   onClick?: (e: MouseEvent) => void;
 } {

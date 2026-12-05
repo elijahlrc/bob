@@ -46,3 +46,4 @@ docs/mockups/fonts/
 # A picture drawn by npm run passives:pic with no path given
 /passives.png
 scripts/relics/sheet.out.html
+scripts/mapicons/sheet.out.html

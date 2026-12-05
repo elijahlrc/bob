@@ -9,8 +9,7 @@ import { classDef } from '../data/classes';
 import type { EquipSlot } from '../data/types';
 import { affixText, mapAffixDef, rewardText } from '../data/mapAffixes';
 import { flaskBase } from '../data/flasks';
-import { densityDef, densityFor, type DensityId } from '../data/density';
-import { mapTypeDef } from '../data/mapTypes';
+import { densityFor } from '../data/density';
 import { themeDef } from '../data/themes';
 import { offersFor } from '../run/preview';
 import { holdsKnucklebone, nextRespite } from '../run/offers';
@@ -26,11 +25,11 @@ import { loadPref, savePref } from './prefs';
 import type { CondId } from '../mods/types';
 import { Items } from './Items';
 import { MapReportView } from './MapReport';
-import { OfferInfo, OfferTable } from './OfferInfo';
+import { OfferInfo, OfferKinds, OfferPerils, OfferSpoils } from './OfferInfo';
 import { Rehearsal } from './rehearsal';
 import { CampGems, startGuarded } from './GemFlow';
 import { introSeen, seeIntro } from './intro';
-import { FLASK_REFILL, GLOSSARY } from '../data/glossary';
+import { FLASK_REFILL } from '../data/glossary';
 import { RunIntro, TABS } from './RunIntro';
 import { SupportIntro } from './SupportIntro';
 import { BossAhead, BossCard } from './BossCard';
@@ -100,16 +99,6 @@ function nextStep(tab: Tab, points: number, unseen?: Tab[]): Tab {
   return WALK.slice(at + 1).find((t) => t !== 'tree' || points > 0) ?? 'next';
 }
 
-/** The Knucklebone Man's mark on a map's card: he waits at its end (docs/LOOT.md). */
-function KnuckleMark() {
-  return (
-    <div class="affix knuckle-mark" {...infoProps(GLOSSARY.knucklebone)}>
-      <StopEmblem stop="knucklebone" />
-      The Knucklebone Man waits at its end
-    </div>
-  );
-}
-
 /**
  * A boss map's offer (docs/BOSSES.md 10): the one way on, presented as a level apart from all the others: a wide arched
  * niche with a vermilion plaque hung over its arch, the boss's name and portrait, a short description, then the map that
@@ -137,16 +126,13 @@ function BossOffer({ c, o }: { c: Controller; o: OfferPreview }) {
         >
           <strong>{t.name}</strong>, level {o.areaLevel}
         </div>
-        {holdsKnucklebone(run.seed, run.map, o) && <KnuckleMark />}
-        <OfferTable o={o} />
-        {o.affixes.map((aid) => {
-          const a = mapAffixDef(aid);
-          return (
-            <div key={aid} class="affix">
-              {affixText(a, o.areaLevel)} <span class="muted">({rewardText(a, o.areaLevel)})</span>
-            </div>
-          );
-        })}
+        <OfferKinds
+          o={o}
+          density={densityFor(run.seed, o.id, run.map, o.type)}
+          knuckle={holdsKnucklebone(run.seed, run.map, o)}
+        />
+        <OfferSpoils o={o} />
+        <OfferPerils o={o} />
         <button class="btn primary boss-go" onClick={() => void startGuarded(c, 0)}>
           Face {boss.name}
         </button>
@@ -418,6 +404,17 @@ export function Camp({ c }: { c: Controller }) {
   // A new level has new offers: the screen open on the last one closes (else the next level's offer in the same place,
   // a Respite or a stop, would open by itself).
   useLayoutEffect(() => setStopSlot(null), [run?.map]);
+  // The map card picked to start (docs/MAP-ICONS.md 2): a press anywhere off it lets it go; a new level starts with none.
+  const [picked, setPicked] = useState<number | null>(null);
+  useLayoutEffect(() => setPicked(null), [run?.map]);
+  useEffect(() => {
+    if (picked === null) return;
+    const off = (e: PointerEvent) => {
+      if (!(e.target as Element | null)?.closest?.('.btn.theme.picked')) setPicked(null);
+    };
+    window.addEventListener('pointerdown', off, true);
+    return () => window.removeEventListener('pointerdown', off, true);
+  }, [picked]);
   // The Respite's screen (docs/ATTRITION.md) shares the slot; a visit with crafts made keeps it open until the player rests.
   const visit = run ? waysideOf(run).respite : null;
   const respiteSlot = visit ? visit.slot : stopSlot;
@@ -626,41 +623,37 @@ export function Camp({ c }: { c: Controller }) {
               );
             }
             const t = themeDef(o.themeId);
+            // A tap picks the card and makes the whole arch its Start button; a tap on it then starts the map
+            // (docs/MAP-ICONS.md 2). A tap on an icon only shows its words.
+            const on = picked === i;
             return (
               <div key={o.id} class="theme-wrap">
                 <button
-                  class="btn theme"
+                  class={'btn theme' + (on ? ' picked' : '')}
                   data-paint="panel"
+                  data-field={on ? 'vermilion' : undefined}
                   data-arch
                   data-pearls
                   data-foot
-                  onClick={() => void startGuarded(c, i)}
+                  aria-pressed={on}
+                  onClick={() => (on ? void startGuarded(c, i) : setPicked(i))}
                 >
                   <div class="theme-name">{t.name}</div>
                   <div class="muted">
                     Level {o.areaLevel}
                     {o.offset !== 0 && ` (${o.offset > 0 ? '+' : '−'}${Math.abs(o.offset)})`}
                   </div>
-                  {o.type !== 'plain' && (
-                    <div class="affix kind">
-                      <strong {...infoProps(mapTypeDef(o.type).text)}>
-                        {mapTypeDef(o.type).name}
-                      </strong>
-                    </div>
-                  )}
-                  {holdsKnucklebone(run.seed, run.map, o) && <KnuckleMark />}
-                  <Density d={densityFor(run.seed, o.id, run.map, o.type)} />
-                  <OfferTable o={o} />
-                  <OfferInfo o={o} boss={bossForMap(run.map) ?? undefined} more />
-                  {o.affixes.map((id) => {
-                    const a = mapAffixDef(id);
-                    return (
-                      <div key={id} class="affix">
-                        {affixText(a, o.areaLevel)}{' '}
-                        <span class="muted">({rewardText(a, o.areaLevel)})</span>
-                      </div>
-                    );
-                  })}
+                  <OfferKinds
+                    o={o}
+                    density={densityFor(run.seed, o.id, run.map, o.type)}
+                    knuckle={holdsKnucklebone(run.seed, run.map, o)}
+                  />
+                  <OfferSpoils o={o} />
+                  <div class="offer-row">
+                    <OfferInfo o={o} boss={bossForMap(run.map) ?? undefined} more />
+                  </div>
+                  <OfferPerils o={o} />
+                  {on && <span class="offer-start">Start</span>}
                 </button>
                 {(run.currency.chalk ?? 0) > 0 && o.kind === 'map' && <Chalk c={c} offer={i} />}
               </div>
@@ -911,16 +904,6 @@ export function Camp({ c }: { c: Controller }) {
 }
 
 /** The style of a map's monsters, when it is not the usual one (docs/MAP-VARIETY.md 3.3). */
-function Density({ d }: { d: DensityId }) {
-  if (d === 'standard') return null;
-  const def = densityDef(d);
-  return (
-    <div class="affix kind">
-      <strong {...infoProps(def.text)}>{def.name}</strong>
-    </div>
-  );
-}
-
 let scrollbar: number | null = null;
 /** The width of a classic scrollbar on this device (0 where scrollbars overlay the content, as on phones). */
 function scrollbarWidth(): number {

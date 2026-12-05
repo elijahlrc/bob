@@ -1,0 +1,260 @@
+/*
+ VOICE   a page of the game itself: the owner judges the icons where they will live
+ IDEA    the camp's Next map tab, three times over: today, then two icon layouts, then the icons close up
+ PICTURE the real niches on the real gold wall, painted by the game's painter
+ COLOUR  the game's ramps only: gold wall, lapis panels, porphyry and the dark ground for the icons
+ TYPE    Jacquard 24 for headings and names, Grenze for text, as in the game
+*/
+html,
+body {
+  margin: 0;
+  background: #ad8b40;
+}
+#page {
+  display: flex;
+  flex-direction: column;
+}
+html.leaf .screen.mi-band {
+  position: relative;
+  inset: auto;
+  display: block;
+  padding: 28px max(3vw, 12px) 36px;
+  overflow: visible;
+}
+.mi-band > * {
+  max-width: 1240px;
+  margin-inline: auto;
+}
+.mi-note {
+  padding: 22px 28px 24px;
+  margin-bottom: 22px;
+  color: var(--pearl);
+  text-shadow: var(--text-shadow);
+  line-height: 1.45;
+}
+.mi-note h1,
+.mi-note h2,
+.mi-note h3 {
+  color: var(--gold-hi);
+  margin: 0 0 10px;
+}
+.mi-note h1 {
+  font-size: 46px;
+}
+.mi-note h2 {
+  font-size: 32px;
+}
+.mi-note p {
+  margin: 0 0 8px;
+  max-width: 76ch;
+}
+.mi-note ol,
+.mi-note ul {
+  margin: 4px 0 8px;
+  padding-left: 1.4em;
+  max-width: 80ch;
+}
+.mi-note b {
+  color: var(--gold-hi);
+  font-weight: 600;
+}
+img.px {
+  image-rendering: pixelated;
+  display: block;
+  flex: none;
+}
+html.leaf .camp-next + .camp-next {
+  margin-top: 26px;
+}
+
+/* The cards: rows set apart by tesserae, as the modifiers' lines are today. */
+html.leaf .btn.theme.mi-card {
+  gap: 0;
+}
+.mi-row {
+  display: flex;
+  justify-content: center;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 8px 14px;
+  padding: 12px 0 8px;
+  background: var(--s-dots) left top / auto repeat-x;
+}
+.mi-row > .offer-info {
+  margin: 0;
+  width: 100%;
+}
+.mi-kinds {
+  gap: 10px;
+  padding-top: 6px;
+  background: none;
+}
+.mi-kinds img.empty {
+  opacity: 0.85;
+}
+.mi-cell {
+  display: inline-flex;
+  align-items: center;
+  gap: 3px;
+  color: var(--gain);
+  font-size: var(--size);
+  white-space: nowrap;
+}
+.mi-foes .mi-cell {
+  color: var(--gold-hi);
+}
+.mi-cell.none {
+  color: var(--dim);
+}
+.mi-cell.none img {
+  opacity: 0.45;
+  filter: grayscale(0.6);
+}
+.mi-bonus {
+  padding-top: 0;
+  background: none;
+}
+.mi-peril {
+  display: inline-flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 2px;
+}
+.mi-num {
+  color: var(--madder);
+  font-size: var(--size);
+  line-height: 1.1;
+}
+
+/* Layout B */
+.mi-gauges {
+  display: flex;
+  justify-content: center;
+  gap: 18px;
+  margin: 0 0 10px;
+}
+.mi-gauge {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+}
+.mi-gl {
+  color: var(--muted);
+}
+.mi-pips {
+  display: inline-flex;
+  gap: 3px;
+}
+.mi-pips i {
+  width: 10px;
+  height: 14px;
+  background: #0c1129;
+  box-shadow: 0 0 0 1px #7e622c;
+}
+.mi-pips.danger i.on {
+  background: #b6553d;
+  box-shadow: 0 0 0 1px #e2c681;
+}
+.mi-pips.spoils i.on {
+  background: #d1b062;
+  box-shadow: 0 0 0 1px #e2c681;
+}
+.mi-cols {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) minmax(0, 1fr);
+  gap: 10px;
+  padding-top: 10px;
+  background: var(--s-dots) left top / auto repeat-x;
+}
+.mi-col {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 8px;
+}
+.mi-ch {
+  color: var(--gold-hi);
+  font-family: var(--title-font);
+  font-size: 22px;
+}
+.mi-small,
+.mi-stack {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: center;
+  gap: 6px 10px;
+}
+.mi-list {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  gap: 2px;
+}
+
+/* On a phone: one card as wide as a phone's. */
+.mi-phones {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: center;
+  gap: 28px;
+}
+.mi-phone {
+  width: 360px;
+  max-width: 100%;
+}
+.mi-phone .theme-wrap {
+  display: flex;
+}
+html.leaf .mi-phone .btn.theme {
+  padding: 74px 22px 40px;
+}
+
+/* The icon sheet */
+.mi-sheet {
+  display: flex;
+  flex-direction: column;
+  gap: 18px;
+}
+.mi-group h3 {
+  font-size: 26px;
+}
+.mi-icons {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(200px, 1fr));
+  gap: 14px 18px;
+}
+.mi-fig {
+  margin: 0;
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+}
+.mi-pics {
+  display: flex;
+  align-items: flex-end;
+  gap: 12px;
+}
+.mi-fig figcaption {
+  color: var(--muted);
+  line-height: 1.3;
+}
+
+/* The tip, as the game's: lapis in a gold ring. */
+.mi-tip {
+  position: absolute;
+  z-index: 10;
+  max-width: 280px;
+  padding: 8px 12px 9px;
+  background: #172049;
+  color: var(--pearl);
+  box-shadow:
+    0 0 0 2px #c09d4e,
+    4px 5px 0 2px #0b080555;
+  font-size: 17px;
+  line-height: 1.35;
+  text-shadow: 0 2px 0 #0b0805;
+  pointer-events: none;
+}
+[data-tip] {
+  cursor: help;
+}

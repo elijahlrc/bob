@@ -7,6 +7,7 @@ import type { AgeOpts } from './age';
 import { bitumenGround, lit, panel, pearl } from './shapes';
 import { canvas, col, ctx2d, isRamp, rng, seedOf, type Ramp } from './ramps';
 import { relicPainting } from './relicArt';
+import { glyphPainting, iconPainting, iconOf, type Frame } from './mapIcons';
 
 export type Kind = (el: HTMLElement, W: number, H: number) => [HTMLCanvasElement, AgeOpts | false];
 
@@ -519,9 +520,24 @@ const star: Kind = (_el, W, H) => {
 /** A relic's picture in its medallion (`data-relic`, docs/RELIC-ART.md), aged by `relicPainting` itself. */
 const relic: Kind = (el, W, H) => [relicPainting(el.dataset.relic ?? '', Math.min(W, H)), false];
 
+/**
+ * A map card's icon in its frame (`data-icon`; docs/MAP-ICONS.md): a map type, a spread, a visitor or a modifier, or
+ * an empty setting (`data-frame="empty"`). Aged by `iconPainting` itself.
+ */
+const mapicon: Kind = (el, W, H) => {
+  const id = el.dataset.icon ?? '';
+  const { frame, draw } = iconOf(id);
+  const f = (el.dataset.frame as Frame | undefined) ?? frame;
+  return [iconPainting(id, Math.min(W, H), f, f === 'empty' ? undefined : draw), false];
+};
+/** A map card's small picture with no frame (`data-glyph`): a spoil or a foe. */
+const mapglyph: Kind = (el, W, H) => [glyphPainting(el.dataset.glyph ?? '', Math.min(W, H)), false];
+
 export const KINDS: Record<string, Kind> = {
   gem,
   relic,
+  mapicon,
+  mapglyph,
   chain,
   glyph: glyphKind,
   bottle,

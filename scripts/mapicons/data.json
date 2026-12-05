@@ -1,0 +1,912 @@
+{
+  "camps": {
+    "8": [
+      {
+        "kind": "map",
+        "id": "8.0",
+        "theme": "Chitin Galleries",
+        "areaLevel": 8,
+        "offset": 0,
+        "type": "plain",
+        "typeName": "Plain",
+        "typeText": "",
+        "density": "standard",
+        "densityName": "Standard",
+        "densityText": "",
+        "knuckle": true,
+        "affixes": [],
+        "rewards": {
+          "quantity": 0,
+          "rarity": 0,
+          "experience": 0,
+          "monsters": {
+            "total": 32,
+            "magic": 0,
+            "rare": 2,
+            "boss": 0
+          },
+          "bonus": ["+1 chest"]
+        },
+        "factions": [
+          {
+            "id": "swarm",
+            "name": "the Swarm",
+            "share": 0.8499999999999999,
+            "color": 14203008,
+            "glyph": "▪",
+            "rule": "Gnawers come in packs of a dozen or more."
+          },
+          {
+            "id": "ossuary",
+            "name": "Ossuary",
+            "share": 0.15,
+            "color": 15261896,
+            "glyph": "◆",
+            "rule": null
+          }
+        ],
+        "mix": [
+          0.6219088553294349, 0.04284003091272302, 0.09059214712175787, 0.04284003091272302,
+          0.2018189357233613
+        ],
+        "pressure": 0.4713295372126339
+      },
+      {
+        "kind": "map",
+        "id": "8.1",
+        "theme": "Bone Pits",
+        "areaLevel": 10,
+        "offset": 2,
+        "type": "plain",
+        "typeName": "Plain",
+        "typeText": "",
+        "density": "sparse",
+        "densityName": "Sparse",
+        "densityText": "Few monsters, spread thin, but more of them are magic or rare.",
+        "knuckle": false,
+        "affixes": [],
+        "rewards": {
+          "quantity": 0,
+          "rarity": 0,
+          "experience": 0,
+          "monsters": {
+            "total": 22,
+            "magic": 3,
+            "rare": 4,
+            "boss": 0
+          },
+          "bonus": []
+        },
+        "factions": [
+          {
+            "id": "ossuary",
+            "name": "Ossuary",
+            "share": 1,
+            "color": 15261896,
+            "glyph": "◆",
+            "rule": null
+          }
+        ],
+        "mix": [
+          0.5991753173444941, 0.11236276596163154, 0.11236276596163154, 0.11236276596163154,
+          0.06373638477061117
+        ],
+        "pressure": 2.281040889617039
+      },
+      {
+        "kind": "respite",
+        "areaLevel": 8
+      }
+    ],
+    "14": [
+      {
+        "kind": "map",
+        "id": "14.0",
+        "theme": "Rimed Catacomb",
+        "areaLevel": 14,
+        "offset": 0,
+        "type": "plain",
+        "typeName": "Plain",
+        "typeText": "",
+        "density": "sparse",
+        "densityName": "Sparse",
+        "densityText": "Few monsters, spread thin, but more of them are magic or rare.",
+        "knuckle": false,
+        "affixes": [],
+        "rewards": {
+          "quantity": 0,
+          "rarity": 0.19999999999999996,
+          "experience": 0,
+          "monsters": {
+            "total": 14,
+            "magic": 0,
+            "rare": 1,
+            "boss": 0
+          },
+          "bonus": []
+        },
+        "factions": [
+          {
+            "id": "ossuary",
+            "name": "Ossuary",
+            "share": 0.9999999999999999,
+            "color": 15261896,
+            "glyph": "◆",
+            "rule": null
+          }
+        ],
+        "mix": [
+          0.3963748770549389, 0.10567052730885804, 0.31701158192657414, 0.10567052730885804,
+          0.07527248640077079
+        ],
+        "pressure": 0.9999999999999998
+      },
+      {
+        "kind": "map",
+        "id": "14.1",
+        "theme": "Boar Pit",
+        "areaLevel": 14,
+        "offset": 0,
+        "type": "quarry",
+        "typeName": "Quarry",
+        "typeText": "Three champions and few others. Each drops a rare, sometimes a unique.",
+        "density": "standard",
+        "densityName": "Standard",
+        "densityText": "",
+        "knuckle": false,
+        "affixes": [
+          {
+            "id": "warded",
+            "name": "Warded",
+            "text": "Monsters have +10% to all elemental resistances",
+            "reward": "+10% item quantity"
+          }
+        ],
+        "rewards": {
+          "quantity": 0.10000000000000009,
+          "rarity": 0,
+          "experience": 0,
+          "monsters": {
+            "total": 7,
+            "magic": 0,
+            "rare": 0,
+            "boss": 3
+          },
+          "bonus": ["Each champion drops a rare or a unique"]
+        },
+        "factions": [
+          {
+            "id": "kennel",
+            "name": "the Kennel",
+            "share": 0.8499999999999999,
+            "color": 13146728,
+            "glyph": "▼",
+            "rule": "Hounds leap from a distance; Handlers speed the pack up."
+          },
+          {
+            "id": "ossuary",
+            "name": "Ossuary",
+            "share": 0.15,
+            "color": 15261896,
+            "glyph": "◆",
+            "rule": null
+          }
+        ],
+        "mix": [
+          0.8702644136281518, 0.039575798875614215, 0.039575798875614215, 0.039575798875614215,
+          0.011008189745005559
+        ],
+        "pressure": 1.5108346233506664
+      },
+      {
+        "kind": "map",
+        "id": "14.2",
+        "theme": "Chitin Galleries",
+        "areaLevel": 16,
+        "offset": 2,
+        "type": "plain",
+        "typeName": "Plain",
+        "typeText": "",
+        "density": "sparse",
+        "densityName": "Sparse",
+        "densityText": "Few monsters, spread thin, but more of them are magic or rare.",
+        "knuckle": false,
+        "affixes": [],
+        "rewards": {
+          "quantity": 0,
+          "rarity": 0,
+          "experience": 0,
+          "monsters": {
+            "total": 31,
+            "magic": 14,
+            "rare": 2,
+            "boss": 0
+          },
+          "bonus": ["+1 chest"]
+        },
+        "factions": [
+          {
+            "id": "swarm",
+            "name": "the Swarm",
+            "share": 0.8499999999999999,
+            "color": 14203008,
+            "glyph": "▪",
+            "rule": "Gnawers come in packs of a dozen or more."
+          },
+          {
+            "id": "ossuary",
+            "name": "Ossuary",
+            "share": 0.15,
+            "color": 15261896,
+            "glyph": "◆",
+            "rule": null
+          }
+        ],
+        "mix": [
+          0.6219088553294349, 0.04284003091272302, 0.09059214712175787, 0.04284003091272302,
+          0.2018189357233613
+        ],
+        "pressure": 0.7507312198801851
+      }
+    ],
+    "45": [
+      {
+        "kind": "map",
+        "id": "45.0",
+        "theme": "Scourge Court",
+        "areaLevel": 45,
+        "offset": 0,
+        "type": "crawl",
+        "typeName": "Crawl",
+        "typeText": "Three short maps without a camp between; then choose one of three rewards, one a unique.",
+        "density": "standard",
+        "densityName": "Standard",
+        "densityText": "",
+        "knuckle": false,
+        "affixes": [
+          {
+            "id": "coldproof",
+            "name": "Frostproof",
+            "text": "Monsters have +30% cold resistance",
+            "reward": "+11% item quantity"
+          },
+          {
+            "id": "mending",
+            "name": "Mending",
+            "text": "Monsters regenerate 2% of their life each second",
+            "reward": "+11% item quantity"
+          },
+          {
+            "id": "moreDamage",
+            "name": "Savage",
+            "text": "Monsters deal 19% more damage",
+            "reward": "+15% item quantity"
+          }
+        ],
+        "rewards": {
+          "quantity": 0.375,
+          "rarity": 0,
+          "experience": 0.1499999999999999,
+          "monsters": {
+            "total": 26,
+            "magic": 4,
+            "rare": 2,
+            "boss": 1
+          },
+          "bonus": ["Choice of three rewards, one a unique"]
+        },
+        "factions": [
+          {
+            "id": "choir",
+            "name": "the Ashen Choir",
+            "share": 0.85,
+            "color": 14721136,
+            "glyph": "▲",
+            "rule": null
+          },
+          {
+            "id": "ossuary",
+            "name": "Ossuary",
+            "share": 0.14999999999999997,
+            "color": 15261896,
+            "glyph": "◆",
+            "rule": null
+          }
+        ],
+        "mix": [
+          0.33118343928262867, 0.0675304548004337, 0.017569239338607514, 0.42342401188597284,
+          0.1602928546923572
+        ],
+        "pressure": 1.9244189487792778
+      },
+      {
+        "kind": "map",
+        "id": "45.1",
+        "theme": "Chitin Galleries",
+        "areaLevel": 45,
+        "offset": 0,
+        "type": "crescendo",
+        "typeName": "Crescendo",
+        "typeText": "After 30 s monsters grow stronger every 15 s (+5% damage and life, up to +80%), and later kills drop more. Ends at 330 s.",
+        "density": "standard",
+        "densityName": "Standard",
+        "densityText": "",
+        "knuckle": false,
+        "affixes": [
+          {
+            "id": "extraRares",
+            "name": "Crowded",
+            "text": "+2 rare packs",
+            "reward": "+22% item rarity"
+          },
+          {
+            "id": "smothering",
+            "name": "Smothering",
+            "text": "Players' energy shield recharges 38% slower, and starts later",
+            "reward": "+11% item quantity"
+          }
+        ],
+        "rewards": {
+          "quantity": 0.36250000000000004,
+          "rarity": 0.2250000000000001,
+          "experience": 0,
+          "monsters": {
+            "total": 29,
+            "magic": 11,
+            "rare": 4,
+            "boss": 0
+          },
+          "bonus": ["+1 chest", "Later kills drop up to 48% more"]
+        },
+        "factions": [
+          {
+            "id": "swarm",
+            "name": "the Swarm",
+            "share": 0.8499999999999999,
+            "color": 14203008,
+            "glyph": "▪",
+            "rule": "Gnawers come in packs of a dozen or more."
+          },
+          {
+            "id": "ossuary",
+            "name": "Ossuary",
+            "share": 0.14999999999999997,
+            "color": 15261896,
+            "glyph": "◆",
+            "rule": null
+          }
+        ],
+        "mix": [
+          0.603713568477361, 0.03149345338213739, 0.07924556959117227, 0.03149345338213739,
+          0.254053955167192
+        ],
+        "pressure": 0.6754717863701691
+      },
+      {
+        "kind": "map",
+        "id": "45.2",
+        "theme": "Reliquary Vault and Kennel Run",
+        "areaLevel": 47,
+        "offset": 2,
+        "type": "plain",
+        "typeName": "Plain",
+        "typeText": "",
+        "density": "sparse",
+        "densityName": "Sparse",
+        "densityText": "Few monsters, spread thin, but more of them are magic or rare.",
+        "knuckle": false,
+        "affixes": [
+          {
+            "id": "souring",
+            "name": "Souring",
+            "text": "Players recover 26% less from flasks",
+            "reward": "+11% item quantity"
+          },
+          {
+            "id": "warded",
+            "name": "Warded",
+            "text": "Monsters have +15% to all elemental resistances",
+            "reward": "+15% item quantity"
+          }
+        ],
+        "rewards": {
+          "quantity": 0.26249999999999996,
+          "rarity": 0.1499999999999999,
+          "experience": 0,
+          "monsters": {
+            "total": 32,
+            "magic": 22,
+            "rare": 4,
+            "boss": 0
+          },
+          "bonus": []
+        },
+        "factions": [
+          {
+            "id": "reliquary",
+            "name": "the Reliquary",
+            "share": 0.5,
+            "color": 11055296,
+            "glyph": "■",
+            "rule": "Core Golems are immune to one element and its ailments."
+          },
+          {
+            "id": "kennel",
+            "name": "the Kennel",
+            "share": 0.5,
+            "color": 13146728,
+            "glyph": "▼",
+            "rule": "Hounds leap from a distance; Handlers speed the pack up."
+          }
+        ],
+        "mix": [
+          0.55697601010101, 0.261228354978355, 0.0772005772005772, 0.0772005772005772,
+          0.02739448051948052
+        ],
+        "pressure": 1.4600075303544828
+      }
+    ],
+    "47": [
+      {
+        "kind": "map",
+        "id": "47.0",
+        "theme": "Gnawing Warrens and Gilt Hall",
+        "areaLevel": 47,
+        "offset": 0,
+        "type": "plain",
+        "typeName": "Plain",
+        "typeText": "",
+        "density": "scattered",
+        "densityName": "Scattered",
+        "densityText": "Small groups and stragglers all over the map.",
+        "knuckle": true,
+        "affixes": [
+          {
+            "id": "noLeech",
+            "name": "Bloodless",
+            "text": "Monsters give no replenish or leech",
+            "reward": "+11% item quantity"
+          },
+          {
+            "id": "sharpened",
+            "name": "Sharpened",
+            "text": "Monsters have +4% critical strike chance and +38% critical strike multiplier",
+            "reward": "+15% item rarity"
+          },
+          {
+            "id": "souring",
+            "name": "Souring",
+            "text": "Players recover 26% less from flasks",
+            "reward": "+11% item quantity"
+          }
+        ],
+        "rewards": {
+          "quantity": 0.5925000000000002,
+          "rarity": 0.1499999999999999,
+          "experience": 0,
+          "monsters": {
+            "total": 32,
+            "magic": 7,
+            "rare": 3,
+            "boss": 0
+          },
+          "bonus": []
+        },
+        "factions": [
+          {
+            "id": "swarm",
+            "name": "the Swarm",
+            "share": 0.5,
+            "color": 14203008,
+            "glyph": "▪",
+            "rule": "Gnawers come in packs of a dozen or more."
+          },
+          {
+            "id": "gilded",
+            "name": "the Gilded",
+            "share": 0.5,
+            "color": 15779912,
+            "glyph": "★",
+            "rule": "Cutpurses steal flask charges; Bursars stop your recovery."
+          }
+        ],
+        "mix": [
+          0.6176755664576545, 0.04193671906703975, 0.07951416663382548, 0.13118315703815583,
+          0.12969039080332448
+        ],
+        "pressure": 0.7925097781173269
+      },
+      {
+        "kind": "map",
+        "id": "47.1",
+        "theme": "Hollow Vigil and Drowned Vault",
+        "areaLevel": 47,
+        "offset": 0,
+        "type": "quarry",
+        "typeName": "Quarry",
+        "typeText": "Three champions and few others. Each drops a rare, sometimes a unique.",
+        "density": "standard",
+        "densityName": "Standard",
+        "densityText": "",
+        "knuckle": false,
+        "affixes": [
+          {
+            "id": "coldproof",
+            "name": "Frostproof",
+            "text": "Monsters have +30% cold resistance",
+            "reward": "+11% item quantity"
+          },
+          {
+            "id": "parched",
+            "name": "Parched",
+            "text": "Players have 38% less life regeneration",
+            "reward": "+11% item quantity"
+          },
+          {
+            "id": "teeming",
+            "name": "Teeming",
+            "text": "+19% monsters",
+            "reward": "+8% experience"
+          }
+        ],
+        "rewards": {
+          "quantity": 0.2250000000000001,
+          "rarity": 0.19999999999999996,
+          "experience": 0.07499999999999996,
+          "monsters": {
+            "total": 8,
+            "magic": 0,
+            "rare": 0,
+            "boss": 3
+          },
+          "bonus": ["Each champion drops a rare or a unique"]
+        },
+        "factions": [
+          {
+            "id": "hollow",
+            "name": "the Hollow",
+            "share": 0.5,
+            "color": 9418984,
+            "glyph": "◇",
+            "rule": "Ethereal: takes 50% less physical damage, cannot bleed and gives no replenish or leech."
+          },
+          {
+            "id": "drowned",
+            "name": "the Drowned",
+            "share": 0.5,
+            "color": 5945544,
+            "glyph": "≈",
+            "rule": "Tidecallers hook you and drag you in; Wracks slow you and Leeches mire you; Drowners come up under you."
+          }
+        ],
+        "mix": [
+          0.12507991593884357, 0.11180543505504463, 0.40724000809763433, 0.017849138180345885,
+          0.33802550272813153
+        ],
+        "pressure": 1.2788706225364717
+      },
+      {
+        "kind": "map",
+        "id": "47.2",
+        "theme": "Drowned Vault and Kiln Hall",
+        "areaLevel": 49,
+        "offset": 2,
+        "type": "plain",
+        "typeName": "Plain",
+        "typeText": "",
+        "density": "standard",
+        "densityName": "Standard",
+        "densityText": "",
+        "knuckle": false,
+        "affixes": [
+          {
+            "id": "kindled",
+            "name": "Kindled",
+            "text": "Monsters gain 19% of their damage as extra fire damage",
+            "reward": "+11% item quantity"
+          },
+          {
+            "id": "sharpened",
+            "name": "Sharpened",
+            "text": "Monsters have +4% critical strike chance and +38% critical strike multiplier",
+            "reward": "+15% item rarity"
+          },
+          {
+            "id": "stormproof",
+            "name": "Stormproof",
+            "text": "Monsters have +30% lightning resistance",
+            "reward": "+11% item quantity"
+          }
+        ],
+        "rewards": {
+          "quantity": 0.47,
+          "rarity": 0.1499999999999999,
+          "experience": 0,
+          "monsters": {
+            "total": 48,
+            "magic": 28,
+            "rare": 1,
+            "boss": 0
+          },
+          "bonus": []
+        },
+        "factions": [
+          {
+            "id": "drowned",
+            "name": "the Drowned",
+            "share": 0.5,
+            "color": 5945544,
+            "glyph": "≈",
+            "rule": "Tidecallers hook you and drag you in; Wracks slow you and Leeches mire you; Drowners come up under you."
+          },
+          {
+            "id": "emberborn",
+            "name": "the Emberborn",
+            "share": 0.5,
+            "color": 15235114,
+            "glyph": "✦",
+            "rule": "Slag Brutes leave burning ground; Pyre Priests set fire to where you stand; Cinderlings burst into flame."
+          }
+        ],
+        "mix": [
+          0.1349639418662074, 0.03526228364099404, 0.1385024140787933, 0.5276935446349497,
+          0.16357781577905567
+        ],
+        "pressure": 1.6583456150351064
+      }
+    ],
+    "74": [
+      {
+        "kind": "map",
+        "id": "74.0",
+        "theme": "Ashen Nave and Kennel Run",
+        "areaLevel": 74,
+        "offset": 0,
+        "type": "plain",
+        "typeName": "Plain",
+        "typeText": "",
+        "density": "sparse",
+        "densityName": "Sparse",
+        "densityText": "Few monsters, spread thin, but more of them are magic or rare.",
+        "knuckle": false,
+        "affixes": [
+          {
+            "id": "charged",
+            "name": "Charged",
+            "text": "Monsters gain 25% of their damage as extra lightning damage",
+            "reward": "+15% item quantity"
+          },
+          {
+            "id": "extraRares",
+            "name": "Crowded",
+            "text": "+2 rare packs",
+            "reward": "+30% item rarity"
+          },
+          {
+            "id": "kindled",
+            "name": "Kindled",
+            "text": "Monsters gain 25% of their damage as extra fire damage",
+            "reward": "+15% item quantity"
+          },
+          {
+            "id": "rimed",
+            "name": "Rimed",
+            "text": "Monsters gain 25% of their damage as extra cold damage",
+            "reward": "+15% item quantity"
+          }
+        ],
+        "rewards": {
+          "quantity": 0.44999999999999996,
+          "rarity": 0.4949999999999999,
+          "experience": 0,
+          "monsters": {
+            "total": 41,
+            "magic": 19,
+            "rare": 6,
+            "boss": 0
+          },
+          "bonus": []
+        },
+        "factions": [
+          {
+            "id": "choir",
+            "name": "the Ashen Choir",
+            "share": 0.5,
+            "color": 14721136,
+            "glyph": "▲",
+            "rule": null
+          },
+          {
+            "id": "kennel",
+            "name": "the Kennel",
+            "share": 0.5,
+            "color": 13146728,
+            "glyph": "▼",
+            "rule": "Hounds leap from a distance; Handlers speed the pack up."
+          }
+        ],
+        "mix": [
+          0.32529591620500714, 0.1898404625677353, 0.15103078739442374, 0.24828202100929372,
+          0.08555081282354009
+        ],
+        "pressure": 1.7055329698352044
+      },
+      {
+        "kind": "map",
+        "id": "74.1",
+        "theme": "Chitin Galleries",
+        "areaLevel": 72,
+        "offset": -2,
+        "type": "crescendo",
+        "typeName": "Crescendo",
+        "typeText": "After 30 s monsters grow stronger every 15 s (+5% damage and life, up to +80%), and later kills drop more. Ends at 330 s.",
+        "density": "standard",
+        "densityName": "Standard",
+        "densityText": "",
+        "knuckle": false,
+        "affixes": [
+          {
+            "id": "mending",
+            "name": "Mending",
+            "text": "Monsters regenerate 2% of their life each second",
+            "reward": "+15% item quantity"
+          },
+          {
+            "id": "moreDamage",
+            "name": "Savage",
+            "text": "Monsters deal 25% more damage",
+            "reward": "+20% item quantity"
+          },
+          {
+            "id": "sharpened",
+            "name": "Sharpened",
+            "text": "Monsters have +5% critical strike chance and +50% critical strike multiplier",
+            "reward": "+20% item rarity"
+          }
+        ],
+        "rewards": {
+          "quantity": 0.6000000000000001,
+          "rarity": 0.19999999999999996,
+          "experience": 0,
+          "monsters": {
+            "total": 55,
+            "magic": 40,
+            "rare": 2,
+            "boss": 0
+          },
+          "bonus": ["+1 chest", "Later kills drop up to 48% more"]
+        },
+        "factions": [
+          {
+            "id": "swarm",
+            "name": "the Swarm",
+            "share": 0.8499999999999999,
+            "color": 14203008,
+            "glyph": "▪",
+            "rule": "Gnawers come in packs of a dozen or more."
+          },
+          {
+            "id": "ossuary",
+            "name": "Ossuary",
+            "share": 0.14999999999999997,
+            "color": 15261896,
+            "glyph": "◆",
+            "rule": null
+          }
+        ],
+        "mix": [
+          0.603713568477361, 0.03149345338213739, 0.07924556959117227, 0.03149345338213739,
+          0.254053955167192
+        ],
+        "pressure": 0.7810445517277469
+      },
+      {
+        "kind": "map",
+        "id": "74.2",
+        "theme": "Charnel Pits and Kiln Hall",
+        "areaLevel": 74,
+        "offset": 0,
+        "type": "crawl",
+        "typeName": "Crawl",
+        "typeText": "Three short maps without a camp between; then choose one of three rewards, one a unique.",
+        "density": "standard",
+        "densityName": "Standard",
+        "densityText": "",
+        "knuckle": false,
+        "affixes": [
+          {
+            "id": "extraRares",
+            "name": "Crowded",
+            "text": "+2 rare packs",
+            "reward": "+30% item rarity"
+          },
+          {
+            "id": "noLeech",
+            "name": "Bloodless",
+            "text": "Monsters give no replenish or leech",
+            "reward": "+15% item quantity"
+          },
+          {
+            "id": "parched",
+            "name": "Parched",
+            "text": "Players have 50% less life regeneration",
+            "reward": "+15% item quantity"
+          },
+          {
+            "id": "warded",
+            "name": "Warded",
+            "text": "Monsters have +20% to all elemental resistances",
+            "reward": "+20% item quantity"
+          }
+        ],
+        "rewards": {
+          "quantity": 0.7999999999999998,
+          "rarity": 0.30000000000000004,
+          "experience": 0,
+          "monsters": {
+            "total": 25,
+            "magic": 0,
+            "rare": 5,
+            "boss": 1
+          },
+          "bonus": ["Choice of three rewards, one a unique"]
+        },
+        "factions": [
+          {
+            "id": "rot",
+            "name": "the Rot",
+            "share": 0.5,
+            "color": 10473594,
+            "glyph": "●",
+            "rule": "Dead Shamblers rise again; Bloaters burst into flame; Spitters mire you."
+          },
+          {
+            "id": "emberborn",
+            "name": "the Emberborn",
+            "share": 0.5,
+            "color": 15235114,
+            "glyph": "✦",
+            "rule": "Slag Brutes leave burning ground; Pyre Priests set fire to where you stand; Cinderlings burst into flame."
+          }
+        ],
+        "mix": [0.25823358393712953, 0, 0, 0.44650214641015745, 0.29526426965271313],
+        "pressure": 1.5710606171617651
+      }
+    ]
+  },
+  "words": {
+    "noLeech": "Bloodless: Monsters give no replenish or leech",
+    "lessRecovery": "Draining: Players have 40% less recovery (life, energy shield, replenish, leech and flasks)",
+    "lessMaxRes": "Eroding: Players have -20% to maximum resistances",
+    "fireproof": "Fireproof: Monsters have +40% fire resistance",
+    "coldproof": "Frostproof: Monsters have +40% cold resistance",
+    "stormproof": "Stormproof: Monsters have +40% lightning resistance",
+    "extraChaos": "Tainted: Monsters gain 30% of their damage as extra chaos damage",
+    "noEvade": "Keen: Monsters' hits cannot be evaded",
+    "moreLife": "Hardy: Monsters have 40% more life",
+    "moreDamage": "Savage: Monsters deal 25% more damage",
+    "extraRares": "Crowded: +2 rare packs",
+    "swift": "Swift: Monsters have 20% increased movement, attack and cast speed",
+    "kindled": "Kindled: Monsters gain 25% of their damage as extra fire damage",
+    "rimed": "Rimed: Monsters gain 25% of their damage as extra cold damage",
+    "charged": "Charged: Monsters gain 25% of their damage as extra lightning damage",
+    "unyielding": "Unyielding: Monsters cannot be stunned",
+    "mending": "Mending: Monsters regenerate 2% of their life each second",
+    "warded": "Warded: Monsters have +20% to all elemental resistances",
+    "keenEyed": "Keen-eyed: Monsters have 40% increased accuracy",
+    "sharpened": "Sharpened: Monsters have +5% critical strike chance and +50% critical strike multiplier",
+    "piercing": "Piercing: Monsters penetrate 15% of elemental resistances",
+    "afflicting": "Afflicting: Monsters' hits have 20% chance to ignite, freeze or shock",
+    "teeming": "Teeming: +25% monsters",
+    "eliteLaden": "Elite-laden: +40% magic monsters and +1 rare pack",
+    "sluggish": "Sluggish: Players have 15% less movement speed",
+    "sundered": "Sundered: Players have 35% less armour and evasion",
+    "stifled": "Stifled: Players have 30% less area of effect",
+    "dry": "Dry: Players' flasks use 30% more charges a drink",
+    "parched": "Parched: Players have 50% less life regeneration",
+    "smothering": "Smothering: Players' energy shield recharges 50% slower, and starts later",
+    "souring": "Souring: Players recover 35% less from flasks",
+    "taxing": "Taxing: Players' skills cost 30% more mana",
+    "unguarded": "Unguarded: Players have -20% chance to block attacks and spells"
+  }
+}

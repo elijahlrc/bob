@@ -1,5 +1,5 @@
 /* Gold Leaf: the camp's Next map tab (Camp.tsx, OfferInfo.tsx). Offers are arched niches of equal height; the head is
-   dark Jacquard on the gold with the next map on a plaque; what a map pays is four fixed rows of pairs. */
+   dark Jacquard on the gold with the next map on a plaque; a map's card is rows of icons (docs/MAP-ICONS.md). */
 
 /* The trim under the tab band (its own element: the band scrolls sideways and would clip it). */
 html.leaf .camp .tabs {
@@ -176,17 +176,6 @@ html.leaf .theme .affix {
 html.leaf .theme .affix .muted {
   color: var(--dim);
 }
-html.leaf .theme .affix.kind {
-  padding: 0;
-  background: none;
-  color: var(--pearl);
-}
-html.leaf .theme .affix.kind strong {
-  color: var(--gold-hi);
-  font-weight: 600;
-  border-bottom: 2px dotted #e2c68188;
-  cursor: help;
-}
 html.leaf .stop-card .affix,
 html.leaf .respite .affix {
   text-align: center;
@@ -196,38 +185,118 @@ html.leaf .respite .affix {
   margin-top: 16px;
 }
 
-/* What a map pays: a hard grid of two columns either side of a column of lozenges, the same on every card; each left
-   cell set against the lozenge, each right one starting from it, so the rows line up on the arch's middle. */
-html.leaf .offer-pays {
-  display: grid;
-  grid-template-columns: minmax(0, 1fr) auto minmax(0, 1fr);
+/* A map's card as icons (docs/MAP-ICONS.md, layout A): the same rows in the same order on every card, set apart by
+   tesserae: what kind of map, the spoils, the bonus, the foes, the armies, the modifiers. A row keeps its height when
+   it has nothing, so the rows of three cards stay level. */
+html.leaf .offer-row {
+  display: flex;
+  justify-content: center;
   align-items: center;
-  column-gap: 6px;
-  margin: 8px 0 12px;
-  font-size: 15px;
-  line-height: 1.6;
-  line-height: round(1.6em, 1px);
+  flex-wrap: wrap;
+  gap: 8px 12px;
+  padding: 12px 0 8px;
+  background: var(--s-dots) left top / auto repeat-x;
 }
-html.leaf .pays-row {
-  display: contents;
+html.leaf .offer-row > .offer-info {
+  margin: 0;
+  width: 100%;
 }
-html.leaf .pays-row > .pay:first-child {
-  text-align: right;
+html.leaf .offer-kinds {
+  gap: 10px;
+  padding-top: 2px;
+  background: none;
 }
-html.leaf .pays-row > .pay:last-child {
-  text-align: left;
+html.leaf .offer-bonus {
+  min-height: 47px;
+  padding-top: 0;
+  background: none;
 }
-html.leaf .pay {
-  color: var(--muted);
+html.leaf .offer-icon {
+  display: block;
+  flex: none;
+  width: 44px;
+  height: 44px;
+  cursor: help;
 }
-html.leaf .pay.none {
-  color: var(--dim);
+html.leaf .offer-icon.empty {
+  opacity: 0.85;
+  cursor: inherit;
 }
-html.leaf .pay b {
-  font-weight: 400;
+html.leaf .offer-glyph {
+  display: block;
+  flex: none;
+  width: 28px;
+  height: 28px;
+}
+/* A spoil or a foe: its number under its picture, as a modifier's is (the owner, 2026-12-05). */
+html.leaf .offer-cell {
+  display: inline-flex;
+  flex-direction: column;
+  align-items: center;
+  line-height: 1.1;
+  color: var(--gain);
+  font-size: var(--size);
+  white-space: nowrap;
+  cursor: help;
+}
+html.leaf .offer-foes .offer-cell {
   color: var(--gold-hi);
 }
-html.leaf .pay .gain,
+html.leaf .offer-cell.none {
+  color: var(--dim);
+}
+html.leaf .offer-cell.none .offer-glyph {
+  opacity: 0.45;
+  filter: grayscale(0.6);
+}
+html.leaf .offer-peril {
+  display: inline-flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 2px;
+}
+html.leaf .offer-num {
+  color: var(--madder);
+  font-size: var(--size);
+  line-height: 1.1;
+}
+html.leaf .offer-perils .affix {
+  width: 100%;
+  margin: 0;
+  padding: 0;
+  background: none;
+}
+/* Three cards across: the name keeps two lines, so the rows of a card with a long name stay level with the others. */
+@media (min-width: 900px) {
+  html.leaf .camp-next .btn.theme .theme-name {
+    display: flex;
+    align-items: flex-end;
+    justify-content: center;
+    min-height: 2lh;
+  }
+}
+/* A picked card: the whole arch is its Start button, vermilion, its icons faint behind the word. */
+html.leaf .btn.theme.picked {
+  position: relative;
+}
+html.leaf .btn.theme.picked > :not(.offer-start) {
+  opacity: 0.28;
+}
+/* Its icons no longer take a tap: a tap anywhere on it starts the map. */
+html.leaf .btn.theme.picked * {
+  pointer-events: none;
+}
+html.leaf .offer-start {
+  position: absolute;
+  inset: 0;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  font: 400 64px / 1 var(--title-font);
+  color: var(--gold-hi);
+  text-shadow: var(--text-shadow);
+  pointer-events: none;
+}
 html.leaf .gain {
   color: var(--gain);
 }
@@ -242,8 +311,9 @@ html.leaf .offer-info {
   margin: 8px 0 12px;
   font-size: var(--size);
 }
+/* On one line where it fits; a long pair of names wraps rather than widen its card past its neighbours. */
 html.leaf .offer-info .chips.armies {
-  flex-wrap: nowrap;
+  flex-wrap: wrap;
   justify-content: center;
   gap: 0 10px;
 }

@@ -11,7 +11,7 @@ As the owner gave them; not yet planned.
 - **Make sure forcing some off-attribute skills is possible.**
 - **When a new skill tier unlocks, reward skills from that tier.**
 - **A rolling monthly high score** (added 2026-12-05). Planned: [docs/MONTHLY-SCORES.md](docs/MONTHLY-SCORES.md).
-- **Show the next map's details as icons rather than text** (added 2026-12-05).
+- **Show the next map's details as icons rather than text** (added 2026-12-05). Planned: [docs/MAP-ICONS.md](docs/MAP-ICONS.md).
 
 ## Playtest notes (2026-11-08)
 
