@@ -24,6 +24,11 @@ again. Death ends the run as anywhere (reprieves fire as usual).
   - **eroding wards:** maximum resistances fall;
   - **tremors:** blasts telegraphed across the floor now and then;
   - **restless dead:** the slain may rise once more.
+- **Tremors** (2026-12-04, on the first build): never on the first depth, and milder where they first come. The owner
+  first asked for them on the threshold of landing, so that movement speed counts, in sizes that vary. Centred on the
+  character they were a poor design (a melee character stays in a blast that also covers its target), so they fall at
+  random around the character instead; the character's dodge is left as it is; they are smaller, a mix of sizes, and come
+  more often.
 - **Prizes, one per depth:** 1 Bone Dust; 2 a rare that leans better (as the Quartermaster's, `src/run/sale.ts`); 3 one of
   four gems; 4 a rare ring, amulet or belt; 5 a unique; 6 one of three uniques; 7 one of three relics. The seventh depth is
   the deepest. (A relic is worth more than a unique, so it comes last.)
@@ -59,16 +64,25 @@ These are not the owner's decisions; they are what the build needed, recorded so
   per depth (`DEPTH_DAMAGE`, `DEPTH_LIFE`), and from the second depth each depth stacks one more ordinary monster affix
   (one that changes only the monsters), drawn once for the way down. A depth's affixes pay nothing: no item quantity,
   rarity or experience from them.
-- **The dangers:** one more at each depth, in an order drawn for each way down, each stronger the deeper it is met
+- **The dangers:** one more at each depth, in an order drawn for each way down (each depth draws from the dangers left that
+  may come at it: tremors from the second), each stronger the deeper it is met
   (`dangerPower`: from about a third at depth 1 to full at depth 6). At full power: a patch of spreading ground every six
   seconds near the character, widening from 0.8 to 3.2 tiles over twelve seconds and burning up to 6% of life a second as
   chaos; flasks lose 1.2% of their charges a second and gain 60% fewer; regeneration, leech and replenish 60% less;
-  maximum resistances 15% lower; every seven seconds five tremors marked for 1.2 seconds, one under the character and the
-  others clear of it (so a round strikes a character that stands still once), each 30% of life and energy shield as
-  physical damage; a slain monster has a 35% chance to rise once, 2.5 seconds later, at half
+  maximum resistances 15% lower; every five seconds five tremors marked for 1.1 seconds at random within six tiles of the
+  character, apart from each other, each of a radius between 0.8 and 2.4 tiles (about four fit on most floors), each 30% of
+  life and energy shield as physical damage, growing with the square of the power (7.5% at depth 2, about 12% at 3, 17% at
+  4, 23% at 5, 30% from 6); a slain monster has a 35% chance to rise once, 2.5 seconds later, at half
   life and paying nothing (never a guardian or a champion).
 - **Prizes:** the Bone Dust of depth 1 is 80 before the level factor (`DEPTH_DUST`); prizes are rolled at the area level
   plus the depth; the rares lean as the Quartermaster's; the gems are four the run does not hold.
+- **How often tremors land** (`npx tsx scripts/tremors.ts`: a depth with tremors alone, god mode, characters with the
+  rival bots' strong kit, 120 seeds, 360 to 600 rounds a class): a blast is marked under the character in about half the
+  rounds, and a round lands 27 to 36% of the time for a Vanguard, a Strider, a Mystic and a Reaver, one hit in about 14 to
+  18 seconds. 30% more movement speed makes no difference beyond chance: leaving a blast from off its middle is a walk of
+  under a tile, and a melee character does not leave one that also covers its target (docs/PLAYER-AI.md 3). A melee
+  character is struck mostly because it keeps fighting (no safe spot within reach of its target, often in a crowd) or
+  walks back in after getting out; never because a blow held it all the warning.
 - **The bot** goes down while it carries at least 70% of its life and only to the third depth; the random bot tosses a coin.
 - **The Lightless** (`src/data/lightless.ts`, `src/sim/lightless.ts`; their theme is the Lightless Deep, hidden from offers and
   duels): as a faction 60% more armour, fire resistance -30%, cold, lightning and chaos +25%. Bodies are branches of rigs that
@@ -95,13 +109,6 @@ These are not the owner's decisions; they are what the build needed, recorded so
 - The Lightless's bodies, archetypes and defence profiles: first guesses in section 1b, for the owner's review
   (`npm run sheet -- out.svg --types shellback,broodmatron,lamprey,quillback,motherBelow`).
 - Whether the Gem Hoard's gem pick moves here (docs/STOPS.md section 3); depth 3 already offers one of four gems.
-- **Tremors are rarely stepped out of.** The character sees the mark but is mid-blow for most of the 1.2 seconds, and the
-  nearest clear spot is about 2.5 tiles off (0.6 seconds of walking), so most rounds land: on depth 1, 6 of 7 for a melee
-  Vanguard (which also must keep its target in reach), 9 of 11 and 3 of 6 for two ranged characters (headless, one seed,
-  god mode to count). A round costs a share of life and energy shield (about 11% at depth 1, 30% at full power), so a bigger
-  pool does not help, and armour does little against one large physical hit: what answers it is recovery and flasks.
-  Either that stands, or the warning is longer, or the blast under the character is smaller (a shorter walk out). The
-  owner's call.
 - **Abandoning inside a depth.** The map above was cleared, so today Abandon (or the automatic one, or running out of
   time) below ends the whole as cleared: the map's own reward pick is kept, and the depth's prize is not paid. That makes
   a depth a free look: go down, see the floor, leave with no cost. Whether that stands, or abandoning below costs

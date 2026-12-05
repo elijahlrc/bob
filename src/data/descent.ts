@@ -58,7 +58,8 @@ export const DEPTH_DUST = 80;
  */
 export type DangerId = 'ground' | 'drain' | 'choke' | 'wards' | 'tremors' | 'restless';
 
-export const DANGERS: { id: DangerId; name: string; text: string }[] = [
+/** `from`: the first depth a danger may come at (tremors never on the first). */
+export const DANGERS: { id: DangerId; name: string; text: string; from?: number }[] = [
   {
     id: 'ground',
     name: 'Spreading ground',
@@ -71,7 +72,12 @@ export const DANGERS: { id: DangerId; name: string; text: string }[] = [
     text: 'Less life and mana regeneration, leech and replenish.',
   },
   { id: 'wards', name: 'Eroding wards', text: 'Lower maximum resistances.' },
-  { id: 'tremors', name: 'Tremors', text: 'Blasts marked across the floor now and then.' },
+  {
+    id: 'tremors',
+    name: 'Tremors',
+    text: 'Blasts marked across the floor now and then.',
+    from: 2,
+  },
   { id: 'restless', name: 'Restless dead', text: 'The slain may rise once more.' },
 ];
 
@@ -102,12 +108,19 @@ export const DANGER = {
   chokeLess: 60,
   /** Eroding wards: maximum resistances this much lower (percentage points). */
   wardsMaxRes: 15,
-  /** Tremors: a round of blasts every this many seconds, this many marked at once, each dealing this share of maximum life. */
-  tremorEvery: 7,
+  /**
+   * Tremors: a round of blasts every this many seconds, this many marked at once at random within `tremorSpread` tiles of
+   * the character and apart from each other, each of its own size between these radii, each dealing this share of life and
+   * energy shield. They grow with the square of their power, so they are mild where they first appear. None is aimed at the
+   * character: one may fall on it, mostly off its middle, and a short step gets it out.
+   */
+  tremorEvery: 5,
   tremorBlasts: 5,
-  tremorRadius: 1.6,
+  tremorSpread: 6,
+  tremorRadiusMin: 0.8,
+  tremorRadiusMax: 2.4,
   tremorLife: 0.3,
-  tremorWarn: 1.2,
+  tremorWarn: 1.1,
   /** Restless dead: the chance a slain monster rises once more (at half its life, as any raised monster), this long after. */
   restlessChance: 0.35,
   restlessDelay: 2.5,

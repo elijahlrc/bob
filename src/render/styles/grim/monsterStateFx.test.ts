@@ -69,7 +69,7 @@ function actor(over: Partial<Actor> & { type?: string } = {}): Actor {
     def: { maxLife: 100, maxEs: 0, immune: [false, false, false, false, false] },
     state: 'chase',
     modIds: [],
-    mon: type ? { spec: { type } } : { spec: { type: 'warrior' } },
+    mon: { spec: { type: type ?? 'warrior' }, kind: { faction: 'none' } },
     choir: { buffT: 0, zealT: 0, fervour: 0, fervourT: 0 },
     mirror: { id: 0, t: 0 },
     shellBy: 0,

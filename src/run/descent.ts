@@ -27,10 +27,20 @@ import { drawRelics } from './wayside';
  * The game walks it step by step in the controller; `playOffer` (run/play.ts) does the same headlessly.
  */
 
-/** The dangers of a way down, in the order the depths add them: drawn once for the offer, so a replay meets the same. */
+/**
+ * The dangers of a way down, in the order the depths add them: drawn once for the offer, so a replay meets the same. Each depth
+ * draws from the dangers left that may come at it (`from`).
+ */
 export function dangerOrder(run: RunState, offer: MapOffer): DangerId[] {
-  const order = DANGERS.map((d) => d.id);
-  new Rng(run.seed).fork(`descentdangers.${offer.id}`).shuffle(order);
+  const rng = new Rng(run.seed).fork(`descentdangers.${offer.id}`);
+  const left = [...DANGERS];
+  const order: DangerId[] = [];
+  while (left.length) {
+    const can = left.filter((d) => (d.from ?? 1) <= order.length + 1);
+    const d = rng.pick(can.length ? can : left);
+    left.splice(left.indexOf(d), 1);
+    order.push(d.id);
+  }
   return order;
 }
 

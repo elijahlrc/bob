@@ -46,7 +46,7 @@ function stateOf(w: World): DangerState {
 /** What one share of the character's pool is: life and energy shield together. */
 const pool = (s: Side): number => s.player.def.maxLife + s.player.def.maxEs;
 
-/** A floor tile within `min`..`max` tiles of a point, or none when none is found in a few tries. */
+/** A floor tile within `min`..`max` tiles of a point (`even`: evenly over that ring's area), or none when none is found in a few tries. */
 function spotNear(
   w: World,
   rng: Rng,
@@ -54,10 +54,12 @@ function spotNear(
   y: number,
   min: number,
   max: number,
+  even = false,
 ): { x: number; y: number } | null {
   for (let i = 0; i < 8; i++) {
     const a = rng.next() * Math.PI * 2;
-    const d = min + rng.next() * (max - min);
+    const u = rng.next();
+    const d = even ? Math.sqrt(min * min + u * (max * max - min * min)) : min + u * (max - min);
     const tx = x + Math.cos(a) * d;
     const ty = y + Math.sin(a) * d;
     if (w.grid.isFloor(Math.floor(tx), Math.floor(ty))) return { x: tx, y: ty };
@@ -103,31 +105,43 @@ export function tickDangers(w: World, dt: number): void {
     for (const f of side.flasks)
       f.charges = Math.max(0, f.charges - f.spec.maxCharges * DANGER.drainPerSecond * drain * dt);
 
-  // Tremors: a round of blasts marked across the floor around the character, one under it. The others land clear of that
-  // one, so a round strikes a character that stands still once, not two or three times.
+  // Tremors: a round of blasts marked at random around the character, each of its own size and apart from the others, so a
+  // round strikes the character at most once (and often not at all).
   const tremors = dangerOn(w, 'tremors');
   if (tremors > 0) {
     st.tremorT -= dt;
     if (st.tremorT <= 0) {
       st.tremorT = DANGER.tremorEvery;
-      const damage = DANGER.tremorLife * tremors * pool(side);
-      const clear = DANGER.tremorRadius * 2 + p.r;
+      const damage = DANGER.tremorLife * tremors * tremors * pool(side);
+      const placed: { x: number; y: number; r: number }[] = [];
       for (let i = 0; i < DANGER.tremorBlasts; i++) {
-        const at = i === 0 ? { x: p.x, y: p.y } : spotNear(w, st.rng, p.x, p.y, clear, clear + 4);
-        if (!at) continue;
-        w.effects.push({
-          id: w.nextId++,
-          x: at.x,
-          y: at.y,
-          radius: DANGER.tremorRadius,
-          t: DANGER.tremorWarn,
-          total: DANGER.tremorWarn,
-          kind: 'slam',
-          label: 'Tremor',
-          damage,
-          dtype: 0,
-          team: 1,
-        });
+        const radius =
+          DANGER.tremorRadiusMin +
+          st.rng.next() * (DANGER.tremorRadiusMax - DANGER.tremorRadiusMin);
+        for (let tries = 0; tries < 8; tries++) {
+          // Even over the disc around the character, not bunched at its middle.
+          const at = spotNear(w, st.rng, p.x, p.y, 0, DANGER.tremorSpread, true);
+          if (
+            !at ||
+            placed.some((o) => Math.hypot(o.x - at.x, o.y - at.y) < o.r + radius + p.r * 2)
+          )
+            continue;
+          placed.push({ ...at, r: radius });
+          w.effects.push({
+            id: w.nextId++,
+            x: at.x,
+            y: at.y,
+            radius,
+            t: DANGER.tremorWarn,
+            total: DANGER.tremorWarn,
+            kind: 'slam',
+            label: 'Tremor',
+            damage,
+            dtype: 0,
+            team: 1,
+          });
+          break;
+        }
       }
     }
   }
