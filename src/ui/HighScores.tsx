@@ -3,7 +3,7 @@ import { HeirMark } from './Heirloom';
 import { classDef } from '../data/classes';
 import type { Controller } from '../run/controller';
 import type { HighScore } from '../run/rivals';
-import { loadHighScores } from '../rivals';
+import { loadHighScores, RECENT_DAYS } from '../rivals';
 
 /** A list as loaded so far: the rows (null when out of reach), the player's own ids, and whether a page follows. */
 export type Loaded = { scores: HighScore[] | null; mine: Set<string>; more?: boolean };
@@ -20,13 +20,17 @@ const className = (id: string): string => {
  * One list, a page at a time: the first page once `on` is set, and the next each time `more` is called; a page that cannot be
  * reached ends the list where it is.
  */
-function usePaged(outdated: boolean, on: boolean): [Loaded | null, () => void, boolean] {
+function usePaged(
+  outdated: boolean,
+  on: boolean,
+  days?: number,
+): [Loaded | null, () => void, boolean] {
   const [got, setGot] = useState<Loaded | null>(null);
   const [busy, setBusy] = useState(false);
   useEffect(() => {
     if (!on || got !== null) return;
     let live = true;
-    void loadHighScores(undefined, outdated).then((r) => live && setGot(r));
+    void loadHighScores(undefined, outdated, 0, days).then((r) => live && setGot(r));
     return () => {
       live = false;
     };
@@ -34,7 +38,7 @@ function usePaged(outdated: boolean, on: boolean): [Loaded | null, () => void, b
   const more = () => {
     if (busy || !got?.scores || !got.more) return;
     setBusy(true);
-    void loadHighScores(undefined, outdated, got.scores.length).then((r) => {
+    void loadHighScores(undefined, outdated, got.scores.length, days).then((r) => {
       setBusy(false);
       setGot((g) =>
         g?.scores
@@ -50,17 +54,21 @@ function usePaged(outdated: boolean, on: boolean): [Loaded | null, () => void, b
  * The best rated characters (docs/DUEL.md 6.3, `high_scores_page`): one row per character, by rating, the player's own marked,
  * fifty at a time with Show more. The rating moves with every rated fight anyone reports. The list is of this version's
  * characters, the ones that can be fought; a box shows the older versions' list below it, marked outdated, asked for the first
- * time it is ticked.
+ * time it is ticked. Above it, the same list over the characters posted in the last 30 days (docs/MONTHLY-SCORES.md); the
+ * player's own snapshots are marked in each, the two read apart so that the marks come with each list.
  */
 export function HighScores({ c }: { c: Controller }) {
   const [showOlder, setShowOlder] = useState(false);
+  const [recent, moreRecent, busyRecent] = usePaged(false, true, RECENT_DAYS);
   const [got, more, busy] = usePaged(false, true);
   const [older, moreOlder, busyOlder] = usePaged(true, showOlder);
   return (
     <HighScoresView
+      recent={recent}
       got={got}
       older={showOlder ? older : undefined}
       onShowOlder={setShowOlder}
+      onMoreRecent={busyRecent ? undefined : moreRecent}
       onMore={busy ? undefined : more}
       onMoreOlder={busyOlder ? undefined : moreOlder}
       onBack={() => c.goTo('title')}
@@ -121,16 +129,21 @@ function ScoreList({ got, onMore }: { got: Loaded | null; onMore?: () => void })
  * ticked, and the older versions' list once it is.
  */
 export function HighScoresView({
+  recent,
   got,
   older,
   onShowOlder,
+  onMoreRecent,
   onMore,
   onMoreOlder,
   onBack,
 }: {
+  /** The last 30 days' list; left out, its panel is not shown. */
+  recent?: Loaded | null;
   got: Loaded | null;
   older?: Loaded | null;
   onShowOlder?: (show: boolean) => void;
+  onMoreRecent?: () => void;
   onMore?: () => void;
   onMoreOlder?: () => void;
   onBack: () => void;
@@ -144,8 +157,14 @@ export function HighScoresView({
           Back
         </button>
       </div>
+      {recent !== undefined && (
+        <div class="hs-panel lf-panel" data-paint="panel">
+          <h3 class="lf-h">Last 30 days</h3>
+          <ScoreList got={recent} onMore={onMoreRecent} />
+        </div>
+      )}
       <div class="hs-panel lf-panel" data-paint="panel">
-        <h3 class="lf-h">This version</h3>
+        <h3 class="lf-h">All time</h3>
         <ScoreList got={got} onMore={onMore} />
       </div>
       <label class="hs-older-check" data-paint="panel" data-thin>

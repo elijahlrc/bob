@@ -399,30 +399,46 @@ export const HIGH_SCORES_PAGE_MAX = 100;
 export async function fetchHighScoresPage(
   fetchFn: FetchAny,
   sink: Sink,
-  q: HighScoresQuery & { start: number; k: number },
+  q: HighScoresQuery & { start: number; k: number; days?: number },
 ): Promise<HighScore[] | null> {
-  const rows = await rpc(fetchFn, sink, 'high_scores_page', {
-    save_version: q.saveVersion,
-    outdated: q.outdated,
-    start: Math.max(0, Math.floor(q.start)),
-    k: Math.min(HIGH_SCORES_PAGE_MAX, Math.max(0, Math.floor(q.k))),
-  });
+  const start = Math.max(0, Math.floor(q.start));
+  const k = Math.min(HIGH_SCORES_PAGE_MAX, Math.max(0, Math.floor(q.k)));
+  // With `days`, the recent list (`recent_scores_page`, this version only): ranked over the snapshots posted in those days.
+  const rows =
+    q.days !== undefined
+      ? await rpc(fetchFn, sink, 'recent_scores_page', {
+          save_version: q.saveVersion,
+          days: q.days,
+          start,
+          k,
+        })
+      : await rpc(fetchFn, sink, 'high_scores_page', {
+          save_version: q.saveVersion,
+          outdated: q.outdated,
+          start,
+          k,
+        });
   return rows ? rankedOf(rows) : null;
 }
 
 /**
  * The rows within `span` ranks of a snapshot on its version's list (`high_score_standing`), each with its rank: the snapshot and
- * those either side once it has fought, else those either side of where its rating would stand. Null when the sink could not be asked.
+ * those either side once it has fought, else those either side of where its rating would stand. With `days`, on the recent list
+ * (`recent_score_standing`). Null when the sink could not be asked.
  */
 export async function fetchStanding(
   fetchFn: FetchAny,
   sink: Sink,
   snapshotId: string,
   span: number,
+  days?: number,
 ): Promise<HighScore[] | null> {
   const id = Number(snapshotId);
   if (!Number.isSafeInteger(id)) return null;
-  const rows = await rpc(fetchFn, sink, 'high_score_standing', { snapshot_id: id, span });
+  const rows =
+    days !== undefined
+      ? await rpc(fetchFn, sink, 'recent_score_standing', { snapshot_id: id, days, span })
+      : await rpc(fetchFn, sink, 'high_score_standing', { snapshot_id: id, span });
   return rows ? rankedOf(rows) : null;
 }
 

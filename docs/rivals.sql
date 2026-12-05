@@ -23,6 +23,9 @@
 --     the same list a page at a time, and the rows around one snapshot, each row with its rank and whether the character
 --     wore an heirloom (section 15c).
 --
+--   recent_scores_page(save_version, days, start, k) and recent_score_standing(snapshot_id, days, span)
+--     the same two, over the snapshots of that save version posted in the last `days` days (section 15d).
+--
 --   my_snapshots(token_hash)
 --     the caller's own snapshots, newest first (at most 50), by the token hash that only its browser knows: id, created_at,
 --     name, class_id, level, map, outcome, save_version, rating, fights, wins. The game needs its own snapshot's id to compute
@@ -557,6 +560,9 @@ grant execute on function public.high_scores(int, int, boolean) to anon, authent
 --     it has fought, else the rows either side of where its rating would stand (it is not on the list until it has fought).
 drop function if exists public.high_scores_page(int, boolean, int, int);
 drop function if exists public.high_score_standing(bigint, int);
+-- 15d's functions return the same row type, so they go before it (15d makes them again).
+drop function if exists public.recent_scores_page(int, int, int, int);
+drop function if exists public.recent_score_standing(bigint, int, int);
 drop type if exists public.ranked_score_row;
 
 create type public.ranked_score_row as (
@@ -640,6 +646,83 @@ $$;
 
 revoke all on function public.high_score_standing(bigint, int) from public;
 grant execute on function public.high_score_standing(bigint, int) to anon, authenticated;
+
+-- 15d. The recent list (2026-12-05, docs/MONTHLY-SCORES.md): the same ranking as 15c, of this save version only, over the
+--      snapshots posted in the last `days` days (1 to 365; the game asks for 30). A snapshot leaves it when its post is older.
+--      New functions beside 15c's, so that no older build's call changes.
+--
+--   recent_scores_page(save_version, days, start, k)
+--     up to k (at most 100) rows from rank start + 1, each with its rank on the recent list.
+--
+--   recent_score_standing(snapshot_id, days, span)
+--     as high_score_standing, on the recent list of the snapshot's save version.
+drop function if exists public.recent_scores_page(int, int, int, int);
+drop function if exists public.recent_score_standing(bigint, int, int);
+
+create function public.recent_scores_page(save_version int, days int default 30, start int default 0, k int default 50)
+returns setof public.ranked_score_row
+language sql
+stable
+security definer
+set search_path = public
+as $$
+  select b.id, b.name, b.class_id, b.level, b.map, b.outcome, b.rating, b.fights, b.wins, b.game_version, b.posted_on, b.rank,
+         b.heirloom
+  from (
+    select r.id, r.name, r.class_id, r.level, r.map, r.outcome, r.rating, r.fights, r.wins, r.game_version, r.heirloom,
+           (r.created_at at time zone 'utc')::date as posted_on,
+           (row_number() over (order by r.rating desc, r.wins desc, r.created_at asc, r.id asc))::int as rank
+    from public.rivals r
+    where r.fights > 0 and not r.bot
+      and r.save_version = recent_scores_page.save_version
+      and r.created_at > now() - make_interval(days => least(greatest(coalesce(recent_scores_page.days, 30), 1), 365))
+  ) b
+  where b.rank > greatest(coalesce(recent_scores_page.start, 0), 0)
+  order by b.rank
+  limit least(greatest(coalesce(recent_scores_page.k, 0), 0), 100);
+$$;
+
+revoke all on function public.recent_scores_page(int, int, int, int) from public;
+grant execute on function public.recent_scores_page(int, int, int, int) to anon, authenticated;
+
+create function public.recent_score_standing(snapshot_id bigint, days int default 30, span int default 2)
+returns setof public.ranked_score_row
+language sql
+stable
+security definer
+set search_path = public
+as $$
+  with since as (
+    select now() - make_interval(days => least(greatest(coalesce(recent_score_standing.days, 30), 1), 365)) as t
+  ),
+  me as (
+    select r.id, r.save_version, r.rating, r.wins, r.created_at,
+           (r.fights > 0 and not r.bot and r.created_at > since.t) as ranked
+    from public.rivals r, since
+    where r.id = recent_score_standing.snapshot_id
+  ),
+  board as (
+    select r.id, r.name, r.class_id, r.level, r.map, r.outcome, r.rating, r.fights, r.wins, r.game_version, r.heirloom,
+           (r.created_at at time zone 'utc')::date as posted_on, r.created_at,
+           (row_number() over (order by r.rating desc, r.wins desc, r.created_at asc, r.id asc))::int as rank
+    from public.rivals r, me, since
+    where r.fights > 0 and not r.bot and r.save_version = me.save_version and r.created_at > since.t
+  ),
+  ahead as (
+    select count(*)::int as n
+    from board b, me
+    where (-b.rating, -b.wins, b.created_at, b.id) < (-me.rating, -me.wins, me.created_at, me.id)
+  ),
+  reach as (select least(greatest(coalesce(recent_score_standing.span, 0), 0), 10) as s)
+  select b.id, b.name, b.class_id, b.level, b.map, b.outcome, b.rating, b.fights, b.wins, b.game_version, b.posted_on, b.rank,
+         b.heirloom
+  from board b, ahead, reach, me
+  where b.rank between ahead.n + 1 - reach.s and ahead.n + reach.s + (case when me.ranked then 1 else 0 end)
+  order by b.rank;
+$$;
+
+revoke all on function public.recent_score_standing(bigint, int, int) from public;
+grant execute on function public.recent_score_standing(bigint, int, int) to anon, authenticated;
 
 -- 15b. A browser's own snapshots, by the token hash that only it knows (the same proof of ownership as a report's): the ids the
 --      game needs for the seed of a rated fight and for the report, and what it may show the player of their own characters.

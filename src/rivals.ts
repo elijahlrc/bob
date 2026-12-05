@@ -416,26 +416,31 @@ export async function reportDuel(
 /** How many rows the High scores screen asks for at a time. */
 export const HIGH_SCORES_PAGE = 50;
 
+/** The recent list's window: the characters posted in the last this many days (docs/MONTHLY-SCORES.md). */
+export const RECENT_DAYS = 30;
+
 /**
  * A page of the high scores (`high_scores_page`, from rank `start + 1`), whether there are more after it, and with the first page
  * the ids of the caller's own snapshots (`my_snapshots`), so that a screen can mark the player's rows. The list is of this save
  * version's characters, the ones that can be fought, or with `outdated` of older versions'. `scores` is null when the rivals could
  * not be reached; `mine` is empty when the player's snapshots could not be read (the list is shown without the marks) and on
- * later pages.
+ * later pages. With `days`, the recent list of this version (`outdated` is then ignored).
  */
 export async function loadHighScores(
   deps: () => RivalDeps = realDeps,
   outdated = false,
   start = 0,
+  days?: number,
 ): Promise<{ scores: HighScore[] | null; mine: Set<string>; more: boolean }> {
   try {
     const d = deps();
     // One row past the page says whether there is another.
     const page = fetchHighScoresPage(d.fetch, d.sink, {
       saveVersion: SAVE_VERSION,
-      outdated,
+      outdated: days === undefined && outdated,
       start,
       k: HIGH_SCORES_PAGE + 1,
+      ...(days !== undefined ? { days } : {}),
     });
     const own =
       start === 0
@@ -456,35 +461,48 @@ export async function loadHighScores(
  * The high scores for a run's end screen, once any post still on its way has landed: the top `top` rows of this version's list,
  * the run's own character (the newest snapshot of this save version, if it is the run's) and the rows within `span` ranks of it.
  * `top` is null when the rivals could not be reached; `me` is null when the character was not sent or the player's snapshots could
- * not be read, and `near` is then empty.
+ * not be read, and `near` is then empty. `recent` is the same slice of the recent list (`RECENT_DAYS`), asked for beside it: either
+ * can fail alone.
  */
 export async function loadStanding(
   run: RunState,
   top: number,
   span: number,
   deps: () => RivalDeps = realDeps,
-): Promise<{ top: HighScore[] | null; near: HighScore[]; me: MySnapshot | null }> {
+): Promise<Standing & { me: MySnapshot | null; recent: Standing }> {
+  const none: Standing = { top: null, near: [] };
   try {
     await (pendingPost(run) ?? Promise.resolve());
     const d = deps();
     const tokenHash = await hashToken(rivalToken());
-    const [first, rows] = await Promise.all([
+    const firstOf = (days?: number) =>
       fetchHighScoresPage(d.fetch, d.sink, {
         saveVersion: SAVE_VERSION,
         outdated: false,
         start: 0,
         k: top,
-      }),
+        ...(days !== undefined ? { days } : {}),
+      }).catch(() => null);
+    const [first, recentFirst, rows] = await Promise.all([
+      firstOf(),
+      firstOf(RECENT_DAYS),
       fetchMySnapshots(d.fetch, d.sink, tokenHash),
     ]);
     const newest = (rows ?? []).find((r) => r.saveVersion === SAVE_VERSION);
     const me = newest && matchesRun(newest, run) ? newest : null;
-    const near = me ? ((await fetchStanding(d.fetch, d.sink, me.id, span)) ?? []) : [];
-    return { top: first, near, me };
+    const nearOf = async (list: HighScore[] | null, days?: number) =>
+      me && list
+        ? ((await fetchStanding(d.fetch, d.sink, me.id, span, days).catch(() => null)) ?? [])
+        : [];
+    const [near, recentNear] = await Promise.all([nearOf(first), nearOf(recentFirst, RECENT_DAYS)]);
+    return { top: first, near, me, recent: { top: recentFirst, near: recentNear } };
   } catch {
-    return { top: null, near: [], me: null };
+    return { ...none, me: null, recent: none };
   }
 }
+
+/** One list's slice for the end screen: its top rows (null when out of reach) and the rows around the character. */
+export type Standing = { top: HighScore[] | null; near: HighScore[] };
 
 /**
  * Send the character of every run that ends on `c`, a death and a win alike, when the player has opted in and typed a valid name,

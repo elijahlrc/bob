@@ -9,11 +9,13 @@ import {
   loadRivals,
   loadStanding,
   postRun,
+  RECENT_DAYS,
   resetPostKeeper,
   retryRivals,
   rivalToken,
   type RivalDeps,
 } from './rivals';
+import { boardOf } from './ui/Leaderboard';
 
 /**
  * The browser side of the screens (docs/DUEL.md 6.5): what the Rivals screen asks for and in what order, what a rated fight sends
@@ -567,6 +569,82 @@ describe('the high scores', () => {
     expect(other.me).toBeNull();
     expect(other.near).toEqual([]);
     const offline = await loadStanding(run, 5, 2, server({}).deps);
-    expect(offline).toEqual({ top: null, near: [], me: null });
+    expect(offline).toEqual({
+      top: null,
+      near: [],
+      me: null,
+      recent: { top: null, near: [] },
+    });
+  });
+
+  it('asks for the last 30 days’ list by its own function, a page at a time, with the player’s snapshots', async () => {
+    browser();
+    const net = server({
+      recent_scores_page: () => ok([row(9, 700, 1)]),
+      my_snapshots: () => ok([snapshotRow(newRun('mystic', 1), { id: 9 })]),
+    });
+    const got = await loadHighScores(net.deps, false, 0, RECENT_DAYS);
+    expect(got.scores!.map((s) => [s.id, s.rank])).toEqual([['9', 1]]);
+    expect([...got.mine]).toEqual(['9']);
+    expect(net.paths()).not.toContain('high_scores_page');
+    expect(net.calls.find((x) => x.path === 'recent_scores_page')!.body).toEqual({
+      save_version: SAVE_VERSION,
+      days: 30,
+      start: 0,
+      k: HIGH_SCORES_PAGE + 1,
+    });
+  });
+
+  it('on the end screen: both lists’ slices, and either list can fail while the other loads', async () => {
+    browser();
+    const { run } = opened();
+    const net = server({
+      high_scores_page: () => ok(rows(1, 5)),
+      high_score_standing: () =>
+        ok([row(40, 1000, 40), row(41, 990, 41), row(8, 980, 42), row(43, 970, 43)]),
+      recent_scores_page: () => ok(rows(1, 3)),
+      recent_score_standing: () => ok(rows(6, 5)),
+      my_snapshots: () => ok([snapshotRow(run, { id: 8 })]),
+    });
+    const got = await loadStanding(run, 5, 2, net.deps);
+    expect(got.near.map((s) => s.rank)).toEqual([40, 41, 42, 43]);
+    expect(got.recent.top!.map((s) => s.rank)).toEqual([1, 2, 3]);
+    expect(got.recent.near.map((s) => s.rank)).toEqual([6, 7, 8, 9, 10]);
+    expect(net.calls.find((x) => x.path === 'recent_score_standing')!.body).toEqual({
+      snapshot_id: 8,
+      days: 30,
+      span: 2,
+    });
+    // The boards: the character ranked 42nd of all time and 8th of the last 30 days.
+    expect(boardOf(got.top!, got.near, got.me).standing).toBe(42);
+    expect(boardOf(got.recent.top!, got.recent.near, got.me).standing).toBe(8);
+
+    const noRecent = await loadStanding(
+      run,
+      5,
+      2,
+      server({
+        high_scores_page: () => ok(rows(1, 5)),
+        high_score_standing: () => ok(rows(40, 5)),
+        my_snapshots: () => ok([snapshotRow(run, { id: 42 })]),
+      }).deps,
+    );
+    expect(noRecent.top).toHaveLength(5);
+    expect(noRecent.near).toHaveLength(5);
+    expect(noRecent.recent).toEqual({ top: null, near: [] });
+
+    const noAllTime = await loadStanding(
+      run,
+      5,
+      2,
+      server({
+        recent_scores_page: () => ok(rows(1, 3)),
+        recent_score_standing: () => ok(rows(6, 5)),
+        my_snapshots: () => ok([snapshotRow(run, { id: 8 })]),
+      }).deps,
+    );
+    expect(noAllTime.top).toBeNull();
+    expect(noAllTime.recent.top).toHaveLength(3);
+    expect(noAllTime.recent.near).toHaveLength(5);
   });
 });

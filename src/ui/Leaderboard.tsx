@@ -131,11 +131,11 @@ export function LeaderboardView({ got }: { got: Standing | null }) {
 }
 
 /**
- * The high scores at the foot of a run's end screen: asked for when the screen opens (it opens again after every duel, so the
- * rating is fresh) and again once the character's post lands.
+ * The high scores at the foot of a run's end screen, the last 30 days' list above the all-time one: asked for when the screen
+ * opens (it opens again after every duel, so the rating is fresh) and again once the character's post lands.
  */
 export function Leaderboard({ run }: { run: RunState }) {
-  const [got, setGot] = useState<Standing | null>(null);
+  const [got, setGot] = useState<Awaited<ReturnType<typeof loadStanding>> | null>(null);
   const [posted, setPosted] = useState(postStatus(run).status === 'posted');
   useEffect(() => watchPost(() => setPosted(postStatus(run).status === 'posted')), [run]);
   useEffect(() => {
@@ -146,9 +146,15 @@ export function Leaderboard({ run }: { run: RunState }) {
     };
   }, [run, posted]);
   return (
-    <div class="board lf-panel" data-paint="panel">
-      <h3 class="lf-h">High scores</h3>
-      <LeaderboardView got={got} />
-    </div>
+    <>
+      <div class="board lf-panel" data-paint="panel">
+        <h3 class="lf-h">Last 30 days</h3>
+        <LeaderboardView got={got && { ...got.recent, me: got.me }} />
+      </div>
+      <div class="board lf-panel" data-paint="panel">
+        <h3 class="lf-h">All time</h3>
+        <LeaderboardView got={got} />
+      </div>
+    </>
   );
 }
