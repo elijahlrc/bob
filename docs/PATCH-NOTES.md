@@ -4,6 +4,16 @@ Player-facing notes, newest first, shown on the Patch notes screen of the main m
 would notice. Plain text: no markdown emphasis or code, no first person, no file names or internal terms, nothing that did not
 change, and our own names only. Dash bullets under plain headings.
 
+## 2026-12-04
+
+- About one map in fifteen holds an optional way down: up to seven harder floors held by the Lightless, a new faction, each with a new danger and a bigger prize, ending on a boss.
+- Monsters drop more items as levels rise, over twice as many by level 60, and salvage gives less Bone Dust per item to match.
+- An item rarity affix can now roll on helmets, gloves, boots, rings, amulets and belts.
+- The Knucklebone Man is no longer a stop: he now waits at the end of some maps, marked on the map's card, and reworks your gear for items found in that map.
+- Respites now offer three crafts drawn from your gear, each paid in Bone Dust, and one may be the new Reforge, which remakes an item for the current level.
+- The Quartermaster's gear is better and now and then unique, it sells three gems and two services a visit, and its relics cost six times as much.
+- The Surgeon's trades give about a third less, and the second and third trades of a visit fall off far more steeply.
+
 ## 2026-12-03
 
 - Every relic now has its own picture, shown on the Character tab, in relic picks and on each side of a duel's result.
