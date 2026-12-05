@@ -2,6 +2,18 @@
 
 Loose ends to come back to. Plans with milestones live in `docs/`; this is the short list.
 
+## The owner's list (2026-11-15)
+
+As the owner gave them; not yet planned.
+
+- **More interesting crafting.** It is currently too strong and too flat.
+- **Make sure players see Respite.**
+- **A better selection of gems** on offer.
+- **Make sure forcing some off-attribute skills is possible.**
+- **When a new skill tier unlocks, reward skills from that tier.**
+- **A rolling monthly high score** (added 2026-12-05).
+- **Show the next map's details as icons rather than text** (added 2026-12-05).
+
 ## Playtest notes (2026-11-08)
 
 The owner's notes from watching a playtest, as written. Taken one by one into [docs/PLAYTEST.md](docs/PLAYTEST.md).

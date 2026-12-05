@@ -3,6 +3,9 @@
 **The complete list of concepts and constraints is `CONSTRAINTS.md` (2026-10-20); where the two differ, it wins.** This
 file keeps the method notes and the state log (§7).
 
+**Changes the owner has queued for the next tree reset are in [`../NEXT-RESET.md`](../NEXT-RESET.md):** read it before a
+major edit and take its open items into the pass.
+
 Read this before touching `src/data/passives/`. It is the distilled result of the user's reviews during the 2026-10-19
 rebuild (three rejected drafts, one hand edit of theirs, then the pass that stuck). The brief in `C-brief.md` predates
 most of it and loses where they disagree. `D-network.md` has the numbers and the per-region detail.
