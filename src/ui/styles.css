@@ -1331,10 +1331,6 @@ svg.tree {
 .boss-offer-way {
   margin-bottom: 6px;
 }
-.btn.boss-go {
-  font-size: 16px;
-  border-color: #ffb070;
-}
 @media (max-width: 640px) {
   .boss-portrait {
     width: 120px;

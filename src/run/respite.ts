@@ -155,10 +155,11 @@ export function respiteMenu(run: RunState, slot: number): RespiteCraft[] {
   return r?.slot === slot && r.menu ? r.menu : drawMenu(run, slot);
 }
 
-/** Look at a Respite: its crafts are drawn and kept. */
+/** Enter a Respite: its crafts are drawn and kept, and it holds the level until the player rests. */
 export function viewRespite(run: RunState, slot: number): void {
   if (run.offers[slot]?.kind !== 'respite') return;
   const way = waysideOf(run);
+  if (way.stopVisit) return;
   if (way.respite?.slot === slot && way.respite.menu) return;
   way.respite = { slot, crafts: 0, menu: drawMenu(run, slot), made: [] };
 }

@@ -14,7 +14,6 @@ import {
   respiteMade,
   respiteMenu,
   respiteProblem,
-  respiteVisit,
   type RespiteCraft,
 } from '../run/respite';
 import { ItemCard, itemTitle, rarityClass } from './ItemCard';
@@ -82,25 +81,16 @@ function craftTitle(run: RunState, craft: RespiteCraft, it: Item): string {
 
 /**
  * The Respite (docs/STOPS.md): a few crafts on what the character wears, laid out once a visit, any of them made for Bone Dust,
- * then rest. A craft is made and shown at once. Resting refills life, mana, shield and the worn flasks, and passes the level;
- * before any craft, Back returns to camp.
+ * then rest. A craft is made and shown at once. Resting refills life, mana, shield and the worn flasks, and passes the level.
+ * Once entered it holds the level (docs/MAP-ICONS.md 2).
  */
-export function RespiteScreen({
-  c,
-  slot,
-  onBack,
-}: {
-  c: Controller;
-  slot: number;
-  onBack: () => void;
-}) {
+export function RespiteScreen({ c, slot }: { c: Controller; slot: number }) {
   const run = c.run!;
   const offer = run.offers[slot];
   useEffect(() => c.viewRespite(slot), [c, slot]);
   const [pick, setPick] = useState<number | null>(null);
   const [error, setError] = useState<string | null>(null);
   if (!offer || offer.kind !== 'respite') return null;
-  const visit = respiteVisit(run);
   const menu = respiteMenu(run, slot);
   const slotOf = new Map<number, EquipSlot>();
   for (const s of EQUIP_SLOTS) {
@@ -240,11 +230,6 @@ export function RespiteScreen({
         <button class="btn primary" onClick={() => c.startMap(slot)}>
           Rest and leave
         </button>
-        {!visit && (
-          <button class="btn" onClick={onBack}>
-            Back
-          </button>
-        )}
       </div>
     </div>
   );

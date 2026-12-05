@@ -26,7 +26,7 @@ import type { Vitals } from '../sim/types';
 import { CLASSES, classDef } from '../data/classes';
 import { botCamp } from './bot';
 import { settlePrimary } from './primary';
-import { takeStop, type StopChoice } from './stops';
+import { enterStop, leaveStop, takeStop, type StopChoice } from './stops';
 import { craftAtRespite, restAtRespite, viewRespite } from './respite';
 import { waysideOf } from './wayside';
 import {
@@ -787,10 +787,37 @@ export class Controller {
     return res;
   }
 
-  /** Look at a Respite (docs/STOPS.md): the crafts it lays out are drawn and kept for the level. Saved, not undoable. */
+  /**
+   * Enter a stop (docs/MAP-ICONS.md 2): from now on it holds the level until it is taken or left. Final, like a map, so the
+   * undo history goes.
+   */
+  enterStop(slot: number): CraftResult {
+    const run = this.run;
+    if (!run) return { ok: false, reason: 'no run' };
+    const res = enterStop(run, slot);
+    if (res.ok) this.undoStack = [];
+    this.changed();
+    return res;
+  }
+
+  /** Leave the stop entered in a slot with nothing taken: the level passes. */
+  leaveStop(slot: number): CraftResult {
+    const run = this.run;
+    if (!run) return { ok: false, reason: 'no run' };
+    const res = leaveStop(run, slot);
+    if (res.ok) this.undoStack = [];
+    this.changed();
+    return res;
+  }
+
+  /**
+   * Enter a Respite (docs/STOPS.md, docs/MAP-ICONS.md 2): the crafts it lays out are drawn and kept for the level, and it
+   * holds the level until the player rests. Final, like a map, so the undo history goes.
+   */
   viewRespite(slot: number): void {
     if (!this.run) return;
     viewRespite(this.run, slot);
+    if (waysideOf(this.run).respite?.slot === slot) this.undoStack = [];
     this.changed();
   }
 

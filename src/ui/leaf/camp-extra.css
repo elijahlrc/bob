@@ -278,20 +278,15 @@ html.leaf .boss-offer .affix {
 html.leaf .boss-offer .affix .muted {
   color: var(--dim);
 }
-html.leaf .btn.boss-go {
-  display: block;
-  align-self: center;
-  margin: 18px 0 0;
-  padding: 12px 30px 13px;
-  border: 0;
-  background: transparent;
-  font: 400 var(--head-size) / 1 var(--title-font);
-  font-size-adjust: none;
-  letter-spacing: 0;
-  color: var(--pearl);
+/* The boss's card is its own button (docs/MAP-ICONS.md 2): picked by a tap, entered by a second. */
+html.leaf .boss-offer {
+  width: 100%;
+  font: inherit;
+  text-align: inherit;
+  cursor: pointer;
 }
-html.leaf .btn.boss-go:hover {
-  background: transparent;
+html.leaf .boss-offer:hover {
+  filter: brightness(1.12);
 }
 
 /* The next boss, from five maps before it: a vermilion plaque, its warning in plain words. */

@@ -8,6 +8,8 @@ import { standingAffixes } from './reprieves';
 import { newRun, planFor, setMap, type RunState } from './run';
 import {
   buyRespec,
+  enterStop,
+  leaveStop,
   qmServices,
   relicBuyback,
   respecPrice,
@@ -160,7 +162,6 @@ describe("the Quartermaster's second pass (docs/STOPS.md step 3)", () => {
     const { run, slot } = withStop('quartermaster', 30);
     run.dust = 10_000;
     waysideOf(run).stopVisit = { slot, services: ['respec', 'order'] };
-    expect(visitLocked(waysideOf(run).stopVisit)).toBe(false);
     const price = respecPrice(run, slot);
     expect(buyRespec(run, slot).ok).toBe(true);
     expect(run.dust).toBe(10_000 - price);
@@ -170,6 +171,20 @@ describe("the Quartermaster's second pass (docs/STOPS.md step 3)", () => {
     expect(buyRespec(run, 2).ok).toBe(false);
     expect(takeStop(run, slot, { stop: 'quartermaster', buy: [] }).ok).toBe(true);
     expect(run.history.at(-1)).toMatchObject({ stop: 'quartermaster', crafts: 1 });
+  });
+
+  it('holds the level once entered, and leaving with nothing passes it', () => {
+    const { run, slot } = withStop('surgeon', 30);
+    run.offers[2] = makeStop(30, 2, 'shrine');
+    expect(leaveStop(run, slot).ok).toBe(false);
+    expect(enterStop(run, slot).ok).toBe(true);
+    expect(visitLocked(waysideOf(run).stopVisit)).toBe(true);
+    expect(enterStop(run, 2).ok).toBe(false);
+    const map = run.map;
+    expect(leaveStop(run, slot).ok).toBe(true);
+    expect(run.map).toBe(map + 1);
+    expect(run.history.at(-1)).toMatchObject({ status: 'stop', stop: 'surgeon' });
+    expect(waysideOf(run).stopVisit).toBeNull();
   });
 
   it('buys a refund point at a rising price, and buys a relic back for Dust', () => {

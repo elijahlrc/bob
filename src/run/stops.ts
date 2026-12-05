@@ -348,11 +348,10 @@ export function knuckleItems(run: RunState): Item[] {
 }
 
 /**
- * Whether a stop's visit holds the level (docs/ATTRITION.md): once a throw is made, the duel fought or a Quartermaster's service
- * paid for, leaving the stop passes the level, as the Respite does after a craft. A shade only drawn holds nothing.
+ * Whether a stop's visit holds the level: since 2026-12-05 every visit does, from the moment the stop is entered
+ * (`enterStop`; docs/MAP-ICONS.md 2): leaving it passes the level, as a Respite does.
  */
-export const visitLocked = (v: StopVisit | null): boolean =>
-  !!v && ((v.throws ?? 0) > 0 || !!v.duel || (v.paid ?? 0) > 0);
+export const visitLocked = (v: StopVisit | null): boolean => !!v;
 
 /** The throws made this visit at the stop in a slot. */
 const throwsAt = (run: RunState, slot: number): number => {
@@ -574,6 +573,39 @@ export function takeStop(run: RunState, slot: number, choice: StopChoice): Craft
       );
       break;
   }
+  passStop(run, slot, refill);
+  return { ok: true };
+}
+
+/**
+ * Enter the stop in a slot (docs/MAP-ICONS.md 2, the owner 2026-12-05): its visit begins, and with it the stop holds the
+ * level, so it cannot be backed out of; it ends when the stop is taken or left (`leaveStop`).
+ */
+export function enterStop(run: RunState, slot: number): CraftResult {
+  const offer = run.offers[slot];
+  if (run.phase !== 'camp' || offer?.kind !== 'stop') return fail('No such stop');
+  if (run.map >= TOTAL_MAPS) return fail('The last level has no stop');
+  const way = waysideOf(run);
+  if (way.stopVisit && way.stopVisit.slot !== slot) return fail('Another stop is open');
+  if (way.respite) return fail('The Respite is open');
+  way.stopVisit ??= { slot };
+  return { ok: true };
+}
+
+/** Leave the stop entered in a slot with nothing taken: the level passes as if it had been taken. */
+export function leaveStop(run: RunState, slot: number): CraftResult {
+  const offer = run.offers[slot];
+  if (run.phase !== 'camp' || offer?.kind !== 'stop') return fail('No such stop');
+  if (waysideOf(run).stopVisit?.slot !== slot) return fail('This stop is not open');
+  if (run.map >= TOTAL_MAPS) return fail('The last level has no stop');
+  passStop(run, slot, false);
+  return { ok: true };
+}
+
+/** The level passes at a stop: its record, the usual rest, the flasks refilled if the stop (or a relic) does, the next level. */
+function passStop(run: RunState, slot: number, refill: boolean): void {
+  const offer = run.offers[slot];
+  const way = waysideOf(run);
   run.history.push({
     map: run.map,
     areaLevel: run.map,
@@ -596,7 +628,6 @@ export function takeStop(run: RunState, slot: number, choice: StopChoice): Craft
   if (refill || heldReward(run, 'waystationCup') > 0)
     run.vitals = { ...run.vitals, flasks: refillWorn(run.build, run.vitals.flasks) };
   advanceLevel(run);
-  return { ok: true };
 }
 
 /** What a stop is called on a card or in a record. */

@@ -22,9 +22,6 @@ export type ConfirmOptions = {
   skipKey?: string;
 };
 
-/** The preference of the questions at camp that begin a map or a Respite (`skipKey`). */
-export const MAP_CONFIRM = 'confirm.map';
-
 /** Whether the player has asked not to be asked this (`skipKey`). */
 export const asksSkipped = (key: string): boolean => loadPref<boolean>(key, false) === true;
 

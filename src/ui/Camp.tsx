@@ -1,6 +1,5 @@
 import { loadShade } from '../rivals';
 import { shadeKey } from '../run/shades';
-import { visitLocked } from '../run/stops';
 import { DebugPanel } from './Debug';
 import type { ComponentChildren, RefObject } from 'preact';
 import { useEffect, useLayoutEffect, useMemo, useRef, useState } from 'preact/hooks';
@@ -20,7 +19,8 @@ import { chalkAdd, chalkOptions, chalkRemove } from '../run/craft';
 import { passivePoints, type RunState } from '../run/run';
 import { markSeen, unseenItems } from '../run/found';
 import { ask } from './Confirm';
-import { infoProps } from './info';
+import { infoProps, tapInfo } from './info';
+import { sfx } from './sound/engine';
 import { loadPref, savePref } from './prefs';
 import type { CondId } from '../mods/types';
 import { Items } from './Items';
@@ -104,15 +104,25 @@ function nextStep(tab: Tab, points: number, unseen?: Tab[]): Tab {
  * niche with a vermilion plaque hung over its arch, the boss's name and portrait, a short description, then the map that
  * leads to it.
  */
-function BossOffer({ c, o }: { c: Controller; o: OfferPreview }) {
+function BossOffer({ c, o, pick }: { c: Controller; o: OfferPreview; pick: Pick }) {
   const run = c.run!;
   const id = bossForMap(run.map)!;
   const boss = BOSSES[id];
   const name = boss.name[0].toUpperCase() + boss.name.slice(1);
   const t = themeDef(o.themeId);
+  const on = pick.picked === 0;
   return (
     <div class="boss-offer-wrap">
-      <div class="boss-offer" data-paint="panel" data-arch data-pearls data-foot>
+      <button
+        class={'boss-offer' + (on ? ' picked' : '')}
+        data-paint="panel"
+        data-field={on ? 'vermilion' : undefined}
+        data-arch
+        data-pearls
+        data-foot
+        aria-pressed={on}
+        onClick={() => (on ? void startGuarded(c, 0) : pick.set(0))}
+      >
         <div class="boss-offer-banner" data-paint="panel" data-thin data-field="bitumen">
           Boss · map {run.map}
           {id === 'unmaker' ? ' · the last' : ''}
@@ -122,7 +132,7 @@ function BossOffer({ c, o }: { c: Controller; o: OfferPreview }) {
         <BossCard boss={boss} />
         <div
           class="boss-offer-way"
-          {...infoProps(`${name} waits alone in an arena past its last room.`)}
+          {...tapInfo(`${name} waits alone in an arena past its last room.`)}
         >
           <strong>{t.name}</strong>, level {o.areaLevel}
         </div>
@@ -133,14 +143,21 @@ function BossOffer({ c, o }: { c: Controller; o: OfferPreview }) {
         />
         <OfferSpoils o={o} />
         <OfferPerils o={o} />
-        <button class="btn primary boss-go" onClick={() => void startGuarded(c, 0)}>
-          Face {boss.name}
-        </button>
-      </div>
+        {on && <EnterWord />}
+      </button>
       {(run.currency.chalk ?? 0) > 0 && <Chalk c={c} offer={0} />}
     </div>
   );
 }
+
+/**
+ * Which card of the Next map tab is picked (docs/MAP-ICONS.md 2): every choice, a map, the boss, a Respite or a stop, is
+ * entered by two taps on its card, the first picking it, the second entering it.
+ */
+type Pick = { picked: number | null; set: (i: number) => void };
+
+/** The word across a picked card, which is then its whole button. */
+const EnterWord = () => <span class="offer-start">Enter</span>;
 
 /** Wayfinder's Chalk on an offered map: add one of three affixes, or remove one (EXPANSION 8.2). */
 function Chalk({ c, offer }: { c: Controller; offer: number }) {
@@ -399,28 +416,24 @@ export function Camp({ c }: { c: Controller }) {
     // A tab opens at its top, not where the last one was scrolled to.
     if (bodyRef.current) bodyRef.current.scrollTop = 0;
   }, [tab]);
-  // The stop whose screen is open in the Next map tab (docs/WAYSIDE.md 5); nothing of it is saved until it is taken.
-  const [stopSlot, setStopSlot] = useState<number | null>(null);
-  // A new level has new offers: the screen open on the last one closes (else the next level's offer in the same place,
-  // a Respite or a stop, would open by itself).
-  useLayoutEffect(() => setStopSlot(null), [run?.map]);
-  // The map card picked to start (docs/MAP-ICONS.md 2): a press anywhere off it lets it go; a new level starts with none.
+  // The card picked to enter (docs/MAP-ICONS.md 2): a press anywhere off it lets it go; a new level starts with none.
   const [picked, setPicked] = useState<number | null>(null);
   useLayoutEffect(() => setPicked(null), [run?.map]);
   useEffect(() => {
     if (picked === null) return;
     const off = (e: PointerEvent) => {
-      if (!(e.target as Element | null)?.closest?.('.btn.theme.picked')) setPicked(null);
+      if (!(e.target as Element | null)?.closest?.('.picked')) setPicked(null);
     };
     window.addEventListener('pointerdown', off, true);
     return () => window.removeEventListener('pointerdown', off, true);
   }, [picked]);
-  // The Respite's screen (docs/ATTRITION.md) shares the slot; a visit with crafts made keeps it open until the player rests.
+  const pick: Pick = { picked, set: setPicked };
+  // A Respite or a stop once entered holds the level (docs/MAP-ICONS.md 2): its screen stays open, through a reload,
+  // until the player rests, takes the stop or leaves it.
   const visit = run ? waysideOf(run).respite : null;
-  const respiteSlot = visit ? visit.slot : stopSlot;
-  // A stop whose visit holds the level (a throw made, a duel fought) keeps its screen open until it is left.
+  const respiteSlot = visit ? visit.slot : null;
   const stopVisit = run ? waysideOf(run).stopVisit : null;
-  const openStop = stopVisit && visitLocked(stopVisit) ? stopVisit.slot : stopSlot;
+  const openStop = stopVisit ? stopVisit.slot : null;
   // The rivals stops on offer ask for their fallen player once (src/rivals.ts); their cards wait for the answer.
   useEffect(() => {
     if (!run) return;
@@ -567,27 +580,38 @@ export function Camp({ c }: { c: Controller }) {
         )}
       </div>
       {bossForMap(run.map) && run.offers.length === 1 ? (
-        <BossOffer c={c} o={offersFor(run)[0]} />
+        <BossOffer c={c} o={offersFor(run)[0]} pick={pick} />
       ) : (
         <div class="theme-choice">
           {offersFor(run).map((o, i) => {
+            // Every card is entered the same way (docs/MAP-ICONS.md 2): a tap picks it and makes the whole arch its
+            // Enter button; a tap on it then enters. A tap on an icon only shows its words.
+            const on = picked === i;
+            const pickable = (field: string | undefined, enter: () => void) => ({
+              'data-paint': 'panel',
+              'data-field': on ? 'vermilion' : field,
+              'data-arch': true,
+              'data-pearls': true,
+              'data-foot': true,
+              'aria-pressed': on,
+              onClick: () => (on ? enter() : setPicked(i)),
+            });
+            const entered = (res: { ok: boolean }) => {
+              if (!res.ok) sfx('denied');
+            };
             if (o.kind === 'respite')
               return (
                 <div key={o.id} class="theme-wrap">
                   <button
-                    class="btn theme respite"
-                    data-paint="panel"
-                    data-field="green"
-                    data-arch
-                    data-pearls
-                    data-foot
-                    onClick={() => setStopSlot(i)}
+                    class={'btn theme respite' + (on ? ' picked' : '')}
+                    {...pickable('green', () => c.viewRespite(i))}
                   >
                     <div class="theme-name">Respite</div>
                     <div class="muted">Level {o.areaLevel}</div>
                     <div class="affix">
                       A few crafts for Bone Dust, then rest and refill everything.
                     </div>
+                    {on && <EnterWord />}
                   </button>
                 </div>
               );
@@ -599,14 +623,9 @@ export function Camp({ c }: { c: Controller }) {
               return (
                 <div key={o.id} class="theme-wrap">
                   <button
-                    class="btn theme stop-card"
-                    data-paint="panel"
-                    data-field="porphyry"
-                    data-arch
-                    data-pearls
-                    data-foot
+                    class={'btn theme stop-card' + (on ? ' picked' : '')}
                     disabled={closed}
-                    onClick={() => setStopSlot(i)}
+                    {...pickable('porphyry', () => entered(c.enterStop(i)))}
                   >
                     <div class="theme-name">{d.name}</div>
                     <div class="muted">Level {o.areaLevel}</div>
@@ -618,25 +637,17 @@ export function Camp({ c }: { c: Controller }) {
                           ? st.why
                           : 'Asking the rivals list…'}
                     </div>
+                    {on && <EnterWord />}
                   </button>
                 </div>
               );
             }
             const t = themeDef(o.themeId);
-            // A tap picks the card and makes the whole arch its Start button; a tap on it then starts the map
-            // (docs/MAP-ICONS.md 2). A tap on an icon only shows its words.
-            const on = picked === i;
             return (
               <div key={o.id} class="theme-wrap">
                 <button
                   class={'btn theme' + (on ? ' picked' : '')}
-                  data-paint="panel"
-                  data-field={on ? 'vermilion' : undefined}
-                  data-arch
-                  data-pearls
-                  data-foot
-                  aria-pressed={on}
-                  onClick={() => (on ? void startGuarded(c, i) : setPicked(i))}
+                  {...pickable(undefined, () => void startGuarded(c, i))}
                 >
                   <div class="theme-name">{t.name}</div>
                   <div class="muted">
@@ -653,7 +664,7 @@ export function Camp({ c }: { c: Controller }) {
                     <OfferInfo o={o} boss={bossForMap(run.map) ?? undefined} more />
                   </div>
                   <OfferPerils o={o} />
-                  {on && <span class="offer-start">Start</span>}
+                  {on && <EnterWord />}
                 </button>
                 {(run.currency.chalk ?? 0) > 0 && o.kind === 'map' && <Chalk c={c} offer={i} />}
               </div>
@@ -755,9 +766,9 @@ export function Camp({ c }: { c: Controller }) {
       {t === 'next' && (
         <div class="camp-next camp-side-body">
           {openStop !== null && run.offers[openStop]?.kind === 'stop' ? (
-            <StopScreen c={c} slot={openStop} onBack={() => setStopSlot(null)} />
+            <StopScreen c={c} slot={openStop} />
           ) : respiteSlot !== null && run.offers[respiteSlot]?.kind === 'respite' ? (
-            <RespiteScreen c={c} slot={respiteSlot} onBack={() => setStopSlot(null)} />
+            <RespiteScreen c={c} slot={respiteSlot} />
           ) : (
             side
           )}

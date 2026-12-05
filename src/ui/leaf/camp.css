@@ -275,15 +275,16 @@ html.leaf .offer-perils .affix {
     min-height: 2lh;
   }
 }
-/* A picked card: the whole arch is its Start button, vermilion, its icons faint behind the word. */
-html.leaf .btn.theme.picked {
+/* A picked card (a map, the boss, a Respite, a stop): the whole arch is its Enter button, vermilion, its icons faint
+   behind the word. */
+html.leaf :is(.btn.theme, .boss-offer).picked {
   position: relative;
 }
-html.leaf .btn.theme.picked > :not(.offer-start) {
+html.leaf :is(.btn.theme, .boss-offer).picked > :not(.offer-start) {
   opacity: 0.28;
 }
 /* Its icons no longer take a tap: a tap anywhere on it starts the map. */
-html.leaf .btn.theme.picked * {
+html.leaf :is(.btn.theme, .boss-offer).picked * {
   pointer-events: none;
 }
 html.leaf .offer-start {

@@ -39,8 +39,14 @@ With three modifiers a card is a column of sentences; comparing three cards mean
 - **Taps, on desktop and phone alike:** a tap (or click) on an icon shows its words, as a hover does, and does nothing
   else. A tap on the card's background selects the card and turns the whole arch into a **Start** button; a second tap on
   it starts the map. A tap anywhere not on it deselects it.
+- **One way in for every choice** (the owner, 2026-12-05, after the build): a map, the boss, a Respite and a stop are
+  all entered the same way: the first tap picks the card, and the whole arch says **Enter**; the second tap enters. Once
+  entered, a Respite or a stop holds the level: no Back, through a reload too; a stop can be left with nothing taken
+  (Leave), which passes the level. The boss card is picked and entered like the others (its Face button is gone). No
+  question follows the second tap ("Enter this map?" is gone, with its setting); only starting a map with no usable
+  skill still asks.
 - **The armies and the damage bar** stay as they are.
-- **The boss card** keeps its layout (banner, portrait, brief, its own Face button), and what it shares with a map card
+- **The boss card** keeps its layout (banner, portrait, brief), and what it shares with a map card
   (the Knucklebone Man, the spoils and foes, the modifiers) becomes the same icon rows; a row it has nothing for (a boss
   map has no type or spread) stays blank. The **Respite** and **stop** cards stay as they are.
 - **The other places** the words appear (the HUD's top row, the first-map guard, Wayfinder's Chalk) keep their words.

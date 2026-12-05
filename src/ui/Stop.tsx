@@ -21,7 +21,6 @@ import {
   surgeonBlocker,
   surgeonMods,
   surgeonTrades,
-  visitLocked,
   visitShade,
 } from '../run/stops';
 import { shadeItems, shadeKey } from '../run/shades';
@@ -164,16 +163,11 @@ const plaque = (on: boolean) => ({
   'data-pk': on ? 'on' : '',
 });
 
-/** The screen of a stop the player has chosen (docs/WAYSIDE.md section 5): nothing is done until it is confirmed. */
-export function StopScreen({
-  c,
-  slot,
-  onBack,
-}: {
-  c: Controller;
-  slot: number;
-  onBack: () => void;
-}) {
+/**
+ * The screen of a stop the player has entered (docs/WAYSIDE.md section 5, docs/MAP-ICONS.md 2): it holds the level until
+ * the stop is taken with what was chosen there, or left with nothing.
+ */
+export function StopScreen({ c, slot }: { c: Controller; slot: number }) {
   const run = c.run!;
   const offer = run.offers[slot];
   if (!offer || offer.kind !== 'stop') return null;
@@ -196,7 +190,6 @@ export function StopScreen({
       c.act((r) => openShade(r, slot, status.shade));
   }, [rivals, status, slot]);
   const visit = waysideOf(run).stopVisit;
-  const locked = visitLocked(visit) && visit!.slot === slot;
   const duel = visit?.slot === slot ? visit.duel : undefined;
 
   let choice: StopChoice | null = null;
@@ -211,6 +204,11 @@ export function StopScreen({
     choice = { stop: 'enviousDead', itemUid, relic: relic ?? undefined };
   if (offer.stop === 'remains' && itemUid !== null) choice = { stop: 'remains', itemUid };
   const problem = choice ? stopProblem(run, slot, choice) : 'Choose first';
+  // Where taking the stop is only leaving it (its work done during the visit, or nothing bought), its button says so.
+  const leaves =
+    offer.stop === 'knucklebone' ||
+    (offer.stop === 'enviousDead' && duel !== 'won') ||
+    (offer.stop === 'quartermaster' && !cart.length && !refill);
 
   const take = () => {
     if (!choice) return;
@@ -221,7 +219,14 @@ export function StopScreen({
     if (!res.ok) {
       sfx('denied');
       setError(res.reason);
-    } else onBack();
+    }
+  };
+  const leave = () => {
+    const res = c.leaveStop(slot);
+    if (!res.ok) {
+      sfx('denied');
+      setError(res.reason);
+    }
   };
 
   return (
@@ -302,9 +307,7 @@ export function StopScreen({
             onClick={take}
             title={problem ?? ''}
           >
-            {offer.stop === 'knucklebone' ||
-            (offer.stop === 'enviousDead' && duel !== 'won') ||
-            (offer.stop === 'quartermaster' && locked && !cart.length && !refill)
+            {leaves
               ? 'Leave'
               : offer.stop === 'enviousDead'
                 ? 'Take them'
@@ -313,9 +316,10 @@ export function StopScreen({
                   : `Take ${def.name}`}
           </button>
         )}
-        {!locked && (
-          <button class="btn" onClick={onBack}>
-            Back
+        {/* Leaving with nothing taken passes the level (the owner, 2026-12-05): a stop can be a trade not worth making. */}
+        {(!leaves || (offer.stop === 'enviousDead' && !duel)) && (
+          <button class="btn" onClick={leave}>
+            Leave
           </button>
         )}
       </div>
