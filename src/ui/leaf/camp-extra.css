@@ -11,6 +11,8 @@ html.leaf .reward-modal {
   display: flex;
   flex-direction: column;
   background: #0b0805b8;
+  /* Over a map (the Descent's choice and its prize) it sits inside the HUD, which lets taps through to the map. */
+  pointer-events: auto;
 }
 html.leaf .reward-scroll {
   flex: 1;
