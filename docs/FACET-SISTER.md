@@ -55,7 +55,7 @@ the off-attribute and new-tier items were part of the pitch and are left to thei
   should take the map's finds for salvage, as the Knucklebone Man takes them into the bag, is the owner's call.
 - **On a phone** the filter buttons fill the first screen and the gem list sits below them, scrolling inside the scrolling
   screen; the tags may want one row that scrolls sideways.
-- **Her screen's words** are a first draft: the flavour line under her name, the line she says when she sells.
+- **Her screen's words** are a first draft: the line she says when she sells.
 - **The painting's finishing pass** is a first pass (section 5); her eyes, the face gems and the robe wait for the owner.
 - **The break's sound:** it plays the find sound for now; a shatter of its own is the owner's call, by ear (docs/AUDIO.md).
 - **A third gem of one colour:** her face has two of each; a third breaks a gem of another colour, while the gem laid in

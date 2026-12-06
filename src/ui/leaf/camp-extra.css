@@ -573,6 +573,439 @@ html.leaf .knuckle-portrait {
   }
 }
 
+/* His screen since 2026-12-06 (docs/LOOT.md 2d): the gear to choose on the left, what he does and what came of it on the
+   right with his painting; on a narrow screen the ten slots are buttons beside his painting, the chosen piece's card
+   under them. The rules above stay for the Facet Sister, who still has the first layout. */
+html.leaf .reward.kb :is(.kb-card, .kb-opt, .kb-row, .kb-slot, .kb-ln, .kb-outcome) {
+  box-sizing: border-box;
+}
+html.leaf .reward.kb {
+  width: min(100%, 1280px);
+  gap: 10px;
+}
+/* On a wide screen the panel fills the veil's height (stretched, not centred), so the gear grid is one screen. */
+html.leaf .reward.kb.wide {
+  margin: 0 auto;
+  min-height: 0;
+  padding: 20px 24px 22px;
+}
+html.leaf .kb-body {
+  flex: 1;
+  min-height: 0;
+  width: 100%;
+  display: grid;
+  grid-template-columns: minmax(0, 3fr) minmax(380px, 2fr);
+}
+html.leaf .kb-body.narrow {
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+  max-width: 640px;
+}
+html.leaf .kb-sub {
+  font: 400 24px / 1 var(--title-font);
+  color: var(--gold-hi);
+  text-shadow: var(--text-shadow);
+  margin: 2px 0 8px;
+}
+html.leaf .kb-sub small {
+  font-family: var(--font);
+  font-size: var(--size);
+  color: var(--pearl);
+}
+html.leaf .kb-nowrap {
+  white-space: nowrap;
+}
+html.leaf .kb-why {
+  color: var(--madder);
+}
+html.leaf .kb-hint {
+  padding: 6px 10px;
+  border: 1px dashed rgba(226, 198, 129, 0.5);
+  background: rgba(12, 17, 41, 0.55);
+}
+html.leaf .kb-flav {
+  font-style: italic;
+}
+html.leaf .kb-said {
+  color: #fff1d0;
+  font-style: italic;
+}
+
+/* The gear: ten cards of one size in fixed places, two columns of five. */
+html.leaf .kb-pick {
+  min-height: 0;
+  display: flex;
+  flex-direction: column;
+  padding-right: 16px;
+  border-right: 3px solid var(--gold);
+  box-shadow: 1px 0 0 var(--ink);
+}
+html.leaf .kb-grid {
+  flex: 1;
+  min-height: 0;
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  grid-template-rows: repeat(5, minmax(0, 1fr));
+  grid-auto-flow: column;
+  gap: 8px 10px;
+}
+html.leaf .kb-card {
+  display: flex;
+  flex-direction: column;
+  justify-content: flex-start;
+  min-width: 0;
+  min-height: 0;
+  overflow: hidden;
+  padding: 6px 12px;
+  border: 0;
+  border-radius: 0;
+  background-color: transparent;
+  font: inherit;
+  line-height: 1.2;
+  color: var(--pearl);
+  text-align: left;
+  text-shadow: var(--text-shadow);
+}
+html.leaf button.kb-card {
+  cursor: pointer;
+}
+html.leaf button.kb-card:hover:not(.sel) {
+  filter: brightness(1.15);
+}
+html.leaf .kb-card.off {
+  opacity: 0.6;
+}
+html.leaf .kb-card.empty {
+  border: 3px dashed rgba(192, 157, 78, 0.6);
+  background: rgba(12, 17, 41, 0.45);
+}
+html.leaf .kb-card.full {
+  overflow: visible;
+  padding: 12px 16px;
+}
+/* A chosen card's rim is thicker. */
+html.leaf .kb-card.sel {
+  padding-top: 9px;
+}
+html.leaf .kb-card.picking {
+  position: relative;
+  z-index: 3;
+  align-self: start;
+  height: max-content;
+  min-height: 100%;
+  overflow: visible;
+  padding-bottom: 12px;
+  box-shadow: 0 6px 18px rgba(11, 8, 5, 0.7);
+}
+html.leaf .kb-card.picking.up {
+  align-self: end;
+}
+html.leaf .kb-card.picking .kb-lines {
+  display: block;
+  overflow: visible;
+}
+html.leaf .kb-card-top {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  gap: 8px;
+}
+html.leaf .kb-card-name {
+  font-weight: 600;
+  min-width: 0;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+html.leaf .kb-card-name.normal {
+  color: var(--pearl);
+}
+html.leaf .kb-card.full .kb-card-name {
+  white-space: normal;
+}
+html.leaf .kb-card-right {
+  flex: none;
+  display: flex;
+  gap: 8px;
+  align-items: center;
+}
+html.leaf .kb-card-slot {
+  flex: none;
+  color: var(--dim);
+  letter-spacing: 0.04em;
+}
+html.leaf .kb-card-base {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 0 14px;
+}
+html.leaf :is(.kb-card, .kb-slot) .ic-stone {
+  width: 16px;
+  height: 16px;
+}
+html.leaf .kb-lines {
+  margin-top: 3px;
+  padding-top: 2px;
+  border-top: 2px dotted rgba(226, 198, 129, 0.45);
+  min-width: 0;
+}
+html.leaf .kb-ln {
+  display: flex;
+  justify-content: space-between;
+  align-items: baseline;
+  gap: 8px;
+  width: 100%;
+  padding: 0;
+  border: 0;
+  background: none;
+  font: inherit;
+  line-height: 1.2;
+  color: inherit;
+  text-align: left;
+  text-shadow: inherit;
+}
+html.leaf .kb-card:not(.full) .kb-lines {
+  flex: 1;
+  min-height: 0;
+  display: flex;
+  flex-flow: column wrap;
+  align-content: flex-start;
+  overflow: hidden;
+}
+html.leaf .kb-card:not(.full) .kb-ln {
+  flex: none;
+}
+html.leaf .kb-card:not(.full) .kb-ln > span:first-child {
+  min-width: 0;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+html.leaf .kb-ln.imp {
+  color: var(--muted);
+}
+html.leaf .kb-tier {
+  flex: none;
+  color: var(--dim);
+}
+html.leaf .kb-ln.diff {
+  background: rgba(226, 198, 129, 0.22);
+  outline: 1px solid rgba(243, 217, 140, 0.7);
+  color: #fff4d6;
+}
+html.leaf .kb-ln.pickable {
+  cursor: pointer;
+  margin: 2px 0;
+  padding: 1px 4px;
+  background: rgba(243, 217, 140, 0.1);
+  outline: 1px dashed rgba(243, 217, 140, 0.55);
+}
+html.leaf .kb-ln.pickable.chosen {
+  background: rgba(243, 217, 140, 0.3);
+  outline: 2px solid var(--gold-hi);
+}
+
+/* His zone: his painting and the piece chosen, then what he does, the affix, the payment; the buttons stay at its foot. */
+html.leaf .kb-act {
+  min-height: 0;
+  min-width: 0;
+  display: flex;
+  flex-direction: column;
+}
+html.leaf .kb-act-body {
+  flex: 1;
+  min-height: 0;
+  overflow-x: hidden;
+  overflow-y: auto;
+  overscroll-behavior: contain;
+  padding: 0 4px 12px 18px;
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+}
+html.leaf .kb-foot {
+  flex: none;
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 10px;
+  padding: 12px 0 0 18px;
+  border-top: 3px solid var(--gold);
+}
+html.leaf .kb-go {
+  margin-left: auto;
+}
+html.leaf .kb-him {
+  display: flex;
+  gap: 14px;
+  align-items: flex-start;
+}
+html.leaf .kb-him .knuckle-portrait {
+  flex: none;
+  height: 190px;
+}
+html.leaf .kb-him-text {
+  flex: 1;
+  min-width: 0;
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+  padding-top: 4px;
+}
+html.leaf .kb-picked {
+  font-weight: 600;
+  font-size: 21px;
+  line-height: 1.15;
+}
+html.leaf .kb-menu,
+html.leaf .kb-rows {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+}
+html.leaf .kb-opt,
+html.leaf .kb-row {
+  display: flex;
+  flex-direction: column;
+  align-items: stretch;
+  gap: 2px;
+  width: 100%;
+  min-width: 0;
+  padding: 8px 14px;
+  border: 0;
+  border-radius: 0;
+  background-color: transparent;
+  font: inherit;
+  color: var(--pearl);
+  text-align: left;
+  text-shadow: var(--text-shadow);
+}
+html.leaf button:is(.kb-opt, .kb-row) {
+  cursor: pointer;
+}
+html.leaf button:is(.kb-opt, .kb-row):hover:not(.sel):not(:disabled) {
+  filter: brightness(1.15);
+}
+html.leaf .kb-opt.off {
+  opacity: 0.75;
+  cursor: default;
+}
+html.leaf .kb-opt-top {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: space-between;
+  align-items: baseline;
+  gap: 10px;
+}
+html.leaf .kb-opt-name,
+html.leaf .kb-row-name {
+  font-weight: 600;
+}
+html.leaf .kb-row-name.normal {
+  color: var(--pearl);
+}
+html.leaf .kb-opt-price {
+  min-width: 0;
+  margin-left: auto;
+  color: var(--gold-hi);
+  text-align: right;
+}
+html.leaf .kb-finds {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 4px 12px;
+  margin-top: 10px;
+}
+html.leaf .kb-outcome {
+  padding: 8px 14px;
+}
+html.leaf .kb-was {
+  color: var(--muted);
+  text-decoration: line-through;
+  text-decoration-color: rgba(220, 161, 150, 0.7);
+}
+html.leaf .kb-now {
+  color: var(--gain);
+}
+
+/* A narrow screen: the slots beside his painting. The page scrolls; the buttons stay at the bottom of the screen. */
+html.leaf .kb-top {
+  display: flex;
+  gap: 10px;
+  align-items: flex-start;
+}
+html.leaf .kb-top .knuckle-portrait {
+  flex: none;
+  height: 200px;
+}
+html.leaf .kb-slots {
+  flex: 1;
+  min-width: 0;
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  grid-auto-rows: 1fr;
+  gap: 6px;
+}
+html.leaf .kb-slot {
+  min-height: 36px;
+  min-width: 0;
+  padding: 3px 6px;
+  border: 0;
+  border-radius: 0;
+  background-color: transparent;
+  font: inherit;
+  font-weight: 600;
+  color: var(--pearl);
+  text-shadow: var(--text-shadow);
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  line-height: 1.05;
+  cursor: pointer;
+}
+html.leaf .kb-slot.magic {
+  color: #b9cbe6;
+}
+html.leaf .kb-slot.rare {
+  color: var(--gold-hi);
+}
+html.leaf .kb-slot.unique {
+  color: #ffa040;
+}
+html.leaf .kb-slot:disabled {
+  opacity: 0.55;
+  cursor: default;
+}
+html.leaf .kb-slot.empty {
+  outline: 2px dashed rgba(192, 157, 78, 0.6);
+  outline-offset: -2px;
+  color: var(--dim);
+}
+html.leaf .kb-slot.changed {
+  box-shadow: 0 0 0 3px rgba(163, 210, 147, 0.6);
+}
+html.leaf .kb-body.narrow .kb-flav {
+  text-align: center;
+}
+html.leaf .kb-body.narrow .kb-act-body {
+  overflow: visible;
+  padding: 0;
+}
+/* Sticky past the veil's padding, so nothing shows under it. */
+html.leaf .kb-body.narrow .kb-foot {
+  position: sticky;
+  bottom: -16px;
+  padding: 10px 0 16px;
+  background: #5c2d48;
+}
+html.leaf .kb-body.narrow .kb-foot .kb-why {
+  flex-basis: 100%;
+  order: -1;
+}
+
 /* The Facet Sister's screen (docs/FACET-SISTER.md): the Knucklebone Man's layout, her gems a scrolling list of names in
    their attribute's colour. */
 html.leaf .sister-terms {

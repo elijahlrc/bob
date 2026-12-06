@@ -1,9 +1,18 @@
-import { AFFIX_PRICE, TIER_PRICE, type GambleFall, type KnuckleOption } from '../data/knucklebone';
+import {
+  ADD_PRICE,
+  AFFIX_PRICE,
+  TIER_PRICE,
+  type GambleFall,
+  type KnuckleOption,
+} from '../data/knucklebone';
 import { itemBase } from '../data/bases';
-import { EQUIP_SLOTS, type Item } from '../data/types';
+import { EQUIP_SLOTS, type Item, type Rarity } from '../data/types';
 import { socketLimit } from '../gen/loot';
 import {
+  addKinds,
   gambleItem,
+  knuckleAdd,
+  rarityAfterAdd,
   rerollAffix,
   rerollLevel,
   rerollSockets,
@@ -20,7 +29,7 @@ import type { MapResult } from '../sim/runMap';
 /**
  * The Knucklebone Man in maps (docs/LOOT.md): met on a cleared map that holds him, before the way out, and paid with items
  * found in that map. `run.knuckle` holds the meeting: the map it is on, the area level of the map (the level his crafts
- * reach), the map's finds (which he works on and which may pay), the finds he has worked on (which no longer pay), the socket
+ * reach), the map's finds (which pay), the finds he worked on in an older meeting (which no longer pay), the socket
  * re-rolls made so far (each costs one find more than the last) and the crafts made, for the map's record.
  *
  * A meeting of an older save (no `crafts`) was held at camp after its map, on the level after it; it is let finish there.
@@ -36,7 +45,7 @@ export type KnuckleMeeting = {
 
 /**
  * A cleared map that held him (the controller, before the map closes): the map's finds go to the bag now, so that he can
- * work on them and be paid with them, and the meeting opens. False when the map did not hold him.
+ * be paid with them, and the meeting opens. False when the map did not hold him.
  */
 export function meetKnucklebone(run: RunState, res: MapResult, offer: MapOffer): boolean {
   if (res.status !== 'cleared' || !holdsKnucklebone(run.seed, run.map, offer)) return false;
@@ -63,18 +72,16 @@ export function leaveKnucklebone(run: RunState): void {
 const atCamp = (k: KnuckleMeeting): boolean => k.crafts === undefined;
 
 /**
- * The items he can work on (the owner, 2026-12-05): those worn and those found in the map, never a unique or a sealed item.
- * (At an older save's camp meeting, worn and carried, as it was then.)
+ * The items he can work on (the owner, 2026-12-06, docs/LOOT.md 2d): those worn, never a unique or a sealed item. The map's
+ * finds only pay.
  */
 export function knuckleTargets(run: RunState): Item[] {
-  const k = run.knuckle;
-  const worn = EQUIP_SLOTS.map((s) => run.build.equipment[s]).filter((x): x is Item => !!x);
-  const mapFinds = new Set([...(k?.finds ?? []), ...(k?.worked ?? [])]);
-  const carried = run.inventory.filter(
-    (x): x is Item => x.kind === 'item' && (!k || atCamp(k) || mapFinds.has(x.uid)),
+  return EQUIP_SLOTS.map((s) => run.build.equipment[s]).filter(
+    (x): x is Item => !!x && !x.uniqueId && !x.sealed,
   );
-  return [...worn, ...carried].filter((it) => !it.uniqueId && !it.sealed);
 }
+
+const RANK: Record<Rarity, number> = { normal: 0, magic: 1, rare: 2, unique: 3 };
 
 /** What an option costs on an item: how many finds, and which finds may pay. */
 export function knucklePrice(
@@ -85,6 +92,16 @@ export function knucklePrice(
   const k = run.knuckle;
   const rarity = (n: number) => `${n} ${target.rarity} item${n > 1 ? 's' : ''}`;
   switch (option) {
+    case 'add': {
+      // By the affix it makes, in finds of the rarity the item will have, or rarer.
+      const becomes = rarityAfterAdd(target);
+      const count = ADD_PRICE[target.affixes.length + 1] ?? ADD_PRICE[ADD_PRICE.length - 1];
+      return {
+        count,
+        fits: (f) => RANK[f.rarity] >= RANK[becomes],
+        what: `${count} ${becomes} item${count > 1 ? 's' : ''} or rarer`,
+      };
+    }
     case 'affix':
       return {
         count: AFFIX_PRICE,
@@ -133,6 +150,8 @@ export function knuckleProblem(run: RunState, option: KnuckleOption, target: Ite
   if (target.sealed) return 'A sealed item can never be changed';
   if ((option === 'affix' || option === 'tier') && !target.affixes.length)
     return 'It has no affix to re-roll';
+  if (option === 'add' && !addKinds(target, rerollLevel(run, target)).length)
+    return 'It has no room for another affix';
   if (option === 'sockets' && socketLimit(itemBase(target.baseId), rerollLevel(run, target)) <= 0)
     return 'It takes no sockets';
   const { count, what } = knucklePrice(run, option, target);
@@ -142,7 +161,7 @@ export function knuckleProblem(run: RunState, option: KnuckleOption, target: Ite
 
 /** Whether anything at all can be done: some item, some option, and finds enough to pay. */
 export function knuckleHasAny(run: RunState): boolean {
-  const opts: KnuckleOption[] = ['affix', 'tier', 'sockets', 'gamble'];
+  const opts: KnuckleOption[] = ['add', 'affix', 'tier', 'sockets', 'gamble'];
   return knuckleTargets(run).some((t) => opts.some((o) => knuckleProblem(run, o, t) === null));
 }
 
@@ -173,7 +192,8 @@ export function knuckleCraft(
     return { ok: false, reason: 'Choose an affix' };
   // The craft first: a refusal must not cost the finds.
   let res: CraftResult & { fall?: GambleFall };
-  if (option === 'affix') res = rerollAffix(run, targetUid, familyId!);
+  if (option === 'add') res = knuckleAdd(run, targetUid);
+  else if (option === 'affix') res = rerollAffix(run, targetUid, familyId!);
   else if (option === 'tier') res = rerollTier(run, targetUid, familyId!);
   else if (option === 'sockets') res = rerollSockets(run, targetUid);
   else

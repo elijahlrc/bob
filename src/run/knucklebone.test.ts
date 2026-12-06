@@ -9,6 +9,8 @@ import {
   knuckleCraft,
   knuckleFinds,
   knuckleMeeting,
+  knucklePrice,
+  knuckleProblem,
   knuckleTargets,
   meetKnucklebone,
 } from './knucklebone';
@@ -52,32 +54,35 @@ function meeting() {
 describe('the Knucklebone Man on the cleared map (docs/LOOT.md)', () => {
   afterEach(() => forceKnucklebone(false));
 
-  it('works on what is worn and what the map dropped, never on what was carried before', () => {
+  it('works on what is worn, never on a find or what was carried before', () => {
     const { run, old, finds, offer, res } = meeting();
     expect(meetKnucklebone(run, res, offer)).toBe(true);
     expect(knuckleMeeting(run)).not.toBeNull();
     const targets = knuckleTargets(run).map((t) => t.uid);
-    for (const f of finds) expect(targets).toContain(f.uid);
+    for (const f of finds) expect(targets).not.toContain(f.uid);
     expect(targets).not.toContain(old.uid);
     const worn = EQUIP_SLOTS.map((s) => run.build.equipment[s]).filter(
       (x): x is Item => !!x && !x.uniqueId && !x.sealed,
     );
-    for (const w of worn) expect(targets).toContain(w.uid);
-    expect(targets).toHaveLength(finds.length + worn.length);
+    expect(targets.sort()).toEqual(worn.map((w) => w.uid).sort());
   });
 
-  it('a find he works on stays his to work on but no longer pays; the map keeps its finds once and records the crafts', () => {
-    const { run, finds, offer, res } = meeting();
+  it('the finds pay for a craft on a worn piece; the map keeps the rest once and records the crafts', () => {
+    const { run, offer, res } = meeting();
     meetKnucklebone(run, res, offer);
-    const [a, b] = finds;
-    const family = a.affixes[0].family;
-    const made = knuckleCraft(run, 'affix', a.uid, family, [b.uid]);
+    const target = knuckleTargets(run).find((t) => !knuckleProblem(run, 'add', t))!;
+    const { count } = knucklePrice(run, 'add', target);
+    const pay = knuckleFinds(run, 'add', target)
+      .slice(0, count)
+      .map((f) => f.uid);
+    const slot = EQUIP_SLOTS.find((s) => run.build.equipment[s]?.uid === target.uid)!;
+    const made = knuckleCraft(run, 'add', target.uid, null, pay);
     expect(made.ok).toBe(true);
-    expect(knuckleTargets(run).map((t) => t.uid)).toContain(a.uid);
-    expect(knuckleFinds(run, 'affix', finds[2]).map((f) => f.uid)).not.toContain(a.uid);
-    const count = run.inventory.length;
+    expect(run.build.equipment[slot]!.affixes.length).toBe(target.affixes.length + 1);
+    for (const uid of pay) expect(run.inventory.some((x) => x.uid === uid)).toBe(false);
+    const count2 = run.inventory.length;
     finishMap(run, res);
-    expect(run.inventory).toHaveLength(count);
+    expect(run.inventory).toHaveLength(count2);
     expect(run.knuckle).toBeUndefined();
     expect(run.history[run.history.length - 1].knuckle).toBe(1);
   });

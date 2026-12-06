@@ -2,6 +2,8 @@
 
 - The design spec is [docs/DESIGN.md](docs/DESIGN.md), and it is authoritative. Progress is tracked in
   `docs/PROGRESS.md`. Record any decision the spec doesn't cover in DESIGN.md Appendix A.
+- **Docs describe what is** (the owner, 2026-12-06): when something is removed or replaced, delete it from the docs
+  rather than noting that it was cut, what it used to be or what it replaces; git keeps the history.
 - **IP policy (DESIGN.md §3):**
   - Never copy or translate **code** from the reference data's tool or any other project.
   - The reference wiki and the reference data may be consulted, and scripts may draft entries from them (revised
@@ -108,7 +110,9 @@
   words as it takes. Never say what a level, stop or feature does _not_ do ("no loot, no XP"), restate what the UI already
   shows, or explain the obvious. One short line beats a paragraph. Check new text against this before adding it.
   **Voice** (the owner, 2026-10-23): names, headings and flavour may be overwrought, Diablo-style hellfire about souls and
-  damnation ("Duel for your damned soul's fate"); rules text stays plain. Privacy text says "No personal information is
+  damnation ("Duel for your damned soul's fate"); rules text stays plain. **Flavour text goes past the owner first** (2026-12-06): never add or change a
+  flavour line (a subtitle, a character's words, a name's tagline) in the game without showing it to the owner and
+  waiting for their edit; unedited it reads trite and machine-written. Privacy text says "No personal information is
   collected", never a list of what is not. Loose ends of this kind are in [TODO.md](TODO.md).
 - **Architecture boundaries (§14.2):**
   - `core`, `data`, `mods`, `calc`, `gen`, `sim` and `run` are headless: no Phaser, Preact or DOM.

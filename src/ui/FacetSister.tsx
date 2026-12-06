@@ -87,9 +87,6 @@ export function SisterMeet({ c }: { c: Controller }) {
           <h2 id="sister-head" class="lf-h" {...infoProps(GLOSSARY.sister)}>
             The Facet Sister
           </h2>
-          <div class="reward-sub">
-            Every stone in her face was a saint's last prayer. Name one, and she tears it out.
-          </div>
           <div class="knuckle-row">
             <div class="knuckle-figure">
               <SisterPortrait hues={hues} />

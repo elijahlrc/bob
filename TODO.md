@@ -14,6 +14,10 @@ As the owner gave them; not yet planned.
 
 ## Writing
 
+- **A pass over all the flavour text, with the owner** (2026-12-06). Much of it reads trite and machine-written. Gather
+  every line into one list for the owner to edit: the stops' subtitles (`flavour` in `src/data/stops.ts`), what the
+  Knucklebone Man and the Facet Sister say (`src/ui/Knucklebone.tsx`, `src/ui/FacetSister.tsx`), the unique lines and the
+  class blurbs below, and any other subtitles and taglines. New lines go in only after the owner's edit (CLAUDE.md).
 - **Rewrite the class blurbs** (`style` in `src/data/classes.ts`). All six are plain weapon descriptions ("Two daggers, quick
   and close."). They should say how each class feels to play, in the game's voice.
 - **Spread the overwrought voice.** "Duel for your damned soul's fate" (`DUEL_TITLE`, `src/ui/Rivals.tsx`) is the tone we want:

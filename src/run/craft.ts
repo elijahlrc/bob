@@ -113,7 +113,7 @@ function slotCounts(affixes: AffixRoll[]): { prefix: number; suffix: number } {
 }
 
 /** The rarity an item has after gaining one more affix. */
-function rarityAfterAdd(it: Item): Rarity {
+export function rarityAfterAdd(it: Item): Rarity {
   if (it.rarity === 'rare' || (it.rarity === 'magic' && it.affixes.length >= 2)) return 'rare';
   return 'magic';
 }
@@ -406,6 +406,65 @@ export function rerollTier(run: RunState, itemUid: number, familyId: string): Cr
   run.craftSeq++;
   const tier = tiers[rng.weightedIndex(tiers.map((t) => t.weight))];
   replace(run, loc, retiered(it, familyId, tier, rng));
+  return OK;
+}
+
+/**
+ * The kinds of affix he could add to an item at a level: a prefix or a suffix where the item, at the rarity it will have,
+ * has room for one and some family of that kind fits it.
+ */
+export function addKinds(it: Item, level: number): ('prefix' | 'suffix')[] {
+  if (it.uniqueId || it.sealed) return [];
+  const rarity = rarityAfterAdd(it);
+  const cap = rarity === 'rare' ? 3 : 1;
+  const c = slotCounts(it.affixes);
+  const tags = itemTags(itemBase(it.baseId));
+  const used = new Set(it.affixes.map((a) => a.family));
+  return (['prefix', 'suffix'] as const).filter(
+    (t) =>
+      c[t] < cap &&
+      FAMILIES.some(
+        (f) =>
+          f.type === t &&
+          !used.has(f.id) &&
+          eligible(f, tags, rarity) &&
+          f.tiers.some((x) => x.minIlvl <= level),
+      ),
+  );
+}
+
+/**
+ * Add an affix (docs/LOOT.md 2d): a random affix of any tier the level allows, weighed as a drop's, of a kind the item has
+ * room for (a prefix or a suffix at even odds where both fit). A normal item becomes magic, a magic item rare (a rare name).
+ */
+export function knuckleAdd(run: RunState, itemUid: number): CraftResult {
+  const loc = locate(run, itemUid);
+  if (!loc) return fail('No such item');
+  const it = loc.item;
+  const no = knuckleRefuses(it);
+  if (no) return fail(no);
+  const level = rerollLevel(run, it);
+  const kinds = addKinds(it, level);
+  if (!kinds.length) return fail('It has no room for another affix');
+  const rng = craftRng(run);
+  const used = new Set(it.affixes.map((a) => a.family));
+  const base = itemBase(it.baseId);
+  const first = rng.pick(kinds);
+  const roll =
+    rollAffix(rng, base, level, rarityAfterAdd(it), first, used) ??
+    (kinds.length > 1
+      ? rollAffix(
+          rng,
+          base,
+          level,
+          rarityAfterAdd(it),
+          first === 'prefix' ? 'suffix' : 'prefix',
+          used,
+        )
+      : null);
+  if (!roll) return fail('No affix fits this item');
+  run.craftSeq++;
+  replace(run, loc, withAffix(it, roll, rng));
   return OK;
 }
 

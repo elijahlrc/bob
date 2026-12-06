@@ -55,8 +55,7 @@ in that map**:
 
 The tiers a re-roll may reach are the **level played's**, as his throws do today, so a kept item stays worth keeping.
 
-- **What he works on:** the items worn and the items found in that map, never a unique (the owner, 2026-12-05: not what
-  was carried before the map).
+- **What he works on:** the items worn, never a unique (the owner, 2026-12-06, 2d).
 - **Paying:** the player picks which finds to give up.
 - **A map that dropped nothing he takes:** he has nothing to offer, and the player goes on to camp.
 - **The gamble's strong rare** leans as the Quartermaster's gear does (more affixes, better tiers, nothing promised); on a
@@ -80,9 +79,8 @@ The tiers a re-roll may reach are the **level played's**, as his throws do today
   no longer comes up (weight 0, kept for old saves). The Debug panel puts him in every map.
 - **The meeting** (`src/run/knucklebone.ts`, `src/ui/Knucklebone.tsx`): on the cleared map, before the way out, as the
   Descent's choice waits (the controller's `knuckleWait`; the reward pick comes after, at camp). It lasts until Go on, which
-  closes the map. The map's finds go to the bag when he opens, so he can work on them; a paid find is gone (its gems go to the
-  bag). The craft is made at the area level of the map he waited in (the item's own if higher). An item he worked on cannot
-  pay for the next craft. The bot never meets him. (Built first at camp after the reward pick, which was not the plan; moved
+  closes the map. The map's finds go to the bag when he opens, so they can pay; a paid find is gone (its gems go to the
+  bag). The craft is made at the area level of the map he waited in (the item's own if higher). The bot never meets him. (Built first at camp after the reward pick, which was not the plan; moved
   onto the map on 2026-12-05. A meeting in an older save is let finish at camp.)
 - **No limit to a visit** beyond what the map dropped, and **the bot never meets him**, so its runs measure the rest of the
   game without him (the owner, 2026-12-04).
@@ -98,19 +96,49 @@ The tiers a re-roll may reach are the **level played's**, as his throws do today
   under the hood, its horns curling out, one eye burning (it flickers, and flares when he throws); his casting hand is bare
   bone (he throws his own knuckles), the hand on his crooked staff is missing two fingers, knucklebones round his neck. The
   face is what tells him apart, so the head is drawn larger than the body. Unique features over a generic hooded figure.
-- **Style:** a Gold Leaf painting for his screen (`src/ui/leaf/knuckleArt.ts`), full height down the left of the screen
-  (about 320 px; a band under his name on a phone). The painting is the master design; the map figure (`knucklebone` in
+- **Style:** a Gold Leaf painting for his screen (`src/ui/leaf/knuckleArt.ts`), at the head of his zone (about 190 px; on a
+  narrow screen 200 px beside the slot buttons, 2d). The painting is the master design; the map figure (`knucklebone` in
   `src/render/style/figure.ts`, 1.6 times a monster's scale) is the same shapes and colours at map size.
 - **Motion:** he sways where he stands; on his screen each craft is a throw: he lifts the bones to his mouth, shakes them,
   flicks them out, and they fall before him (`KnucklePortrait`, `src/ui/`). On the map he only sways.
 
+## 2d. His screen and a fifth option (the owner, 2026-12-06; built the same day)
+
+From a mock-up of his screen built on real items.
+
+- **Worn items only:** he works on what the character wears; the map's finds only pay.
+- **Two zones:** the gear to choose from on the left (on top on a phone), what he does, what it costs and what came of it on
+  the right (below on a phone), his painting on that side.
+- **On PC the gear is a fixed grid,** ten cards of one size in fixed places, all on one screen, each affix on one line with
+  its tier (1 the best; the mock-up's variant B); for the two affix re-rolls the player taps the line on the card.
+- **On a phone the ten slots are buttons beside his painting;** a tap opens that piece's card under them.
+- **A payment line says what the find is** (slot, base, sockets), never "in place of" a worn item: it is paid away.
+- **Add an affix,** a fifth option: the item gains a random affix of any tier, of a kind it has room for. The price is by the
+  affix it makes, in finds of the rarity the item will have: the 1st 1 magic (a normal item becomes magic), the 2nd 2 magic,
+  the 3rd 1 rare (a magic item becomes rare), the 4th 2 rares, the 5th 3, the 6th 4. A rarer find may pay for a commoner one
+  (a rare for a magic, a unique for a rare). It is the way back from a gamble that falls plain.
+- **The re-rolls keep their prices:** an affix 1 find of the item's rarity, a tier 2.
+
+Taken while building it (first guesses):
+
+- **Which kind an add makes:** a prefix or a suffix at even odds where the item has room for both, then a family of that
+  kind weighed as a drop's, at any tier the level allows (`knuckleAdd`, `src/run/craft.ts`).
+- **A rare with fewer than two affixes** pays for an add in rares (the rarity it will have), at the price of the affix it
+  makes.
+- **The payment list** shows the commoner finds first.
+- **The grid** from 1100 interface pixels wide, the panel the height of the screen, each card showing the affix lines that
+  fit (the rest in its tip); narrower, the slot buttons.
+- **The Facet Sister** keeps the first layout (the `knuckle-*` rules); his screen has its own (`kb-*`, `camp-extra.css`).
+
 ## 3. Open
 
+- **His screen (2d):** built from the mock-up; to be judged in play. The add's numbers are to be checked against how many
+  rares and magics a map drops at each stage (`scripts/drops.ts`).
 - **The item rarity affix:** how the Items tab and the gear compare weigh it against power.
 - **More drops in a map:** the time spent picking them up and the bag filling up (the character takes everything; about 30
   finds a map at level 61 against 13). Judged in play, not measured (the owner, 2026-12-04).
-- **His screen with many finds:** it lists every worn and carried item in one column and every find that could pay; with
-  about 30 finds a map late on, that list is long, and it is not yet seen on a phone.
+- **His screen with many finds:** the payment list holds every find that could pay; with about 30 finds a map late on, it
+  is long.
 
 ## 4. Steps (all built 2026-12-04, not yet tuned in play)
 
