@@ -12,6 +12,7 @@ change, and our own names only. Dash bullets under plain headings.
 - Respites, stops and the boss are now entered the same way, with two taps and no further question, and can't be backed out of once entered; a stop can be left with nothing taken.
 - The Knucklebone Man, a ram-skulled bone-caster, now waits by the portal of the map he is met on and reworks only what you wear or that map dropped.
 - The way-down choice and its prize pick respond to clicks again.
+- A new visitor, the Facet Sister, waits at the end of some maps, marked on the map's card: she sells up to three gems of your choosing for Bone Dust, tearing each from her own face.
 
 ## 2026-12-04
 
