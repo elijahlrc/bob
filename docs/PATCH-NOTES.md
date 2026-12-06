@@ -10,7 +10,7 @@ change, and our own names only. Dash bullets under plain headings.
 - On the Skills tab, the reason a socketed gem does nothing now shows at the top of its card.
 - The next map's cards now show their type, rewards, monsters and modifiers as icons, each explained on a hover or tap. A tap on a card picks it, and a second tap starts the map.
 - Respites, stops and the boss are now entered the same way, with two taps and no further question, and can't be backed out of once entered; a stop can be left with nothing taken.
-- The Knucklebone Man has a new look.
+- The Knucklebone Man has a new look and now works only on the gear you wear, paid with what the map dropped, with a new craft that adds an affix.
 - The way-down choice and its prize pick respond to clicks again.
 - A new visitor, the Facet Sister, waits at the end of some maps.
 
