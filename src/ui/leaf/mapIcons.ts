@@ -406,6 +406,26 @@ export const MAP_KINDS: Record<string, Draw> = {
     ctx.fillRect(-0.8, -0.8, 1.6, 1.6);
     ctx.restore();
   },
+  sister: (ctx, u) => {
+    // The Facet Sister: a cut gem in her three colours, its table lit, one facet broken out of it.
+    const pts = [0, -7, 6.2, -2.2, 3.8, 6.4, -3.8, 6.4, -6.2, -2.2];
+    inked(ctx, u, poly(ctx, pts), col('gold', 3));
+    const facet = (p: number[], c: string) => {
+      ctx.fillStyle = c;
+      ctx.beginPath();
+      p.forEach((v, n) => (n % 2 ? null : ctx[n ? 'lineTo' : 'moveTo'](v, p[n + 1])));
+      ctx.closePath();
+      ctx.fill();
+    };
+    facet([0, -5.8, 5, -2, 0, -0.6, -5, -2], col('green', 5));
+    facet([-5, -2, 0, -0.6, -3, 5.4, -5.2, 0], col('vermilion', 5));
+    facet([5, -2, 0, -0.6, 3, 5.4, 5.2, 0], col('azure', 5));
+    facet([-3, 5.4, 0, -0.6, 3, 5.4], col('pearl', 5));
+    // The break: a dark notch out of the right side.
+    facet([5.4, -1.4, 3.4, 0.8, 4.6, 2.6], col('ink', 0));
+    ctx.fillStyle = col('pearl', 6);
+    ctx.fillRect(-2.2, -3.6, 1.4, 1);
+  },
 };
 
 /** Modifiers on the monsters (a round medallion on the dark ground). */

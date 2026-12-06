@@ -44,8 +44,16 @@ import { fullVitals, type DeathRecap, type Vitals, type MapOpts, type World } fr
 import type { MapResult } from '../sim/runMap';
 import { refillWorn, restAtCamp } from './camp';
 import { noteFound, stampAll } from './found';
-import { holdsKnucklebone, holdsWayDown, makeOffer, rollOffers, type MapOffer } from './offers';
+import {
+  holdsFacetSister,
+  holdsKnucklebone,
+  holdsWayDown,
+  makeOffer,
+  rollOffers,
+  type MapOffer,
+} from './offers';
 import type { KnuckleMeeting } from './knucklebone';
+import type { SisterMeeting } from './facetSister';
 import { DEPTH_THEME, type DangerId } from '../data/descent';
 import type { BossId } from '../data/bosses';
 import { grantRelic, heldReward, waysideOf, type Wayside } from './wayside';
@@ -96,6 +104,8 @@ export type MapRecord = {
   depth?: number;
   /** Crafts made with the Knucklebone Man met at the end of the map (docs/LOOT.md). */
   knuckle?: number;
+  /** The gems bought from the Facet Sister met at the end of the map (docs/FACET-SISTER.md), in order. */
+  sister?: string[];
   time: number;
   levelAfter: number;
   kills: number;
@@ -129,6 +139,8 @@ export type RunState = {
   discarded?: InventoryItem[];
   /** The Knucklebone Man met at the end of the last map, while he waits (docs/LOOT.md, run/knucklebone.ts). */
   knuckle?: KnuckleMeeting;
+  /** The Facet Sister met at the end of the last map, while she waits (docs/FACET-SISTER.md, run/facetSister.ts). */
+  sister?: SisterMeeting;
   nextUid: number;
   bonusPoints: number;
   refundPoints: number;
@@ -332,6 +344,7 @@ export function planFor(
       : {
           wayDown: segment === 0 && holdsWayDown(run.seed, run.map, offer),
           knucklebone: segment === 0 && holdsKnucklebone(run.seed, run.map, offer),
+          sister: segment === 0 && holdsFacetSister(run.seed, run.map, offer),
         },
   );
 }
@@ -443,6 +456,9 @@ export function finishMap(run: RunState, res: MapResult): void {
   const met =
     run.knuckle?.at === run.map && run.knuckle.crafts !== undefined ? run.knuckle : undefined;
   delete run.knuckle;
+  // The Facet Sister met on this map: what she sold goes on its record.
+  const sister = run.sister?.at === run.map ? run.sister : undefined;
+  delete run.sister;
   endProvisions(run);
   run.history.push({
     map: run.map,
@@ -455,6 +471,7 @@ export function finishMap(run: RunState, res: MapResult): void {
     ...(res.reprieves ? { saved: res.reprieves } : {}),
     ...(res.depth ? { depth: res.depth } : {}),
     ...(met ? { knuckle: met.crafts ?? 0 } : {}),
+    ...(sister ? { sister: sister.sold } : {}),
   });
   for (const id of res.reprieves ?? []) spendReprieve(run, id);
   run.build = { ...run.build, level: res.level };

@@ -7,26 +7,10 @@ Loose ends to come back to. Plans with milestones live in `docs/`; this is the s
 As the owner gave them; not yet planned.
 
 - **Make sure players see Respite.**
-- **A better selection of gems** on offer.
+- **A better selection of gems** on offer. Built as the Facet Sister; her painting, prices and words wait for a look:
+  [docs/FACET-SISTER.md](docs/FACET-SISTER.md).
 - **Make sure forcing some off-attribute skills is possible.**
 - **When a new skill tier unlocks, reward skills from that tier.**
-- **A rolling monthly high score** (added 2026-12-05). Planned: [docs/MONTHLY-SCORES.md](docs/MONTHLY-SCORES.md).
-- **Show the next map's details as icons rather than text** (added 2026-12-05). Planned: [docs/MAP-ICONS.md](docs/MAP-ICONS.md).
-
-## Playtest notes (2026-11-08)
-
-The owner's notes from watching a playtest, as written. Taken one by one into [docs/PLAYTEST.md](docs/PLAYTEST.md).
-
-- Should say non-interactive on first screen.
-- Should say about replenish of flasks?
-- "Compare" is a confusing button label for "equip".
-- On PC, should show node effects on hover.
-- The skill tree leads to an "oh no" impulse in the player. Incremental upgrades are just boring to some players. Feels
-  like it's hiding simplicity in mess. Choices are often unsatisfying.
-- The map screen needs to show maps clearly when loaded.
-- The map screen's choice details are appreciated.
-- Force looking at the tabs (the Strategy tab was missed).
-- Support gems should have a popup explaining them on first open.
 
 ## Writing
 
@@ -48,8 +32,6 @@ The owner's notes from watching a playtest, as written. Taken one by one into [d
 
 - **More ways to earn and spend it.** Bone Dust is the only money (docs/WAYSIDE.md), but it comes almost only from
   salvage and goes almost only to the stops. Plan more sources and sinks so it is a real economy.
-- **Show how much you hold.** Outside a stop's shop the total is shown nowhere: the camp and the HUD don't show it, and
-  the Workbench pouch that does is closed (`CRAFTING_OPEN = false`). It should be visible in camp at least.
 
 ## Interface
 

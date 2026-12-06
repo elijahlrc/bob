@@ -39,6 +39,7 @@ import { FirstMap } from './FirstMap';
 import { DescentChoice } from './DescentChoice';
 import { DESCENT_DEPTHS } from '../data/descent';
 import { KnuckleMeet } from './Knucklebone';
+import { SisterMeet } from './FacetSister';
 import { introSeen } from './intro';
 import { FLASK_REFILL } from '../data/glossary';
 import { ringProps } from './leaf/ring';
@@ -630,6 +631,7 @@ export function Hud({ c }: { c: Controller }) {
       {intro && <FirstMap c={c} onDone={() => setIntroDone(true)} />}
       {c.descent?.waiting && <DescentChoice c={c} />}
       {c.knuckleWait && <KnuckleMeet c={c} />}
+      {c.sisterWait && <SisterMeet c={c} />}
       {!sc && !intro && w.t < 5 && (
         <div class="biome-banner" key={w.plan.seed} data-paint="panel">
           {/* A duel names its place, not the biome the arena borrowed: the banner's text describes a layout the arena has not. */}

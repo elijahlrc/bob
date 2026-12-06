@@ -380,28 +380,36 @@ export class GrimStyle extends StyleBase {
       pa.setScale(1, 0.55);
       pb.setScale(0.7, 0.4);
     }
-    // The Knucklebone Man (docs/LOOT.md): a figure by the exit of a map that holds him, swaying where he stands, a dim warm
-    // light on him. Drawn only: the fight never sees him.
+    // The Knucklebone Man (docs/LOOT.md) or the Facet Sister (docs/FACET-SISTER.md): a figure by the exit of a map that holds
+    // one, swaying where it stands, a dim light on it (warm on him, pale on her). Drawn only: the fight never sees them.
     this.knuckle = null;
-    const kb = world.plan.knucklebone;
+    const kb = world.plan.knucklebone ?? world.plan.sister;
+    const kind = world.plan.knucklebone ? 'knucklebone' : 'sister';
     if (kb) {
       const at = this.project(kb.x, kb.y);
-      // He faces into the end room, the way the character comes.
+      // He faces into the end room, the way the character comes (she faces the viewer: no flip).
       const room = lab.rooms[lab.mainPath[lab.mainPath.length - 1]];
       const into = room ? this.project(room.cx, room.cy) : this.project(lab.exit.x, lab.exit.y);
       const fig = s.add
-        .image(at.x, at.y, this.figKey('knucklebone', 0, 'idle', 0))
+        .image(at.x, at.y, this.figKey(kind, 0, 'idle', 0))
         .setOrigin(0.5, 0.84)
         .setDepth(1000 + at.y)
         .setLighting(true)
-        .setFlipX(into.x < at.x);
+        .setFlipX(kind === 'knucklebone' && into.x < at.x);
       const shadow = s.add
         .image(at.x, at.y + 1, 'g_shadow')
         .setDepth(500)
         .setAlpha(0.85)
         .setScale(0.75);
       this.owned.push(fig, shadow);
-      this.knuckle = { fig, light: this.addLight(at.x, at.y - 14, 70, 0xffb060, 0.7) };
+      const light = this.addLight(
+        at.x,
+        at.y - 14,
+        70,
+        kind === 'knucklebone' ? 0xffb060 : 0xffe6c0,
+        0.7,
+      );
+      this.knuckle = { fig, light, kind };
     }
     // A way down (docs/DESCENT.md): a dark pit in the end room with a violet glow at its lip, there from the start.
     const down = world.plan.wayDown;
@@ -1479,14 +1487,18 @@ export class GrimStyle extends StyleBase {
     }
   }
 
-  /** The Knucklebone Man by the exit, when the map holds him. */
-  private knuckle: { fig: Phaser.GameObjects.Image; light: Phaser.GameObjects.Light } | null = null;
+  /** The Knucklebone Man or the Facet Sister by the exit, when the map holds one. */
+  private knuckle: {
+    fig: Phaser.GameObjects.Image;
+    light: Phaser.GameObjects.Light;
+    kind: 'knucklebone' | 'sister';
+  } | null = null;
 
   protected updateExit(world: World): void {
     if (this.knuckle) {
       // The idle sway, a loop of about two seconds.
       const i = Math.floor(((this.time / 2) % 1) * FRAMES.idle);
-      this.knuckle.fig.setTexture(this.figKey('knucklebone', 0, 'idle', i));
+      this.knuckle.fig.setTexture(this.figKey(this.knuckle.kind, 0, 'idle', i));
       this.knuckle.light.setIntensity(0.6 + Math.sin(this.time * 3) * 0.08);
     }
     if (!this.portal) return;

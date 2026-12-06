@@ -47,15 +47,20 @@ function Cell({ glyph, n, tip }: { glyph: string; n: string | null; tip: string 
   );
 }
 
-/** The three settings of what kind of map it is: its type, its monsters' spread, the Knucklebone Man; dark when not. */
+/**
+ * The three settings of what kind of map it is: its type, its monsters' spread, who waits at its end (the Knucklebone Man or
+ * the Facet Sister); dark when not.
+ */
 export function OfferKinds({
   o,
   density,
   knuckle,
+  sister,
 }: {
   o: OfferPreview;
   density: DensityId;
   knuckle: boolean;
+  sister?: boolean;
 }) {
   const t = mapTypeDef(o.type);
   const d = densityDef(density);
@@ -71,7 +76,13 @@ export function OfferKinds({
       ) : (
         <Icon id="density" empty />
       )}
-      {knuckle ? <Icon id="knucklebone" tip={GLOSSARY.knucklebone} /> : <Icon id="visitor" empty />}
+      {knuckle ? (
+        <Icon id="knucklebone" tip={GLOSSARY.knucklebone} />
+      ) : sister ? (
+        <Icon id="sister" tip={GLOSSARY.sister} />
+      ) : (
+        <Icon id="visitor" empty />
+      )}
     </div>
   );
 }

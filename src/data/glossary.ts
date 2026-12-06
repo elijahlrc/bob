@@ -34,6 +34,8 @@ export const GLOSSARY = {
     'A way down below a cleared map: small, deadly floors, each paying a prize. Life, mana and flasks carry from floor to floor.',
   knucklebone:
     'Waits at the end of a map that shows his mark. He re-rolls or gambles one of your items, paid with what that map dropped.',
+  sister:
+    'Waits at the end of a map that shows her mark. She sells any gem your level opens, for Bone Dust, up to three.',
   relic: 'Kept for the rest of the run. It changes how the game plays, not just a number.',
   heirloom:
     'A piece worn by a character who won, kept for good. A new run can take one, as it was but for its gems.',

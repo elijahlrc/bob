@@ -42,6 +42,8 @@ export type MapPlan = {
   wayDown?: { x: number; y: number };
   /** Where the Knucklebone Man stands, by the exit, when this map holds him (docs/LOOT.md): drawn only, never in the fight. */
   knucklebone?: { x: number; y: number };
+  /** Where the Facet Sister stands, by the exit, when this map holds her (docs/FACET-SISTER.md): drawn only, as he is. */
+  sister?: { x: number; y: number };
   /** A depth of the Descent: which (1 to 7) and the dangers on it, each with its strength (0 to 1). */
   depth?: { n: number; dangers: { id: DangerId; power: number }[] };
 };
@@ -51,6 +53,8 @@ export type DescentPlan = {
   wayDown?: boolean;
   /** The map holds the Knucklebone Man (not a part of the Descent, but placed the same way: by the exit). */
   knucklebone?: boolean;
+  /** The map holds the Facet Sister (placed where the Knucklebone Man would stand). */
+  sister?: boolean;
   depth?: { n: number; dangers: { id: DangerId; power: number }[]; boss?: BossId };
 };
 
@@ -219,12 +223,13 @@ export function makeMapPlan(
     pop,
     ...(descent.wayDown && !boss ? { wayDown: wayDownSpot(lab) } : {}),
     ...(descent.knucklebone ? { knucklebone: knuckleSpot(lab) } : {}),
+    ...(descent.sister ? { sister: knuckleSpot(lab) } : {}),
     ...(depth ? { depth: { n: depth.n, dangers: depth.dangers } } : {}),
   };
 }
 
 /**
- * Where the Knucklebone Man stands: a floor tile of the end room beside the exit (about two steps off it, to its side as the camera sees it), so the character
+ * Where the Knucklebone Man (or the Facet Sister) stands: a floor tile of the end room beside the exit (about two steps off it, to its side as the camera sees it), so the character
  * reaching the way out reaches him. Fixed by the layout alone, with no random draw: the map plays out as it would without him.
  */
 function knuckleSpot(lab: Labyrinth): { x: number; y: number } {

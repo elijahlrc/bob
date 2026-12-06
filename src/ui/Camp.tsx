@@ -11,7 +11,7 @@ import { flaskBase } from '../data/flasks';
 import { densityFor } from '../data/density';
 import { themeDef } from '../data/themes';
 import { offersFor } from '../run/preview';
-import { holdsKnucklebone, nextRespite } from '../run/offers';
+import { holdsFacetSister, holdsKnucklebone, nextRespite } from '../run/offers';
 import { xpToNext } from '../data/xpTable';
 import { resistPenaltyForMap } from '../gen/mapPlan';
 import type { Controller } from '../run/controller';
@@ -140,6 +140,7 @@ function BossOffer({ c, o, pick }: { c: Controller; o: OfferPreview; pick: Pick 
           o={o}
           density={densityFor(run.seed, o.id, run.map, o.type)}
           knuckle={holdsKnucklebone(run.seed, run.map, o)}
+          sister={holdsFacetSister(run.seed, run.map, o)}
         />
         <OfferSpoils o={o} />
         <OfferPerils o={o} />
@@ -658,6 +659,7 @@ export function Camp({ c }: { c: Controller }) {
                     o={o}
                     density={densityFor(run.seed, o.id, run.map, o.type)}
                     knuckle={holdsKnucklebone(run.seed, run.map, o)}
+                    sister={holdsFacetSister(run.seed, run.map, o)}
                   />
                   <OfferSpoils o={o} />
                   <div class="offer-row">

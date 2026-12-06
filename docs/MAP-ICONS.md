@@ -1,6 +1,6 @@
 # Bob — The next map at a glance (map icons)
 
-Status: built 2026-12-05 (section 6), waiting on the owner's look in the game; planned 2026-12-05 from the owner's TODO item "Show the next map's details as icons rather than text". Section 1
+Status: built 2026-12-05 (section 6); planned 2026-12-05 from the owner's TODO item "Show the next map's details as icons rather than text". Section 1
 is where things stand, section 2 holds the owner's decisions, section 3 what the first mock-up proposes (nothing there is
 decided), section 4 what is open, section 5 the steps, section 6 what was built. Decisions taken on the way go in section 2 and in DESIGN.md Appendix A.
 

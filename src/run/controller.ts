@@ -42,6 +42,7 @@ import { holdsWayDown, type MapOffer } from './offers';
 import { combineCrawl, grantPrize } from './play';
 import { combineDescent, deeper, depthPlan, rollPrize } from './descent';
 import { meetKnucklebone } from './knucklebone';
+import { meetFacetSister } from './facetSister';
 import { galleryEntries, galleryRun, galleryWorld, type GalleryEntry } from './gallery';
 import { pruneFound } from './found';
 import { loadFound, recordFound } from './codex';
@@ -771,6 +772,7 @@ export class Controller {
     this.mapOffer = offer;
     this.descent = null;
     this.knuckleWait = null;
+    this.sisterWait = null;
     this.world = createWorld({ plan, build: run.build, xp: run.xp, opts: worldOptsFor(run, plan) });
     this.acc = 0;
     this.screen = 'map';
@@ -900,8 +902,15 @@ export class Controller {
       return;
     }
     if (this.gallery && w.t > GALLERY_SECONDS) this.galleryGo('next');
-    // The Descent's choice and the Knucklebone Man wait on the cleared map (docs/DESCENT.md, docs/LOOT.md).
-    else if (w.status !== 'running' && !this.descent?.waiting && !this.knuckleWait) this.endMap();
+    // The Descent's choice, the Knucklebone Man and the Facet Sister wait on the cleared map (docs/DESCENT.md, docs/LOOT.md,
+    // docs/FACET-SISTER.md).
+    else if (
+      w.status !== 'running' &&
+      !this.descent?.waiting &&
+      !this.knuckleWait &&
+      !this.sisterWait
+    )
+      this.endMap();
   }
 
   private endMap(): void {
@@ -998,7 +1007,28 @@ export class Controller {
       this.changed();
       return;
     }
+    // The Facet Sister waits on a cleared map that held her, before the way out (docs/FACET-SISTER.md).
+    if (this.mapOffer && meetFacetSister(run, res, this.mapOffer)) {
+      this.sisterWait = res;
+      // What she sells is final: an undo in camp must not hand back the Dust.
+      this.undoStack = [];
+      this.changed();
+      return;
+    }
     this.closeMap(res);
+  }
+
+  /** The cleared map's result while the Facet Sister waits on it (docs/FACET-SISTER.md); the HUD shows her. */
+  sisterWait: MapResult | null = null;
+
+  /** Leave the Facet Sister: the map closes, and the game goes on to camp. */
+  leaveSister(): boolean {
+    const run = this.run;
+    const res = this.sisterWait;
+    if (!run || !res) return false;
+    this.sisterWait = null;
+    this.closeMap(res);
+    return true;
   }
 
   /** The cleared map's result while the Knucklebone Man waits on it (docs/LOOT.md); the HUD shows him. */
@@ -1190,6 +1220,7 @@ export class Controller {
     this.crawl = null;
     this.descent = null;
     this.knuckleWait = null;
+    this.sisterWait = null;
     this.run = null;
     this.rivals = null;
     this.slot = null;

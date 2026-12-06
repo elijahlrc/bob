@@ -81,6 +81,8 @@ export type FigureKind =
   | 'shard'
   // The Knucklebone Man (docs/LOOT.md): not a monster, a figure by the portal of a map that holds him.
   | 'knucklebone'
+  // The Facet Sister (docs/FACET-SISTER.md): a figure by the portal of a map that holds her.
+  | 'sister'
   | 'hero_mace'
   | 'hero_sword'
   | 'hero_bow'
@@ -467,6 +469,12 @@ function rigPose(kind: FigureKind, anim: AnimName, t: number, p: Pose): Pose {
         p.bob = -0.6 * up + 0.8 * flick * (1 - back);
       }
       break;
+    case 'sister':
+      // She stands still, the halo lit: only a slow breath.
+      p.lean = 0;
+      p.bob = anim === 'idle' ? Math.sin(t * TAU) * 0.3 : 0;
+      p.head = 0;
+      break;
     case 'tollkeeper':
       // The toll: the bell hoisted over its head through the tell, rising on its legs, held there while the rings show, then
       // brought down mouth-first on the floor in front of it as the first ring strikes. `charge` is how high the bell is, `armB`
@@ -580,6 +588,7 @@ const BUILDS: Record<FigureKind, Build> = {
   prism: { scale: 2.0, legLen: 4, torsoH: 6, shoulder: 3, skull: 3, ribW: 3 },
   rotwife: { scale: 2.1, legLen: 4, torsoH: 6, shoulder: 3, skull: 3, ribW: 3 },
   knucklebone: { scale: 1.6, legLen: 4, torsoH: 6, shoulder: 3, skull: 3, ribW: 3 },
+  sister: { scale: 1.6, legLen: 4, torsoH: 6, shoulder: 3, skull: 3, ribW: 3 },
   unmaker: { scale: 2.3, legLen: 4, torsoH: 6, shoulder: 3, skull: 3, ribW: 3 },
   shard: { scale: 0.8, legLen: 4, torsoH: 6, shoulder: 3, skull: 3, ribW: 3 },
   hero_mace: { scale: 1.05, legLen: 9, torsoH: 14, shoulder: 8, skull: 5.5, ribW: 7 },
@@ -722,6 +731,7 @@ const CREATURES = new Set<FigureKind>([
   'unmaker',
   'shard',
   'knucklebone',
+  'sister',
 ]);
 
 /**
@@ -1677,6 +1687,56 @@ function buildCreature(kind: FigureKind, pose: Pose, type?: MonsterTypeId): Prim
         const y = hdy + (ty - hdy) * fly - arc;
         circ(b, x, y, 0.95, 'bone');
       }
+      break;
+    }
+    case 'sister': {
+      // The Facet Sister, as she is painted on her screen (src/ui/leaf/sisterArt.ts): a tall column of a dark red cope with a
+      // gold edge, a rose window of the three colours behind her hooded head, a pale glass face set with gems, her hands
+      // joined at her breast. Faces the viewer. `eye`, `metal` and `metalShade` are her red, green and blue.
+      const y0 = pose.bob;
+      const hy = -31 + y0;
+      const GEMS: Role[] = ['eye', 'metal', 'metalShade'];
+      // The rose window behind her head: a gold ring and twelve petals.
+      circ(b, 0, hy, 10.5, 'wood');
+      circ(b, 0, hy, 9.6, 'accent');
+      circ(b, 0, hy, 8.8, 'dark');
+      for (let i = 0; i < 12; i++) {
+        const a = (i / 12) * Math.PI * 2 - Math.PI / 2;
+        circ(b, Math.cos(a) * 6.6, hy + Math.sin(a) * 6.6, 2.2, GEMS[i % 3]);
+      }
+      // Its frame down to her shoulders.
+      cap(b, -6, hy + 7, -4, -22 + y0, 0.6, 'accent');
+      cap(b, 6, hy + 7, 4, -22 + y0, 0.6, 'accent');
+      // The cope: a long wedge from the shoulders to the floor, the tunic and its gold band down the front.
+      b.prims.push({ k: 'tri', pts: [-8.5, 0, 8.5, 0, 0, -26 + y0], role: 'clothShade' });
+      cap(b, 0, -3, 0, -21 + y0, 5.2, 'cloth');
+      b.prims.push({ k: 'tri', pts: [-3.2, 0, 3.2, 0, 0, -21 + y0], role: 'cloth' });
+      cap(b, 0, -1, 0, -21 + y0, 1.1, 'accent');
+      for (let i = 0; i < 4; i++) circ(b, 0, -4 - i * 4 + y0 * 0.5, 0.7, GEMS[i % 3]);
+      cap(b, -7.5, -0.6, 7.5, -0.6, 0.7, 'accent');
+      // The hands joined at her breast, pale glass, the sleeves to them.
+      cap(b, -4.5, -21 + y0, -1.4, -15 + y0, 1.8, 'clothShade');
+      cap(b, 4.5, -21 + y0, 1.4, -15 + y0, 1.8, 'clothShade');
+      circ(b, -0.9, -15.2 + y0, 1.3, 'skin');
+      circ(b, 0.9, -15.2 + y0, 1.3, 'skin');
+      // The hood, and the glass face in it.
+      circ(b, 0, hy, 5.6, 'clothShade');
+      circ(b, 0, hy - 0.4, 5, 'cloth');
+      circ(b, 0, hy + 0.4, 3.6, 'skin');
+      circ(b, 0, hy + 1.6, 2.6, 'bone');
+      // The eyes, dark, and the six gems: a brow of three, a cheek each side, the chin.
+      circ(b, -1.3, hy + 0.1, 0.55, 'dark');
+      circ(b, 1.3, hy + 0.1, 0.55, 'dark');
+      for (const [x, y, k] of [
+        [-1.6, -1.8, 0],
+        [0, -2.4, 1],
+        [1.6, -1.8, 2],
+        [-1.8, 1.8, 2],
+        [1.8, 1.8, 0],
+        [0, 3, 1],
+      ] as [number, number, number][])
+        circ(b, x, hy + y, 0.7, GEMS[k]);
+      circ(b, 0, hy + 0.4, 0.8, 'glow');
       break;
     }
     case 'bell': {

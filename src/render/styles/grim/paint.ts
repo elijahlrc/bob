@@ -72,6 +72,7 @@ export const SCALE_OF: Record<FigureKind, number> = {
   prism: 2.0,
   rotwife: 2.1,
   knucklebone: 1.6,
+  sister: 1.6,
   unmaker: 2.3,
   shard: 0.8,
   hero_mace: 1.05,
@@ -118,6 +119,22 @@ const KNUCKLE_PALETTE: Record<Role, RGB> = {
   wood: hex(0x9d8f57),
   skin: hex(0x9b927c),
   eye: hex(0xff8a28),
+  glow: hex(0xfff1c0),
+  dark: hex(0x120c0a),
+};
+
+/** The Facet Sister (docs/FACET-SISTER.md), in the colours of her painting: a dark red cope, gold, pale glass, her three gems. */
+const SISTER_PALETTE: Record<Role, RGB> = {
+  bone: hex(0xf4ecd6),
+  boneShade: hex(0xb8ae96),
+  cloth: hex(0x6e2626),
+  clothShade: hex(0x3a1215),
+  accent: hex(0xd8b45a),
+  wood: hex(0x8a6a2a),
+  metal: hex(0x5fd06a),
+  metalShade: hex(0x6a9cff),
+  skin: hex(0xe4dcc6),
+  eye: hex(0xff6040),
   glow: hex(0xfff1c0),
   dark: hex(0x120c0a),
 };
@@ -402,9 +419,11 @@ export function rasterFigure(
     ? heroPalette(accent)
     : kind === 'knucklebone'
       ? KNUCKLE_PALETTE
-      : look
-        ? monsterPalette(look)
-        : UNDEAD;
+      : kind === 'sister'
+        ? SISTER_PALETTE
+        : look
+          ? monsterPalette(look)
+          : UNDEAD;
   const prims = buildFigure(
     kind,
     poseFor(kind, anim, t, look?.stance ?? stanceFor(look?.type, kind), styleFor(look?.type, kind)),

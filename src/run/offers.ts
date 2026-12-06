@@ -2,6 +2,7 @@ import { Rng } from '../core/rng';
 import { typesFor, type MapTypeId } from '../data/mapTypes';
 import { DESCENT_CHANCE, DESCENT_FROM } from '../data/descent';
 import { KNUCKLE_CHANCE, KNUCKLE_FROM } from '../data/knucklebone';
+import { SISTER_CHANCE, SISTER_FROM } from '../data/facetSister';
 import {
   leaderOf,
   OSSUARY_CAP_FROM,
@@ -253,7 +254,38 @@ export function forceKnucklebone(on: boolean): void {
 export function holdsKnucklebone(seed: number, map: number, offer: MapOffer): boolean {
   if (offer.kind !== 'map' || offer.type === 'crawl' || offer.type === 'depth') return false;
   if (holdsWayDown(seed, map, offer)) return false;
+  if (sisterEverywhere) return false;
   if (knuckleEverywhere) return true;
   if (map < KNUCKLE_FROM) return false;
   return new Rng(seed).fork(`knuckle.${offer.id}`).chance(KNUCKLE_CHANCE);
+}
+
+/** A debug override (the Debug panel): every map that can hold the Facet Sister holds her, from the first. */
+let sisterEverywhere = false;
+export function forceFacetSister(on: boolean): void {
+  sisterEverywhere = on;
+}
+
+/**
+ * Whether an offered map holds the Facet Sister (docs/FACET-SISTER.md): about one in six from level 8, shown on its card,
+ * met when it is cleared. A map holds her, the Knucklebone Man or neither: she takes only maps he does not, with a chance
+ * raised to make her one in six overall (his roll is his as it was). Never on a Crawl or a map with a way down.
+ */
+export function holdsFacetSister(seed: number, map: number, offer: MapOffer): boolean {
+  if (offer.kind !== 'map' || offer.type === 'crawl' || offer.type === 'depth') return false;
+  if (holdsWayDown(seed, map, offer)) return false;
+  if (sisterEverywhere) return true;
+  if (map < SISTER_FROM || holdsKnucklebone(seed, map, offer)) return false;
+  const free = map < KNUCKLE_FROM ? 1 : 1 - KNUCKLE_CHANCE;
+  return new Rng(seed).fork(`sister.${offer.id}`).chance(SISTER_CHANCE / free);
+}
+
+/** Who waits at the end of an offered map: the Knucklebone Man, the Facet Sister, or no one. */
+export function visitorOf(
+  seed: number,
+  map: number,
+  offer: MapOffer,
+): 'knucklebone' | 'sister' | null {
+  if (holdsKnucklebone(seed, map, offer)) return 'knucklebone';
+  return holdsFacetSister(seed, map, offer) ? 'sister' : null;
 }

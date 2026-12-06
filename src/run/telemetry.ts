@@ -56,7 +56,7 @@ function gearOf(build: Build): string[] {
  */
 function fit(details: Record<string, unknown>): void {
   const size = () => JSON.stringify(details).length;
-  for (const key of ['strat', 'gear', 'stops', 'knuckles', 'descents'])
+  for (const key of ['strat', 'gear', 'stops', 'sisters', 'knuckles', 'descents'])
     if (size() > DETAILS_ROOM) delete details[key];
   const hits = details.hits as unknown[] | undefined;
   while (hits && hits.length > 1 && size() > DETAILS_ROOM) hits.shift();
@@ -100,6 +100,17 @@ export function knucklesOf(run: RunState): string | null {
   return out.length ? out.join(' ').slice(0, STOPS_TEXT) : null;
 }
 
+/**
+ * The Facet Sister met at the end of a map (docs/FACET-SISTER.md), in a line: `14s0` met and nothing bought, `14s:a,b` the
+ * gems bought after map 14, by id. Null when she was never met.
+ */
+export function sistersOf(run: RunState): string | null {
+  const out = run.history
+    .filter((h) => h.sister !== undefined)
+    .map((h) => (h.sister!.length ? `${h.map}s:${h.sister!.join(',')}` : `${h.map}s0`));
+  return out.length ? out.join(' ').slice(0, STOPS_TEXT) : null;
+}
+
 /** The record of a run that has just ended (`run.phase` is 'dead' or 'victory'), from the result of its last map. */
 export function runRecord(run: RunState, res: MapResult, version: string): RunRecord {
   const recap = run.phase === 'dead' ? run.lastRecap : undefined;
@@ -123,6 +134,8 @@ export function runRecord(run: RunState, res: MapResult, version: string): RunRe
   if (descents) details.descents = descents;
   const knuckles = knucklesOf(run);
   if (knuckles) details.knuckles = knuckles;
+  const sisters = sistersOf(run);
+  if (sisters) details.sisters = sisters;
   const strat = run.build.strategy;
   if (strat)
     details.strat = [

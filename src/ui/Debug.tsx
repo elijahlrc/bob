@@ -19,7 +19,7 @@ import { DENSITIES, forceDensity, type DensityId } from '../data/density';
 import { REPRIEVES } from '../data/reprieves';
 import type { Controller } from '../run/controller';
 import { botBuild } from '../run/duelBot';
-import { forceKnucklebone, forceWayDown } from '../run/offers';
+import { forceFacetSister, forceKnucklebone, forceWayDown } from '../run/offers';
 import { debugEnabled } from './debugFlag';
 import { loadPref, savePref } from './prefs';
 
@@ -101,6 +101,27 @@ function KnuckleRow() {
           const v = (e.target as HTMLInputElement).checked;
           setOn(v);
           savePref('debugKnuckle', v);
+        }}
+      />
+      <span class="muted">in every map</span>
+    </label>
+  );
+}
+
+/** Every map from now on holds the Facet Sister (docs/FACET-SISTER.md), but one with a way down; remembered between visits. */
+function SisterRow() {
+  const [on, setOn] = useState<boolean>(() => loadPref<boolean>('debugSister', false));
+  useEffect(() => forceFacetSister(on), [on]);
+  return (
+    <label class="debug-row">
+      <span class="debug-label">Facet Sister</span>
+      <input
+        type="checkbox"
+        checked={on}
+        onChange={(e) => {
+          const v = (e.target as HTMLInputElement).checked;
+          setOn(v);
+          savePref('debugSister', v);
         }}
       />
       <span class="muted">in every map</span>
@@ -279,6 +300,7 @@ export function DebugPanel({ c }: { c: Controller }) {
       <MapLooks />
       <WayDownRow />
       <KnuckleRow />
+      <SisterRow />
       {atCamp && <DuelRow c={c} />}
       {atCamp && <ReprieveRow c={c} />}
       <div class="muted">
