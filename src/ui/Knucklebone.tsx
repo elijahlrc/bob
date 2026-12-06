@@ -24,6 +24,7 @@ import { useViewport } from './device';
 import { infoProps } from './info';
 import { KnucklePortrait } from './KnucklePortrait';
 import { armourLine, Stones, weaponLine } from './ItemCard';
+import { ringProps } from './leaf/ring';
 import { sfx } from './sound/engine';
 
 /**
@@ -473,7 +474,7 @@ export function KnuckleMeet({ c }: { c: Controller }) {
                   (s === slot ? ' sel' : '') +
                   (outcome?.slot === s ? ' changed' : '')
                 }
-                {...plaque(s === slot)}
+                {...ringProps(s === slot)}
                 disabled={off}
                 onClick={() => pickSlot(s)}
               >

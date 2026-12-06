@@ -657,7 +657,7 @@ html.leaf .kb-card {
   min-width: 0;
   min-height: 0;
   overflow: hidden;
-  padding: 6px 12px;
+  padding: 14px;
   border: 0;
   border-radius: 0;
   background-color: transparent;
@@ -682,11 +682,10 @@ html.leaf .kb-card.empty {
 }
 html.leaf .kb-card.full {
   overflow: visible;
-  padding: 12px 16px;
 }
-/* A chosen card's rim is thicker. */
-html.leaf .kb-card.sel {
-  padding-top: 9px;
+/* Letters keep clear of the frame (docs/UI-FRAMES.md): 14 px inside a thin rim, 20 inside a chosen one's full rim. */
+html.leaf .reward.kb [data-paint='panel'][data-pk='on']:not([data-ring]) {
+  padding: 20px;
 }
 html.leaf .kb-card.picking {
   position: relative;
@@ -695,7 +694,6 @@ html.leaf .kb-card.picking {
   height: max-content;
   min-height: 100%;
   overflow: visible;
-  padding-bottom: 12px;
   box-shadow: 0 6px 18px rgba(11, 8, 5, 0.7);
 }
 html.leaf .kb-card.picking.up {
@@ -863,7 +861,11 @@ html.leaf .kb-menu,
 html.leaf .kb-rows {
   display: flex;
   flex-direction: column;
-  gap: 6px;
+  gap: 8px;
+}
+/* A chosen option or find grows into the gaps rather than pushing the list down. */
+html.leaf :is(.kb-menu, .kb-rows) > [data-pk='on'] {
+  margin-block: -6px;
 }
 html.leaf .kb-opt,
 html.leaf .kb-row {
@@ -873,7 +875,7 @@ html.leaf .kb-row {
   gap: 2px;
   width: 100%;
   min-width: 0;
-  padding: 8px 14px;
+  padding: 14px;
   border: 0;
   border-radius: 0;
   background-color: transparent;
@@ -919,7 +921,7 @@ html.leaf .kb-finds {
   margin-top: 10px;
 }
 html.leaf .kb-outcome {
-  padding: 8px 14px;
+  padding: 14px;
 }
 html.leaf .kb-was {
   color: var(--muted);
@@ -948,10 +950,11 @@ html.leaf .kb-slots {
   grid-auto-rows: 1fr;
   gap: 6px;
 }
+/* The slots are compact, so they take the ring frame (ringProps): it keeps 4 px free right and below for its shadow. */
 html.leaf .kb-slot {
   min-height: 36px;
   min-width: 0;
-  padding: 3px 6px;
+  padding: 5px 14px 9px 10px;
   border: 0;
   border-radius: 0;
   background-color: transparent;
@@ -960,11 +963,16 @@ html.leaf .kb-slot {
   color: var(--pearl);
   text-shadow: var(--text-shadow);
   display: flex;
-  flex-direction: column;
+  flex-wrap: wrap;
   align-items: center;
   justify-content: center;
+  gap: 2px 6px;
   line-height: 1.05;
   cursor: pointer;
+}
+html.leaf button.kb-slot.sel {
+  color: var(--on-gold);
+  text-shadow: none;
 }
 html.leaf .kb-slot.magic {
   color: #b9cbe6;
