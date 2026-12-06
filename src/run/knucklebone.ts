@@ -14,29 +14,41 @@ import { discard } from './inventory';
 import type { MapOffer } from './offers';
 import { holdsKnucklebone } from './offers';
 import { fineRare } from './sale';
-import { uidSource, type RunState } from './run';
+import { collectPicked, uidSource, type RunState } from './run';
+import type { MapResult } from '../sim/runMap';
 
 /**
- * The Knucklebone Man in maps (docs/LOOT.md): met when a map that holds him is cleared, at camp before anything else, and
- * paid with items found in that map. `run.knuckle` holds the meeting: the level it belongs to, the area level of the map
- * played (the level his crafts reach), the finds that may pay, and the socket re-rolls made so far (each costs one find more
- * than the last).
+ * The Knucklebone Man in maps (docs/LOOT.md): met on a cleared map that holds him, before the way out, and paid with items
+ * found in that map. `run.knuckle` holds the meeting: the map it is on, the area level of the map (the level his crafts
+ * reach), the map's finds (which he works on and which may pay), the finds he has worked on (which no longer pay), the socket
+ * re-rolls made so far (each costs one find more than the last) and the crafts made, for the map's record.
+ *
+ * A meeting of an older save (no `crafts`) was held at camp after its map, on the level after it; it is let finish there.
  */
-export type KnuckleMeeting = { at: number; level?: number; finds: number[]; sockets: number };
+export type KnuckleMeeting = {
+  at: number;
+  level?: number;
+  finds: number[];
+  sockets: number;
+  worked?: number[];
+  crafts?: number;
+};
 
-/** After a cleared map (`finishMap`, once the level has advanced): he waits if the map held him. */
-export function meetKnucklebone(run: RunState, played: number, offer: MapOffer): void {
-  if (!holdsKnucklebone(run.seed, played, offer)) return;
-  const finds = (run.lastDrops ?? []).filter((uid) =>
+/**
+ * A cleared map that held him (the controller, before the map closes): the map's finds go to the bag now, so that he can
+ * work on them and be paid with them, and the meeting opens. False when the map did not hold him.
+ */
+export function meetKnucklebone(run: RunState, res: MapResult, offer: MapOffer): boolean {
+  if (res.status !== 'cleared' || !holdsKnucklebone(run.seed, run.map, offer)) return false;
+  collectPicked(run, res);
+  const finds = run.lastDrops.filter((uid) =>
     run.inventory.some((x) => x.uid === uid && x.kind === 'item'),
   );
-  run.knuckle = { at: run.map, level: offer.areaLevel, finds, sockets: 0 };
-  // The map's record notes the meeting, and counts the crafts made (the run's telemetry, `knucklesOf`).
-  const record = run.history[run.history.length - 1];
-  if (record) record.knuckle = 0;
+  run.knuckle = { at: run.map, level: offer.areaLevel, finds, sockets: 0, worked: [], crafts: 0 };
+  return true;
 }
 
-/** The meeting open now, if any (it belongs to the level it came on, and waits behind a reward pick). */
+/** The meeting open now, if any. */
 export function knuckleMeeting(run: RunState): KnuckleMeeting | null {
   const k = run.knuckle;
   return k && k.at === run.map && run.phase === 'camp' ? k : null;
@@ -47,10 +59,20 @@ export function leaveKnucklebone(run: RunState): void {
   delete run.knuckle;
 }
 
-/** The items he can work on: worn or carried, never a unique or a sealed item. */
+/** Whether a meeting is one of an older save, held at camp (its finds are what is left of `finds`; it has no `worked`). */
+const atCamp = (k: KnuckleMeeting): boolean => k.crafts === undefined;
+
+/**
+ * The items he can work on (the owner, 2026-12-05): those worn and those found in the map, never a unique or a sealed item.
+ * (At an older save's camp meeting, worn and carried, as it was then.)
+ */
 export function knuckleTargets(run: RunState): Item[] {
+  const k = run.knuckle;
   const worn = EQUIP_SLOTS.map((s) => run.build.equipment[s]).filter((x): x is Item => !!x);
-  const carried = run.inventory.filter((x): x is Item => x.kind === 'item');
+  const mapFinds = new Set([...(k?.finds ?? []), ...(k?.worked ?? [])]);
+  const carried = run.inventory.filter(
+    (x): x is Item => x.kind === 'item' && (!k || atCamp(k) || mapFinds.has(x.uid)),
+  );
   return [...worn, ...carried].filter((it) => !it.uniqueId && !it.sealed);
 }
 
@@ -96,7 +118,11 @@ export function knuckleFinds(run: RunState, option: KnuckleOption, target: Item)
   const { fits } = knucklePrice(run, option, target);
   return run.inventory.filter(
     (x): x is Item =>
-      x.kind === 'item' && x.uid !== target.uid && k.finds.includes(x.uid) && fits(x),
+      x.kind === 'item' &&
+      x.uid !== target.uid &&
+      k.finds.includes(x.uid) &&
+      !k.worked?.includes(x.uid) &&
+      fits(x),
   );
 }
 
@@ -157,10 +183,17 @@ export function knuckleCraft(
   if (!res.ok) return res;
   for (const uid of paid) discard(run, uid);
   const k = run.knuckle!;
-  // A find he worked on is no longer a plain find: it cannot pay for the next craft.
-  k.finds = k.finds.filter((u) => !paid.includes(u) && u !== targetUid);
+  k.finds = k.finds.filter((u) => !paid.includes(u));
   if (option === 'sockets') k.sockets++;
-  const record = run.history[run.history.length - 1];
-  if (record) record.knuckle = (record.knuckle ?? 0) + 1;
+  if (atCamp(k)) {
+    // An older save's meeting: its map's record is the last one, and a find he worked on leaves the finds.
+    k.finds = k.finds.filter((u) => u !== targetUid);
+    const record = run.history[run.history.length - 1];
+    if (record) record.knuckle = (record.knuckle ?? 0) + 1;
+    return res;
+  }
+  // A find he worked on is no longer a plain find: it cannot pay for the next craft (it stays his to work on).
+  if (k.finds.includes(targetUid) && !k.worked!.includes(targetUid)) k.worked!.push(targetUid);
+  k.crafts = (k.crafts ?? 0) + 1;
   return res;
 }

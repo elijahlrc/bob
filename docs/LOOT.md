@@ -55,7 +55,8 @@ in that map**:
 
 The tiers a re-roll may reach are the **level played's**, as his throws do today, so a kept item stays worth keeping.
 
-- **What he works on:** any item worn or carried, the map's finds among them, never a unique.
+- **What he works on:** the items worn and the items found in that map, never a unique (the owner, 2026-12-05: not what
+  was carried before the map).
 - **Paying:** the player picks which finds to give up.
 - **A map that dropped nothing he takes:** he has nothing to offer, and the player goes on to camp.
 - **The gamble's strong rare** leans as the Quartermaster's gear does (more affixes, better tiers, nothing promised); on a
@@ -77,9 +78,12 @@ The tiers a re-roll may reach are the **level played's**, as his throws do today
 - **Where he waits** (`holdsKnucklebone`, `src/run/offers.ts`; numbers in `src/data/knucklebone.ts`): a seeded roll per
   offer from level 8 (where his stop began), boss maps included; never a Crawl, a depth or a map with a way down. His stop
   no longer comes up (weight 0, kept for old saves). The Debug panel puts him in every map.
-- **The meeting** (`src/run/knucklebone.ts`, `src/ui/Knucklebone.tsx`): at camp, after the reward pick, before anything
-  else; it lasts until Go on or the next map. The finds that pay are the map's items still in the bag; a paid find is
-  gone (its gems go to the bag). The craft is made at the area level of the map he waited in (the item's own if higher). An item he worked on cannot pay for the next craft. The bot never meets him.
+- **The meeting** (`src/run/knucklebone.ts`, `src/ui/Knucklebone.tsx`): on the cleared map, before the way out, as the
+  Descent's choice waits (the controller's `knuckleWait`; the reward pick comes after, at camp). It lasts until Go on, which
+  closes the map. The map's finds go to the bag when he opens, so he can work on them; a paid find is gone (its gems go to the
+  bag). The craft is made at the area level of the map he waited in (the item's own if higher). An item he worked on cannot
+  pay for the next craft. The bot never meets him. (Built first at camp after the reward pick, which was not the plan; moved
+  onto the map on 2026-12-05. A meeting in an older save is let finish at camp.)
 - **No limit to a visit** beyond what the map dropped, and **the bot never meets him**, so its runs measure the rest of the
   game without him (the owner, 2026-12-04).
 - **The record:** each map that held him notes the crafts made there; the run's details carry them as `knuckles`

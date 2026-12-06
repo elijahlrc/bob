@@ -45,7 +45,7 @@ import type { MapResult } from '../sim/runMap';
 import { refillWorn, restAtCamp } from './camp';
 import { noteFound, stampAll } from './found';
 import { holdsWayDown, makeOffer, rollOffers, type MapOffer } from './offers';
-import { meetKnucklebone, type KnuckleMeeting } from './knucklebone';
+import type { KnuckleMeeting } from './knucklebone';
 import { DEPTH_THEME, type DangerId } from '../data/descent';
 import type { BossId } from '../data/bosses';
 import { grantRelic, heldReward, waysideOf, type Wayside } from './wayside';
@@ -417,7 +417,7 @@ export function worldOptsFor(run: RunState, plan: MapPlan): MapOpts {
 }
 
 /** Take what a map's character picked up: items to the inventory, currency and tablets to the pouch. */
-function collectPicked(run: RunState, res: MapResult): void {
+export function collectPicked(run: RunState, res: MapResult): void {
   run.lastDrops = [];
   for (const it of res.picked) {
     if (it.kind !== 'currency') run.lastDrops.push(it.uid);
@@ -434,8 +434,11 @@ function collectPicked(run: RunState, res: MapResult): void {
  * Apply a finished map's result to the run. A cleared map pays everything; an abandoned one keeps the
  * loot and XP already taken but earns no clear rewards, and the level counts as passed (docs/MAPS.md 7.2).
  */
-export function finishMap(run: RunState, res: MapResult, offer?: MapOffer): void {
-  const played = run.map;
+export function finishMap(run: RunState, res: MapResult): void {
+  // The Knucklebone Man met on this map (docs/LOOT.md): he took its finds into the bag already, and his crafts go on its record.
+  // (A meeting without `crafts` is one of an older save, held at camp after its map: its map's finds are in the bag already.)
+  const met =
+    run.knuckle?.at === run.map && run.knuckle.crafts !== undefined ? run.knuckle : undefined;
   delete run.knuckle;
   endProvisions(run);
   run.history.push({
@@ -448,6 +451,7 @@ export function finishMap(run: RunState, res: MapResult, offer?: MapOffer): void
     stuck: res.stuck,
     ...(res.reprieves ? { saved: res.reprieves } : {}),
     ...(res.depth ? { depth: res.depth } : {}),
+    ...(met ? { knuckle: met.crafts ?? 0 } : {}),
   });
   for (const id of res.reprieves ?? []) spendReprieve(run, id);
   run.build = { ...run.build, level: res.level };
@@ -457,7 +461,7 @@ export function finishMap(run: RunState, res: MapResult, offer?: MapOffer): void
     if (res.recap) run.lastRecap = res.recap;
     return;
   }
-  collectPicked(run, res);
+  if (!met) collectPicked(run, res);
   let found: ProvisionId | null = null;
   // Camp restores part of what the map cost (10 s of sitting still).
   run.vitals = restAtCamp(run.build, run.map, {
@@ -495,8 +499,6 @@ export function finishMap(run: RunState, res: MapResult, offer?: MapOffer): void
   advanceLevel(run);
   waysideOf(run).found = found ?? waysideOf(run).found;
   run.phase = 'camp';
-  // The Knucklebone Man waits at the end of a cleared map that held him (docs/LOOT.md).
-  if (res.status === 'cleared' && offer) meetKnucklebone(run, played, offer);
 }
 
 /**

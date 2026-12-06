@@ -897,7 +897,7 @@ export function Camp({ c }: { c: Controller }) {
       </div>
       {/* The reward pick waits over the camp until a card is taken; the first run's intro, when it shows, comes first. */}
       {run.reward && <Reward c={c} onTaken={setTaken} />}
-      {/* The Knucklebone Man met at the end of the map just cleared waits behind the pick (docs/LOOT.md). */}
+      {/* An older save's Knucklebone Man, met at camp after the map, waits behind the pick; he is met on the map now (docs/LOOT.md). */}
       {!run.reward && knuckleMeeting(run) && <KnuckleMeet c={c} />}
       {runIntro && <RunIntro onDone={() => setRunIntro(false)} />}
       {!run.reward && !knuckleMeeting(run) && !runIntro && (

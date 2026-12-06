@@ -59,7 +59,8 @@ export function KnuckleMeet({ c }: { c: Controller }) {
   const targets = knuckleTargets(run);
   const worn = new Set(EQUIP_SLOTS.map((s) => run.build.equipment[s]?.uid));
   const chosen = targets.find((t) => t.uid === itemUid) ?? null;
-  const leave = () => c.craft((r) => leaveKnucklebone(r));
+  // On the cleared map he holds the way out; an older save's meeting was at camp.
+  const leave = () => (c.knuckleWait ? c.leaveKnuckle() : c.craft((r) => leaveKnucklebone(r)));
   const pickItem = (uid: number) => {
     setItemUid(uid);
     setOption(null);
@@ -129,7 +130,9 @@ export function KnuckleMeet({ c }: { c: Controller }) {
               onClick={() => pickItem(it.uid)}
             >
               <span class={'stop-item-name ' + rarityClass(it)}>{itemTitle(it)}</span>
-              <span class="muted">{worn.has(it.uid) ? 'worn' : 'carried'}</span>
+              <span class="muted">
+                {worn.has(it.uid) ? 'worn' : c.knuckleWait ? 'found' : 'carried'}
+              </span>
             </button>
           ))}
         </div>

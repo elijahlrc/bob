@@ -41,6 +41,7 @@ import type { CraftResult } from './craft';
 import { holdsWayDown, type MapOffer } from './offers';
 import { combineCrawl, grantPrize } from './play';
 import { combineDescent, deeper, depthPlan, rollPrize } from './descent';
+import { meetKnucklebone } from './knucklebone';
 import { galleryEntries, galleryRun, galleryWorld, type GalleryEntry } from './gallery';
 import { pruneFound } from './found';
 import { loadFound, recordFound } from './codex';
@@ -769,6 +770,7 @@ export class Controller {
     const plan = planFor(run, offer);
     this.mapOffer = offer;
     this.descent = null;
+    this.knuckleWait = null;
     this.world = createWorld({ plan, build: run.build, xp: run.xp, opts: worldOptsFor(run, plan) });
     this.acc = 0;
     this.screen = 'map';
@@ -898,8 +900,8 @@ export class Controller {
       return;
     }
     if (this.gallery && w.t > GALLERY_SECONDS) this.galleryGo('next');
-    // The Descent's choice waits on the cleared map (docs/DESCENT.md).
-    else if (w.status !== 'running' && !this.descent?.waiting) this.endMap();
+    // The Descent's choice and the Knucklebone Man wait on the cleared map (docs/DESCENT.md, docs/LOOT.md).
+    else if (w.status !== 'running' && !this.descent?.waiting && !this.knuckleWait) this.endMap();
   }
 
   private endMap(): void {
@@ -988,14 +990,35 @@ export class Controller {
       this.changed();
       return;
     }
+    // The Knucklebone Man waits on a cleared map that held him, before the way out (docs/LOOT.md).
+    if (this.mapOffer && meetKnucklebone(run, res, this.mapOffer)) {
+      this.knuckleWait = res;
+      // His crafts are final: an undo in camp must not hand back what was paid.
+      this.undoStack = [];
+      this.changed();
+      return;
+    }
     this.closeMap(res);
+  }
+
+  /** The cleared map's result while the Knucklebone Man waits on it (docs/LOOT.md); the HUD shows him. */
+  knuckleWait: MapResult | null = null;
+
+  /** Leave the Knucklebone Man: the map closes, and the game goes on to camp. */
+  leaveKnuckle(): boolean {
+    const run = this.run;
+    const res = this.knuckleWait;
+    if (!run || !res) return false;
+    this.knuckleWait = null;
+    this.closeMap(res);
+    return true;
   }
 
   /** The map (and any Crawl or Descent) is over: the run takes its result, and the game goes to camp or the end. */
   private closeMap(res: MapResult): void {
     const run = this.run!;
     this.lastResult = res;
-    finishMap(run, res, this.mapOffer ?? undefined);
+    finishMap(run, res);
     // A level gained can change which skill is strongest; a primary the game picked is picked again.
     if (run.phase === 'camp') run.build = settlePrimary(run);
     if (run.phase !== 'camp') this.onRunEnd?.(run, res);
@@ -1166,6 +1189,7 @@ export class Controller {
     this.lastDuel = null;
     this.crawl = null;
     this.descent = null;
+    this.knuckleWait = null;
     this.run = null;
     this.rivals = null;
     this.slot = null;
