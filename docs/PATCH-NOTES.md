@@ -10,6 +10,8 @@ change, and our own names only. Dash bullets under plain headings.
 - On the Skills tab, the reason a socketed gem does nothing now shows at the top of its card.
 - The next map's cards now show their type, rewards, monsters and modifiers as icons, each explained on a hover or tap. A tap on a card picks it, and a second tap starts the map.
 - Respites, stops and the boss are now entered the same way, with two taps and no further question, and can't be backed out of once entered; a stop can be left with nothing taken.
+- The Knucklebone Man, a ram-skulled bone-caster, now waits by the portal of the map he is met on and reworks only what you wear or that map dropped.
+- The way-down choice and its prize pick respond to clicks again.
 
 ## 2026-12-04
 
