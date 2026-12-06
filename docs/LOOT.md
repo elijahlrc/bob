@@ -89,6 +89,21 @@ The tiers a re-roll may reach are the **level played's**, as his throws do today
 - **The record:** each map that held him notes the crafts made there; the run's details carry them as `knuckles`
   (docs/TELEMETRY.md).
 
+## 2c. His figure (the owner, 2026-12-05)
+
+- **Where:** on the map and on his screen. On a map that holds him he stands beside the portal (`plan.knucklebone`, a spot
+  in the end room about two steps off the exit, fixed by the layout with no random draw), facing into the room; reaching
+  the portal is reaching him. He is drawn only: the fight and the bot never see him.
+- **Look, the Ram (chosen from three sketches):** a hunched caster in an oxblood robe, a narrow ram's skull worn for a face
+  under the hood, its horns curling out, one eye burning (it flickers, and flares when he throws); his casting hand is bare
+  bone (he throws his own knuckles), the hand on his crooked staff is missing two fingers, knucklebones round his neck. The
+  face is what tells him apart, so the head is drawn larger than the body. Unique features over a generic hooded figure.
+- **Style:** a Gold Leaf painting for his screen (`src/ui/leaf/knuckleArt.ts`), full height down the left of the screen
+  (about 320 px; a band under his name on a phone). The painting is the master design; the map figure (`knucklebone` in
+  `src/render/style/figure.ts`, 1.6 times a monster's scale) is the same shapes and colours at map size.
+- **Motion:** he sways where he stands; on his screen each craft is a throw: he lifts the bones to his mouth, shakes them,
+  flicks them out, and they fall before him (`KnucklePortrait`, `src/ui/`). On the map he only sways.
+
 ## 3. Open
 
 - **The item rarity affix:** how the Items tab and the gear compare weigh it against power.

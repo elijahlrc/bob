@@ -380,6 +380,29 @@ export class GrimStyle extends StyleBase {
       pa.setScale(1, 0.55);
       pb.setScale(0.7, 0.4);
     }
+    // The Knucklebone Man (docs/LOOT.md): a figure by the exit of a map that holds him, swaying where he stands, a dim warm
+    // light on him. Drawn only: the fight never sees him.
+    this.knuckle = null;
+    const kb = world.plan.knucklebone;
+    if (kb) {
+      const at = this.project(kb.x, kb.y);
+      // He faces into the end room, the way the character comes.
+      const room = lab.rooms[lab.mainPath[lab.mainPath.length - 1]];
+      const into = room ? this.project(room.cx, room.cy) : this.project(lab.exit.x, lab.exit.y);
+      const fig = s.add
+        .image(at.x, at.y, this.figKey('knucklebone', 0, 'idle', 0))
+        .setOrigin(0.5, 0.84)
+        .setDepth(1000 + at.y)
+        .setLighting(true)
+        .setFlipX(into.x < at.x);
+      const shadow = s.add
+        .image(at.x, at.y + 1, 'g_shadow')
+        .setDepth(500)
+        .setAlpha(0.85)
+        .setScale(0.75);
+      this.owned.push(fig, shadow);
+      this.knuckle = { fig, light: this.addLight(at.x, at.y - 14, 70, 0xffb060, 0.7) };
+    }
     // A way down (docs/DESCENT.md): a dark pit in the end room with a violet glow at its lip, there from the start.
     const down = world.plan.wayDown;
     if (down) {
@@ -1456,7 +1479,16 @@ export class GrimStyle extends StyleBase {
     }
   }
 
+  /** The Knucklebone Man by the exit, when the map holds him. */
+  private knuckle: { fig: Phaser.GameObjects.Image; light: Phaser.GameObjects.Light } | null = null;
+
   protected updateExit(world: World): void {
+    if (this.knuckle) {
+      // The idle sway, a loop of about two seconds.
+      const i = Math.floor(((this.time / 2) % 1) * FRAMES.idle);
+      this.knuckle.fig.setTexture(this.figKey('knucklebone', 0, 'idle', i));
+      this.knuckle.light.setIntensity(0.6 + Math.sin(this.time * 3) * 0.08);
+    }
     if (!this.portal) return;
     const open = world.exitOpen;
     const { a, b, light } = this.portal;
@@ -2021,6 +2053,7 @@ export class GrimStyle extends StyleBase {
     this.bolts = [];
     this.shattered.clear();
     this.portal = null;
+    this.knuckle = null;
     this.playerLights = [];
     this.scene.lights.disable();
     const cam = this.scene.cameras.main;

@@ -71,6 +71,7 @@ export const SCALE_OF: Record<FigureKind, number> = {
   witness: 0.95,
   prism: 2.0,
   rotwife: 2.1,
+  knucklebone: 1.6,
   unmaker: 2.3,
   shard: 0.8,
   hero_mace: 1.05,
@@ -104,6 +105,21 @@ const UNDEAD: Record<Role, RGB> = {
   skin: hex(0xc99a74),
   glow: hex(0x9fe8ff),
   eye: hex(0xff7a2a),
+};
+
+/** The Knucklebone Man (docs/LOOT.md), in the colours of his painting: oxblood robe, old bone, a straw-coloured horn, a burning eye. */
+const KNUCKLE_PALETTE: Record<Role, RGB> = {
+  ...UNDEAD,
+  bone: hex(0xe0d9c2),
+  boneShade: hex(0x9a917c),
+  cloth: hex(0x703826),
+  clothShade: hex(0x431f15),
+  accent: hex(0xccbf8a),
+  wood: hex(0x9d8f57),
+  skin: hex(0x9b927c),
+  eye: hex(0xff8a28),
+  glow: hex(0xfff1c0),
+  dark: hex(0x120c0a),
 };
 
 function heroPalette(accent: number): Record<Role, RGB> {
@@ -382,7 +398,13 @@ export function rasterFigure(
   view: number = HERO_SIDE,
 ): HTMLCanvasElement {
   const S = frameSize(kind, px);
-  const pal = isHero(kind) ? heroPalette(accent) : look ? monsterPalette(look) : UNDEAD;
+  const pal = isHero(kind)
+    ? heroPalette(accent)
+    : kind === 'knucklebone'
+      ? KNUCKLE_PALETTE
+      : look
+        ? monsterPalette(look)
+        : UNDEAD;
   const prims = buildFigure(
     kind,
     poseFor(kind, anim, t, look?.stance ?? stanceFor(look?.type, kind), styleFor(look?.type, kind)),

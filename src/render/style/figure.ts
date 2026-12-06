@@ -79,6 +79,8 @@ export type FigureKind =
   | 'rotwife'
   | 'unmaker'
   | 'shard'
+  // The Knucklebone Man (docs/LOOT.md): not a monster, a figure by the portal of a map that holds him.
+  | 'knucklebone'
   | 'hero_mace'
   | 'hero_sword'
   | 'hero_bow'
@@ -440,6 +442,31 @@ function rigPose(kind: FigureKind, anim: AnimName, t: number, p: Pose): Pose {
         p.bob = -Math.abs(Math.cos(t * TAU)) * 0.8;
       }
       break;
+    case 'knucklebone':
+      // He sways where he stands, leaning on his staff; the throw (attack) shakes the bones in his cupped hand, flicks them out and
+      // lets them fall at his feet. `charge` is the shake, `weapon` how far the bones have flown (0 in the hand, 1 on the floor),
+      // `armA` how high the throwing hand is.
+      p.charge = 0;
+      p.weapon = 0;
+      p.lean = 0;
+      p.scatter = 0;
+      if (anim === 'idle') {
+        p.bob = Math.sin(t * TAU) * 0.5;
+        p.lean = Math.sin(t * TAU) * 1.2;
+        p.head = Math.sin(t * TAU + 1.2) * 0.25;
+        p.armA = 0.1 + Math.sin(t * TAU + 0.6) * 0.08;
+      } else if (anim === 'attack') {
+        const up = ease(clamp01(t / 0.4));
+        const flick = ease(clamp01((t - 0.4) / 0.15));
+        const back = ease(clamp01((t - 0.75) / 0.25));
+        p.charge = t < 0.4 ? Math.abs(Math.sin(t * 40)) : 0;
+        p.armA = t < 0.75 ? 0.1 + 0.9 * up - 1.4 * flick : -0.4 + 0.5 * back;
+        p.weapon = clamp01((t - 0.45) / 0.4);
+        p.lean = 1.5 * up - 2.5 * flick * (1 - back);
+        p.head = 0.3 * up - 0.4 * flick;
+        p.bob = -0.6 * up + 0.8 * flick * (1 - back);
+      }
+      break;
     case 'tollkeeper':
       // The toll: the bell hoisted over its head through the tell, rising on its legs, held there while the rings show, then
       // brought down mouth-first on the floor in front of it as the first ring strikes. `charge` is how high the bell is, `armB`
@@ -552,6 +579,7 @@ const BUILDS: Record<FigureKind, Build> = {
   witness: { scale: 0.95, legLen: 4, torsoH: 6, shoulder: 3, skull: 3, ribW: 3 },
   prism: { scale: 2.0, legLen: 4, torsoH: 6, shoulder: 3, skull: 3, ribW: 3 },
   rotwife: { scale: 2.1, legLen: 4, torsoH: 6, shoulder: 3, skull: 3, ribW: 3 },
+  knucklebone: { scale: 1.6, legLen: 4, torsoH: 6, shoulder: 3, skull: 3, ribW: 3 },
   unmaker: { scale: 2.3, legLen: 4, torsoH: 6, shoulder: 3, skull: 3, ribW: 3 },
   shard: { scale: 0.8, legLen: 4, torsoH: 6, shoulder: 3, skull: 3, ribW: 3 },
   hero_mace: { scale: 1.05, legLen: 9, torsoH: 14, shoulder: 8, skull: 5.5, ribW: 7 },
@@ -693,6 +721,7 @@ const CREATURES = new Set<FigureKind>([
   'rotwife',
   'unmaker',
   'shard',
+  'knucklebone',
 ]);
 
 /**
@@ -1545,6 +1574,109 @@ function buildCreature(kind: FigureKind, pose: Pose, type?: MonsterTypeId): Prim
       circ(b, -15, -5 + lift, 4.2, 'metalShade');
       circ(b, -2, -6 + lift, 1.2, 'accent');
       circ(b, 5, -7 + lift, 1, 'accent');
+      break;
+    }
+    case 'knucklebone': {
+      // A hunched old caster, as he is painted on his screen (src/ui/leaf/knuckleArt.ts): a ram's skull for a face under the
+      // hood, one eye burning, the horn curling out; a hump of rags, a crooked staff in the far hand, knucklebones round his
+      // neck, and the near hand bare bone with the bones in it. Faces right (+x).
+      const lean = pose.lean;
+      const shake = pose.charge * 0.8;
+      // The staff, behind him.
+      const sx = -7 + lean * 0.3;
+      cap(b, sx + 1, 0, sx - 1, -34 + lift, 1, 'wood');
+      cap(b, sx - 1, -34 + lift, sx + 2, -37 + lift, 0.9, 'wood');
+      circ(b, sx + 2.5, -37.5 + lift, 1.5, 'bone');
+      cap(b, sx - 0.5, -33 + lift, sx - 1.5, -30 + lift, 0.4, 'accent');
+      // Far hand on the staff.
+      cap(b, -1 + lean * 0.6, -21 + lift, sx, -22 + lift, 1.4, 'clothShade');
+      circ(b, sx, -22 + lift, 1.5, 'skin');
+      // Feet under the hem.
+      cap(b, -2, -2, 1, 0, 1.4, 'dark');
+      cap(b, 3, -2, 6, 0, 1.4, 'dark');
+      // The robe: a long wedge from the bowed shoulders to a ragged hem.
+      b.prims.push({
+        k: 'tri',
+        pts: [-8, -2, 9, -2, 0 + lean, -24 + lift],
+        role: 'clothShade',
+      });
+      cap(b, 0, -7 + lift * 0.5, 1 + lean, -20 + lift, 5.5, 'cloth');
+      for (let i = 0; i < 5; i++)
+        b.prims.push({
+          k: 'tri',
+          pts: [-7 + i * 3.4, -3, -5.3 + i * 3.4, 0 - (i % 2), -3.6 + i * 3.4, -3],
+          role: 'clothShade',
+        });
+      // The hump of his back, under the rags.
+      circ(b, -1 + lean * 0.7, -24 + lift, 6.4, 'clothShade');
+      circ(b, 0 + lean * 0.7, -25 + lift, 5, 'cloth');
+      // The hood, bowed forward and down, the face in shadow.
+      const hx = 7.5 + lean + pose.head * 2;
+      const hy = -21 + lift + pose.head * 1.5;
+      // The string of knucklebones round his neck.
+      for (let i = 0; i < 6; i++) {
+        const a = 0.35 + i * 0.36;
+        circ(
+          b,
+          hx - 2 + Math.cos(a) * 4.2,
+          hy + 2.5 + Math.sin(a) * 3.2,
+          1.05,
+          i % 2 ? 'bone' : 'boneShade',
+        );
+      }
+      // The head is drawn larger than the body, as in the painting: the skull is how he is told apart.
+      const K = 1.5;
+      circ(b, hx + K * -1.5, hy + K * -1, K * 5.2, 'clothShade');
+      cap(b, hx + K * -3, hy + K * -3, hx + K * -8, hy + K * -3.5, K * 2.2, 'clothShade');
+      circ(b, hx + K * -0.6, hy + K * -1.6, K * 4.2, 'cloth');
+      circ(b, hx + K * +0.8, hy + K * +0.2, K * 3.3, 'dark');
+      // The skull: the crown in the hood, the long face falling forward to the muzzle, the jaw hanging under it.
+      cap(b, hx + K * +1, hy + K * +1.6, hx + K * +5.4, hy + K * +4.2, K * 0.9, 'boneShade');
+      circ(b, hx + K * +0.9, hy + K * -0.2, K * 2.3, 'bone');
+      cap(b, hx + K * +1, hy + K * +0.2, hx + K * +5.6, hy + K * +3.2, K * 1.5, 'bone');
+      // The eye, burning.
+      circ(b, hx + K * +1.5, hy + K * -0.5, K * 1.05, 'dark');
+      circ(b, hx + K * +1.6, hy + K * -0.5, K * 0.75, 'eye');
+      circ(b, hx + K * +1.7, hy + K * -0.6, K * 0.35, 'glow');
+      // The horn, curling from the crown back and round.
+      for (let i = 0; i <= 10; i++) {
+        const a = -1.1 - (i / 10) * 4.4;
+        const r = 4 - (i / 10) * 2.3;
+        circ(
+          b,
+          hx + K * (-0.7 + Math.cos(a) * r),
+          hy + K * (0.2 + Math.sin(a) * r),
+          K * 1.5 * (1 - i / 14),
+          i % 2 ? 'accent' : 'wood',
+        );
+      }
+      // The near arm, the hand cupped before him (raised for a throw).
+      const lift2 = pose.armA * 9;
+      // Raised, the hand comes forward too, out in front of the hood rather than over his face.
+      const hdx = 10 + lean + Math.max(0, pose.armA) * 4 + shake * (pose.charge > 0.5 ? 1 : -1);
+      const hdy = -13 + lift - lift2;
+      // The sleeve to the elbow, then bare bone: the forearm, a knot of wrist, the fingers curled round the bones.
+      const ex = (3 + lean + hdx) / 2 - 1;
+      const ey = (-19 + lift + hdy) / 2 + 1.5;
+      cap(b, 3 + lean, -19 + lift, ex, ey, 1.7, 'cloth');
+      cap(b, ex + 0.5, ey, hdx - 0.8, hdy, 0.45, 'bone');
+      circ(b, hdx - 0.6, hdy, 0.9, 'boneShade');
+      for (let i = 0; i < 3; i++)
+        cap(b, hdx - 0.2, hdy - 0.4 + i * 0.6, hdx + 1.6, hdy - 1.2 + i * 0.5, 0.35, 'bone');
+      // The bones: in the hand, or flying out and falling to the floor ahead of him.
+      const fly = pose.weapon;
+      for (let i = 0; i < 4; i++) {
+        if (fly <= 0) {
+          circ(b, hdx - 0.7 + (i % 2) * 1.5, hdy - 1.1 - Math.floor(i / 2) * 1.1, 0.85, 'bone');
+          continue;
+        }
+        const tx = hdx + 4 + i * 2.6;
+        const ty = -0.8;
+        const arc = Math.sin(fly * Math.PI) * (5 + i);
+        const x = hdx + (tx - hdx) * fly;
+        const y = hdy + (ty - hdy) * fly - arc;
+        circ(b, x, y, 0.95, 'bone');
+      }
       break;
     }
     case 'bell': {

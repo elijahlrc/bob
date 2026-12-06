@@ -44,7 +44,7 @@ import { fullVitals, type DeathRecap, type Vitals, type MapOpts, type World } fr
 import type { MapResult } from '../sim/runMap';
 import { refillWorn, restAtCamp } from './camp';
 import { noteFound, stampAll } from './found';
-import { holdsWayDown, makeOffer, rollOffers, type MapOffer } from './offers';
+import { holdsKnucklebone, holdsWayDown, makeOffer, rollOffers, type MapOffer } from './offers';
 import type { KnuckleMeeting } from './knucklebone';
 import { DEPTH_THEME, type DangerId } from '../data/descent';
 import type { BossId } from '../data/bosses';
@@ -329,7 +329,10 @@ export function planFor(
     densityFor(run.seed, offer.id, run.map, type),
     depth
       ? { depth: { n: depth.n, dangers: depth.dangers, boss: depth.boss } }
-      : { wayDown: segment === 0 && holdsWayDown(run.seed, run.map, offer) },
+      : {
+          wayDown: segment === 0 && holdsWayDown(run.seed, run.map, offer),
+          knucklebone: segment === 0 && holdsKnucklebone(run.seed, run.map, offer),
+        },
   );
 }
 

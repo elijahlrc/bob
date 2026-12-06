@@ -521,3 +521,54 @@ html.leaf .descent-dangers {
   margin: 0;
   padding-left: 18px;
 }
+
+/* The Knucklebone Man's screen (docs/LOOT.md): his name across the top, then his painting full height down the left and
+   his wares beside it; on a phone the painting is a band above them. */
+html.leaf .reward.knuckle {
+  width: min(100%, 980px);
+}
+html.leaf .knuckle-row {
+  display: flex;
+  align-items: flex-start;
+  gap: 24px;
+  width: 100%;
+}
+html.leaf .knuckle-figure {
+  flex: none;
+  position: sticky;
+  top: 0;
+}
+html.leaf .knuckle-main {
+  flex: 1;
+  min-width: 0;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 12px;
+}
+/* A heading beside his painting: a section heading's face without the frieze, which would run behind him. */
+html.leaf .knuckle-sub {
+  font: 400 var(--head-size) / 1 var(--title-font);
+  color: var(--gold-hi);
+  text-align: center;
+  text-shadow: 0 2px 0 var(--ink);
+}
+html.leaf .knuckle-portrait {
+  display: block;
+  height: 320px;
+  width: auto;
+  image-rendering: pixelated;
+}
+@media (max-width: 720px) {
+  html.leaf .knuckle-row {
+    flex-direction: column;
+    align-items: center;
+    gap: 12px;
+  }
+  html.leaf .knuckle-figure {
+    position: static;
+  }
+  html.leaf .knuckle-portrait {
+    height: 200px;
+  }
+}

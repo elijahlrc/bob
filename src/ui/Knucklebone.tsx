@@ -18,6 +18,7 @@ import {
   leaveKnucklebone,
 } from '../run/knucklebone';
 import { infoProps } from './info';
+import { KnucklePortrait } from './KnucklePortrait';
 import { ItemCard, itemTitle, rarityClass } from './ItemCard';
 import { sfx } from './sound/engine';
 
@@ -55,6 +56,7 @@ export function KnuckleMeet({ c }: { c: Controller }) {
   const [pay, setPay] = useState<number[]>([]);
   const [look, setLook] = useState<number | null>(null);
   const [said, setSaid] = useState<string | null>(null);
+  const [tosses, setTosses] = useState(0);
   const def = stopDef('knucklebone');
   const targets = knuckleTargets(run);
   const worn = new Set(EQUIP_SLOTS.map((s) => run.build.equipment[s]?.uid));
@@ -79,8 +81,7 @@ export function KnuckleMeet({ c }: { c: Controller }) {
   );
   if (!knuckleHasAny(run) && !said)
     return (
-      <Modal>
-        {head}
+      <Modal tosses={tosses} head={head}>
         <div class="muted">Nothing in this map's spoils tempts him.</div>
         <div class="stop-buttons">
           <button class="btn primary" onClick={leave}>
@@ -99,6 +100,7 @@ export function KnuckleMeet({ c }: { c: Controller }) {
     const res = c.craft((r) => knuckleCraft(r, option, chosen.uid, affix, pay));
     if (res?.ok) {
       sfx('dust');
+      setTosses((n) => n + 1);
       setSaid(res.fall ? FELL[res.fall] : 'The bones fall. It is done.');
       setOption(null);
       setAffix(null);
@@ -117,10 +119,9 @@ export function KnuckleMeet({ c }: { c: Controller }) {
   };
   const looked = finds.find((f) => f.uid === look) ?? null;
   return (
-    <Modal>
-      {head}
+    <Modal tosses={tosses} head={head}>
       <div class="stop-body">
-        <div class="lf-h">Your item</div>
+        <div class="knuckle-sub">Your item</div>
         <div class="stop-list">
           {targets.map((it) => (
             <button
@@ -178,7 +179,7 @@ export function KnuckleMeet({ c }: { c: Controller }) {
             )}
             {option && price && (
               <>
-                <div class="lf-h">
+                <div class="knuckle-sub">
                   Pay {price.what} found in this map ({pay.length} of {price.count})
                 </div>
                 <div class="stop-list">
@@ -224,12 +225,30 @@ export function KnuckleMeet({ c }: { c: Controller }) {
   );
 }
 
-function Modal({ children }: { children: preact.ComponentChildren }) {
+/**
+ * His screen: his name across the top, then his painting down the left and his wares beside it (a band on a phone). The
+ * headings beside the painting are plain, so the panel's friezes, which run its full width, stay above him.
+ */
+function Modal({
+  tosses,
+  head,
+  children,
+}: {
+  tosses: number;
+  head: preact.ComponentChildren;
+  children: preact.ComponentChildren;
+}) {
   return (
     <div class="reward-modal" role="dialog" aria-modal="true" aria-labelledby="knuckle-head">
       <div class="reward-scroll">
         <div class="reward knuckle" data-paint="panel" data-field="porphyry">
-          {children}
+          {head}
+          <div class="knuckle-row">
+            <div class="knuckle-figure">
+              <KnucklePortrait tosses={tosses} />
+            </div>
+            <div class="knuckle-main">{children}</div>
+          </div>
         </div>
       </div>
     </div>

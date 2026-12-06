@@ -40,6 +40,8 @@ export type MapPlan = {
   pop: Population;
   /** Where a way down lies in the end room (docs/DESCENT.md), when this map holds one. */
   wayDown?: { x: number; y: number };
+  /** Where the Knucklebone Man stands, by the exit, when this map holds him (docs/LOOT.md): drawn only, never in the fight. */
+  knucklebone?: { x: number; y: number };
   /** A depth of the Descent: which (1 to 7) and the dangers on it, each with its strength (0 to 1). */
   depth?: { n: number; dangers: { id: DangerId; power: number }[] };
 };
@@ -47,6 +49,8 @@ export type MapPlan = {
 /** What makes a map a part of the Descent (docs/DESCENT.md): a way down in its end room, or a depth with its dangers. */
 export type DescentPlan = {
   wayDown?: boolean;
+  /** The map holds the Knucklebone Man (not a part of the Descent, but placed the same way: by the exit). */
+  knucklebone?: boolean;
   depth?: { n: number; dangers: { id: DangerId; power: number }[]; boss?: BossId };
 };
 
@@ -214,8 +218,52 @@ export function makeMapPlan(
     lab,
     pop,
     ...(descent.wayDown && !boss ? { wayDown: wayDownSpot(lab) } : {}),
+    ...(descent.knucklebone ? { knucklebone: knuckleSpot(lab) } : {}),
     ...(depth ? { depth: { n: depth.n, dangers: depth.dangers } } : {}),
   };
+}
+
+/**
+ * Where the Knucklebone Man stands: a floor tile of the end room beside the exit (about two steps off it, to its side as the camera sees it), so the character
+ * reaching the way out reaches him. Fixed by the layout alone, with no random draw: the map plays out as it would without him.
+ */
+function knuckleSpot(lab: Labyrinth): { x: number; y: number } {
+  const free = (x: number, y: number) =>
+    x >= 0 && y >= 0 && x < lab.w && y < lab.h && lab.tiles[y * lab.w + x] === FLOOR;
+  const ex = Math.floor(lab.exit.x);
+  const ey = Math.floor(lab.exit.y);
+  // In the end room, the exit's (never behind a wall in the room beside it); any floor near the exit if it has none.
+  const end = lab.rooms[lab.mainPath[lab.mainPath.length - 1]];
+  const inEnd = (x: number, y: number) =>
+    !end ||
+    (x >= end.rect.x &&
+      y >= end.rect.y &&
+      x < end.rect.x + end.rect.w &&
+      y < end.rect.y + end.rect.h);
+  let best: { x: number; y: number } | null = null;
+  let score = Infinity;
+  for (let y = ey - 3; y <= ey + 3; y++)
+    for (let x = ex - 3; x <= ex + 3; x++) {
+      if (!free(x, y) || (x === ex && y === ey)) continue;
+      const dx = x + 0.5 - lab.exit.x;
+      const dy = y + 0.5 - lab.exit.y;
+      // About two steps off, beside the portal as the camera sees it (x - y is across the screen, so not straight above or
+      // below it, where the character at the portal would cover him), on open floor.
+      const open = [free(x + 1, y), free(x - 1, y), free(x, y + 1), free(x, y - 1)].filter(
+        Boolean,
+      ).length;
+      const s =
+        Math.abs(Math.hypot(dx, dy) - 2) -
+        Math.abs(dx - dy) * 0.35 -
+        open * 0.15 +
+        (inEnd(x, y) ? 0 : 10);
+      if (s < score) {
+        score = s;
+        best = { x, y };
+      }
+    }
+  const at = best ?? { x: ex + 1, y: ey };
+  return { x: at.x + 0.5, y: at.y + 0.5 };
 }
 
 /** Where the way down lies: a floor tile of the end room, a few steps from the exit. */
