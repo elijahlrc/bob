@@ -372,7 +372,7 @@ export function KnuckleMeet({ c }: { c: Controller }) {
               </div>
             ) : (
               <div class="kb-hint">
-                Tap the line you want on the {grid ? 'card at the left' : 'card above'}.
+                Tap the line you want to re-roll on the {grid ? 'card at the left' : 'card above'}.
               </div>
             )}
           </div>
