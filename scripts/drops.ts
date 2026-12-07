@@ -2,9 +2,10 @@
  * What one cleared map drops, level by level (docs/LOOT.md step 1): the drops of every monster and chest of generated maps,
  * rolled as play rolls them (`rollMonsterDrops`, `rollChest`), with no simulation, every monster killed and everything
  * picked up. A plain map at the default difficulty, no map affixes; `--rarity` gives the character item rarity (in percent,
- * one table each). Bone Dust is what salvaging every find would give.
+ * one table each), and `--quantity` its item quantity (in percent, for every table). Bone Dust is what salvaging every find
+ * would give.
  *
- *   npx tsx scripts/drops.ts [--levels 12,31,61] [--seeds 200] [--rarity 0,100]
+ *   npx tsx scripts/drops.ts [--levels 12,31,61] [--seeds 200] [--rarity 0,100] [--quantity 50]
  */
 import { Rng } from '../src/core/rng';
 import { DEFAULT } from '../src/data/difficulty';
@@ -22,6 +23,7 @@ const arg = (name: string, def: string) => {
 const levels = arg('levels', '12,21,31,41,51,61,71').split(',').map(Number);
 const seeds = Number(arg('seeds', '200'));
 const rarities = arg('rarity', '0').split(',').map(Number);
+const quantity = Number(arg('quantity', '0'));
 
 let next = 1;
 const uid = () => next++;
@@ -72,10 +74,17 @@ for (const rarity of rarities) {
             theme: plan.theme,
             faction: factionOfSpec(m.spec),
             playerRarity: 1 + rarity / 100,
+            playerQuantity: 1 + quantity / 100,
           }) as InventoryItem[]),
         );
       for (let c = 0; c < plan.pop.chests.length; c++)
-        drops.push(...(rollChest(rng, uid, plan.areaLevel) as InventoryItem[]));
+        drops.push(
+          ...rollChest(rng, uid, plan.areaLevel, {
+            theme: plan.theme,
+            playerRarity: 1 + rarity / 100,
+            playerQuantity: 1 + quantity / 100,
+          }),
+        );
       const items = drops.filter((d) => d.kind === 'item');
       for (const r of ['normal', 'magic', 'rare', 'unique'])
         n[r]!.push(items.filter((d) => d.kind === 'item' && d.rarity === r).length);

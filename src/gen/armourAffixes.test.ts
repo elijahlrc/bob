@@ -145,8 +145,9 @@ describe('hybrid pieces and defence types', () => {
 
 describe('the pools against the reference tables', () => {
   // Prefixes and suffixes that can roll at item level 84. Item rarity is a prefix and a suffix of helmets, gloves, boots,
-  // rings and amulets, as in the reference pools, and of belts too, which the reference's lack (docs/LOOT.md); the reference's
-  // accuracy hybrid has a light radius Bob does not.
+  // rings and amulets, as in the reference pools, and of belts too, which the reference's lack (docs/LOOT.md); body armour,
+  // shields and quivers have one prefix more, the luck affix (docs/LOOT.md); the reference's accuracy hybrid has a light
+  // radius Bob does not.
   const count = (id: string) => {
     const tags = itemTags(itemBase(id));
     const fams = FAMILIES.filter(
@@ -157,26 +158,26 @@ describe('the pools against the reference tables', () => {
       fams.filter((f) => f.type === 'suffix').length,
     ];
   };
-  it('match the counts of the reference pools, with item rarity on belts as well', () => {
+  it('match the counts of the reference pools, with item rarity on belts and the luck affix', () => {
     const want: Record<string, [number, number]> = {
       helmet_ar_4: [8, 12],
       helmet_es_4: [10, 11],
       helmet_arev_4: [9, 13],
       gloves_ev_4: [12, 13],
       boots_es_4: [9, 9],
-      body_ar_4: [6, 9],
-      body_es_4: [8, 9],
-      body_eves_4: [9, 11],
-      shield_ar_4: [9, 14],
-      shield_ev_4: [7, 15],
-      shield_es_4: [21, 15],
-      shield_arev_4: [10, 18],
-      shield_ares_4: [16, 18],
-      shield_eves_4: [15, 20],
+      body_ar_4: [7, 9],
+      body_es_4: [9, 9],
+      body_eves_4: [10, 11],
+      shield_ar_4: [10, 14],
+      shield_ev_4: [8, 15],
+      shield_es_4: [22, 15],
+      shield_arev_4: [11, 18],
+      shield_ares_4: [17, 18],
+      shield_eves_4: [16, 20],
       ring_fire: [12, 22],
       amulet_str: [15, 22],
       belt_life: [9, 13],
-      quiver_acc: [8, 14],
+      quiver_acc: [9, 14],
     };
     for (const [id, c] of Object.entries(want)) expect(count(id), id).toEqual(c);
   });

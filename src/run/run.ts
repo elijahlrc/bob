@@ -375,23 +375,26 @@ export function lootMults(w: World): { quantity: number; rarity: number } {
 /** World hooks that generate loot with the run's uid counter. */
 export function worldOptsFor(run: RunState, plan: MapPlan): MapOpts {
   const uid = uidSource(run);
+  /** Item quantity and rarity right now: gear and any active flask, then the map's affixes and type. */
+  const finds = (w: World) => {
+    const mults = lootMults(w);
+    // A depth's affixes make it harder and pay nothing: the depth pays its prize (docs/DESCENT.md).
+    const affix = affixRewards(plan.depth ? [] : plan.affixes, plan.areaLevel);
+    // The map type pays too; a Crescendo kill pays more the later in the map it is made (docs/MAPS.md 9.1).
+    const type = mapTypeDef(plan.type);
+    const quantity =
+      affix.quantity +
+      (type.reward.quantity ?? 0) +
+      (plan.type === 'crescendo' ? CRESCENDO_LOOT_PER_STEP * w.surge : 0);
+    return { mults, quantity, rarity: affix.rarity, currency: affix.currency };
+  };
   return {
     // Draught Before the Throne fills every flask halfway for a boss (relic 4).
     start: { ...run.vitals, flasks: throneDraught(run, plan.map, run.vitals.flasks) },
     reprieves: heldReprieveIds(run),
     loot: (w, m): AnyItem[] => {
       if (!m.mon) return [];
-      // Item quantity and rarity from gear, and from any flask active right now.
-      const mults = lootMults(w);
-      // A depth's affixes make it harder and pay nothing: the depth pays its prize (docs/DESCENT.md).
-      const affix = affixRewards(plan.depth ? [] : plan.affixes, plan.areaLevel);
-      const { rarity, currency } = affix;
-      // The map type pays too; a Crescendo kill pays more the later in the map it is made (docs/MAPS.md 9.1).
-      const type = mapTypeDef(plan.type);
-      const quantity =
-        affix.quantity +
-        (type.reward.quantity ?? 0) +
-        (plan.type === 'crescendo' ? CRESCENDO_LOOT_PER_STEP * w.surge : 0);
+      const { mults, quantity, rarity, currency } = finds(w);
       const faction = factionOfSpec(m.mon.spec);
       const items: AnyItem[] = rollMonsterDrops(w.rngLoot, uid, {
         ilvl: m.mon.spec.level,
@@ -428,7 +431,15 @@ export function worldOptsFor(run: RunState, plan: MapPlan): MapOpts {
         }),
       );
     },
-    chestLoot: (w) => rollChest(w.rngLoot, uid, plan.areaLevel),
+    // A chest's finds take the character's item quantity and rarity, as a kill's do (docs/LOOT.md).
+    chestLoot: (w) => {
+      const { mults, quantity, rarity } = finds(w);
+      return rollChest(w.rngLoot, uid, plan.areaLevel, {
+        theme: plan.theme,
+        playerQuantity: mults.quantity * (1 + quantity),
+        playerRarity: mults.rarity * (1 + rarity),
+      });
+    },
   };
 }
 

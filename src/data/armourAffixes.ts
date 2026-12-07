@@ -2983,4 +2983,28 @@ export const ARMOUR_FAMILY_DEFS: FamilyDef[] = [
     ),
     names: ['of Scraps', 'of Spoils', 'of the Grave-Robber'],
   },
+  // Luck (docs/LOOT.md, the owner 2026-12-06): critical strike chance with item quantity, a prefix of the slots that carry no
+  // item rarity, so that a typical build carries about +50% item quantity by level 80. The crit is about half a crit affix's.
+  {
+    id: 'luckPrefix',
+    type: 'prefix',
+    slots: ['body', 'weapon', 'shield', 'quiver'],
+    ...tabled(
+      [
+        [1, [4, 6], [9, 16]],
+        [12, [6, 8], [18, 28]],
+        [24, [8, 10], [30, 41]],
+        [36, [11, 13], [44, 58]],
+        [50, [14, 16], [60, 76]],
+        [66, [17, 19], [78, 97]],
+        [82, [20, 22], [99, 120]],
+      ],
+      [
+        { stat: 'critChance', kind: 'inc' },
+        { stat: 'itemQuantity', kind: 'inc' },
+      ],
+    ),
+    names: ['Lucky', 'Charmed', 'Fate-Kissed'],
+    weight: 2.5,
+  },
 ];

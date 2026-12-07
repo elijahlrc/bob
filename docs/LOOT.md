@@ -33,9 +33,11 @@ section 2 and in DESIGN.md Appendix A.
 
 - **They grow with level:** early maps about as now; by the late game a typical build, with its magic find, sees two to four
   times today's worthwhile drops. (The rise in the count itself is smaller than that, since magic find adds to it.)
-- **Magic find is an ordinary affix:** item rarity, not quantity (quantity stays the map's). It rolls on helmets, gloves,
-  boots, rings, amulets and belts; not on body armour, weapons, shields or quivers.
+- **Magic find is an ordinary affix:** item rarity rolls on helmets, gloves, boots, rings, amulets and belts.
 - **By mid game** (about level 40) a typical build carries about +100% item rarity from its gear.
+- **Luck** (the owner, 2026-12-06): body armour, weapons, shields and quivers roll a prefix of increased critical strike
+  chance with increased item quantity, from item level 1, so that a typical build carries about +50% item quantity by
+  level 80.
 - **Bone Dust rises about half as much as the drops** (if worthwhile drops triple, Dust about doubles): salvage per item is
   cut in part.
 
@@ -68,8 +70,18 @@ The tiers a re-roll may reach are the **level played's**, as his throws do today
   the reference's ladders, which would give a typical build about +40% by level 40). A rare of those slots carries one about
   as often as a drop does (28 to 56% of pieces by slot); a build of such pieces wears about +60% at level 20, +100% at 40,
   +107% at 60 and +127% at 80 (`npx tsx scripts/rarity.ts`).
+- **The luck affix** (`luckPrefix`, `src/data/armourAffixes.ts`): seven tiers from item level 1 to 82, critical strike
+  chance 4–6% up to 20–22% (about half a crit affix's) with item quantity 9–16% up to 99–120%, at weight 2.5, so that a rare
+  of those slots carries it 37 to 66% of the time by slot (weapons least, quivers most). A build (body armour with one-hand
+  and shield, two one-handers, a two-hander, or a bow and quiver) wears about +23% at level 20, +40% at 40, +45% at 60 and
+  +50% at 80 (`npx tsx scripts/rarity.ts --stat itemQuantity`). With +100% rarity, +50% quantity takes a map at level 71
+  from 4.4 rares to 6.6 and from 145 Bone Dust to 215 (`npx tsx scripts/drops.ts --rarity 100 --quantity 50`).
+- **Chests** (the owner, 2026-12-06; `rollChest`, `src/gen/loot.ts`): as many finds as a rare monster drops items, one or two,
+  one more as item quantity allows, times the ramp; each a magic-or-better item rolled with the character's item rarity, or a
+  gem (40%). A map holds about one chest; at level 71 it gives about 3.4 finds with no quantity, 4.5 with +50%. A Holdout
+  wave drops a chest's loot, so it grows the same way.
 - **The ramp** (`dropRamp`, `src/data/constants.ts`): a monster's items are 1 times what they were up to item level 20,
-  climbing evenly to 2.25 times at 60 and after. Chests and gems are as before. Flasks are not raised: their share of the
+  climbing evenly to 2.25 times at 60 and after. Gems are as before. Flasks are not raised: their share of the
   drops falls as the ramp rises. With a typical build's item rarity, rares and uniques a map at level 41 are 1.8 times
   before, at 61 2.75 times, at 71 3 times (`npx tsx scripts/drops.ts --rarity 0,100`).
 - **Bone Dust:** salvage pays `salvageCut` of what it did, (1 + ramp) / (2 × ramp) by the item's level, so Dust grows with

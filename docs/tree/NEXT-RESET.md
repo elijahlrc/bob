@@ -46,6 +46,22 @@ Open questions for the owner when the pass starts:
 - Crit chance only, or crit multiplier as well?
 - Are any spell crit nodes meant to stay spell-only (the chaos spell and dagger spell ones, say)?
 
+### 3. Item rarity and item quantity on the tree (2026-12-06)
+
+The owner: add item rarity and item quantity to the tree in the next rework.
+
+Where it stands (2026-12-06): the tree gives neither; `src/data/passives/lines.ts` has no line for `itemRarity` or
+`itemQuantity`. Gear carries both (docs/LOOT.md): item rarity as a prefix and a suffix of helmets, gloves, boots, rings,
+amulets and belts (about +100% on a typical build by level 40), item quantity with crit chance in the luck prefix of body
+armour, weapons, shields and quivers (about +50% by level 80).
+
+Open questions for the owner when the pass starts:
+
+- Small nodes, notables, or both, and how many?
+- Where: one area of their own, spread along the roads, or beside the crit nodes the luck affix echoes?
+- Paired with power (as the luck affix pairs quantity with crit) or alone, a pure cost in power?
+- How much on a build that takes them, next to what gear gives?
+
 ## Done
 
 (None yet.)

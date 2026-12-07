@@ -631,7 +631,7 @@ far end of long paths.
 3. Connect consecutive rooms with corridors 2–3 tiles wide. A corridor is L-shaped with a random elbow, and 30% of
    corridors get an extra jog.
 4. **Side branches:** attach 1–2 rooms to random main-path rooms (not start or end) via free neighbouring cells.
-   Each side branch's last room holds a **chest** (one magic-or-better item).
+   Each side branch's last room holds a **chest** (as many magic-or-better items as a rare monster drops; docs/LOOT.md).
 5. Rasterise to a tile grid: `wall | floor`.
    - The exit is a tile in the end room, active once the end room's monsters are dead.
 6. **Waypoints:** the player's route is a list of room centres in visiting order. Side branches are visited as
@@ -792,7 +792,7 @@ tiers keep unlocking throughout the 100-map run. Families:
 - Gem stats are authored at L1 and L20. Values in between interpolate geometrically for damage and linearly for
   everything else. A gem may override a single level.
 - **Acquisition:** the skill gem picks after maps 1–4; gem drops; the camp reward pick (1 of 3 offers drawn from item, gem and flask pools); and
-  side-branch chests (20% chance of a gem instead of an item).
+  side-branch chests (each find 40% a gem instead of an item).
 
 > **Since the coverage and spirit plans** (`docs/COVERAGE.md`, `docs/SPIRIT.md`) there are 326 mapped gems; the tables below are
 > the original set and some rows are updated. `src/data/gems.ts` and `src/data/gemsGen.ts` are the truth, and the local ledger `reference/coverage/spirit.json` (not in the repository; `npm run spirit`)
@@ -1539,6 +1539,8 @@ _(Filled in during implementation: date, decision, reason.)_
 | 2026-12-04 | Loot and the Knucklebone Man (docs/LOOT.md): drops grow with level, so that by the late game a typical build with its magic find sees two to four times today's worthwhile drops; item rarity becomes an ordinary affix on helmets, gloves, boots, rings, amulets and belts, about +100% on a typical build by level 40; Bone Dust rises about half as much as the drops. The Knucklebone Man leaves the stops: about one map in six shows his icon, and he is met at its end, paid with that map's finds, for an affix re-roll, a tier re-roll, a socket re-roll (one more item each time) or a gamble paid with a unique (15% destroyed, 20% plain, 60% strong rare, 5% a unique of its base), up to the level played's tiers. | The owner: late-game drops are far too low; magic find should be part of most builds; items found in a level become the currency for upgrading gear. A critique (one map's finds pay for about one craft; a socket re-roll paid by matching sockets was a cheap loop) led to the rising socket price and to more drops rather than other prices. |
 | 2026-12-05 | The next map's card shows its details as icons (docs/MAP-ICONS.md), in fixed rows (layout A): the kind of map, the spoils, the bonus, the foes, the armies and damage bar as today, then the modifiers; every number sits under its picture. A tap on an icon shows its words; a tap on the card's background selects it and makes the whole arch a Start button, and a tap anywhere else deselects it, on desktop and phone alike. | The owner: a card dense with words was hard to parse, and how hard or rewarding a map would be was hard to tell; a tap that missed an icon started the map. |
 | 2026-12-05 | Every choice in the Next map tab is entered the same way: a tap picks the card (a map, the boss, a Respite, a stop) and its arch says Enter, a second tap enters. A Respite or a stop once entered holds the level, with no Back and through a reload; a stop can be left with nothing taken, which passes the level. No question follows (the "Enter this map?" question and its setting are gone; starting with no usable skill still asks). | The owner: a Respite could not be backed out of and asked nothing, while a map asked twice; the language of choosing should be one, and a stop's options once seen should not be a free look. |
+| 2026-12-06 | Luck (docs/LOOT.md): body armour, weapons, shields and quivers, the slots with no item rarity, roll a prefix of increased critical strike chance with increased item quantity, from item level 1; a typical build carries about +50% item quantity by level 80. | The owner: more loot in the late game, from a luck-themed crit affix on the remaining item slots. |
+| 2026-12-06 | Chests take the character's item rarity and quantity, and give as many finds as a rare monster drops items: one or two, one more as item quantity allows, more with the level's ramp (about 3.4 at level 71 with none, 4.5 with +50% quantity), each a magic-or-better item or a gem. A Holdout wave's loot is a chest's, so it grows the same way. Item rarity stays as it is: it raises magic, rare and unique against normal. | The owner: chests should be affected by rarity and quantity and sometimes give more than one item, like a rare monster. |
 
 ## Appendix B — Glossary
 

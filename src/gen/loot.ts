@@ -675,15 +675,31 @@ export function rollMonsterDrops(rng: Rng, uid: UidSource, ctx: DropContext): In
   return out;
 }
 
-/** §10.1 chests: one magic-or-better item, or (40%) a gem. */
-export function rollChest(rng: Rng, uid: UidSource, ilvl: number): InventoryItem[] {
-  if (rng.chance(CHEST_GEM_CHANCE)) return [rollGem(rng, uid, { ilvl })];
-  const w = rarityWeights('magic');
-  let rarity = rng.weighted(['magic', 'rare', 'unique'] as Rarity[], (r) => w[r]);
-  if (rarity === 'unique') {
-    const u = rollUniqueOf(rng, uid, ilvl);
-    if (u) return [u];
-    rarity = 'rare';
-  }
-  return [rollItemOf(rng, uid, rollBase(rng, ilvl), ilvl, rarity)];
+/**
+ * §10.1 chests: as many finds as a rare monster drops items (one or two, one more as item quantity allows, more at higher levels;
+ * docs/LOOT.md), each a magic-or-better item rolled with the character's item rarity, or (40%) a gem.
+ */
+export function rollChest(
+  rng: Rng,
+  uid: UidSource,
+  ilvl: number,
+  ctx: Omit<DropContext, 'ilvl' | 'monster'> = {},
+): InventoryItem[] {
+  const q = (1 + (ctx.theme?.itemQuantity ?? 0)) * (ctx.playerQuantity ?? 1);
+  const n = Math.max(
+    1,
+    countOf(rng, (rng.int(1, 2) + (rng.chance(q - 1) ? 1 : 0)) * dropRamp(ilvl)),
+  );
+  const w = rarityWeights('magic', 1, ctx.playerRarity ?? 1);
+  const one = (): InventoryItem => {
+    if (rng.chance(CHEST_GEM_CHANCE)) return rollGem(rng, uid, { ilvl });
+    let rarity = rng.weighted(['magic', 'rare', 'unique'] as Rarity[], (r) => w[r]);
+    if (rarity === 'unique') {
+      const u = rollUniqueOf(rng, uid, ilvl);
+      if (u) return u;
+      rarity = 'rare';
+    }
+    return rollItemOf(rng, uid, rollBase(rng, ilvl), ilvl, rarity);
+  };
+  return Array.from({ length: n }, one);
 }
