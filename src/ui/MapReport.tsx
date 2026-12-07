@@ -2,7 +2,7 @@ import { STAT_TEXT } from '../data/statText';
 import { GLOSSARY } from '../data/glossary';
 import { DAMAGE_TYPES } from '../mods/types';
 import type { ComponentChildren } from 'preact';
-import type { Aim, Aims, GainRow, LedgerRow, MapReport } from '../sim/ledger';
+import type { Aim, Aims, FlaskGainRow, GainRow, LedgerRow, MapReport } from '../sim/ledger';
 import { TypeBar } from './TypeBar';
 
 const f0 = (v: number) => Math.round(v).toLocaleString();
@@ -174,6 +174,34 @@ function Gained({ rows, held }: { rows: GainRow[]; held: number }) {
   );
 }
 
+/** Flask charges gained on the map, by where they came from. */
+function FlaskGains({ rows }: { rows: FlaskGainRow[] }) {
+  const shown = rows.filter((x) => x.charges >= 0.05);
+  if (shown.length === 0) return <p class="muted">No flask charges were gained.</p>;
+  return (
+    <div class="mr-scroll">
+      <table class="mr-table">
+        <thead>
+          <tr>
+            <th>Source</th>
+            <th>Charges</th>
+          </tr>
+        </thead>
+        <tbody>
+          {shown.map((x) => (
+            <tr key={x.name}>
+              <td class="mr-name">{x.name}</td>
+              <td class="num">
+                {x.charges < 10 ? String(Math.round(x.charges * 10) / 10) : f0(x.charges)}
+              </td>
+            </tr>
+          ))}
+        </tbody>
+      </table>
+    </div>
+  );
+}
+
 /** A count with its share of `of`, the share left out when the count is nothing. */
 const rate = (n: number, of: number) =>
   n > 0 && of > 0 ? `${f0(n)} (${pct((n / of) * 100)})` : f0(n);
@@ -330,7 +358,11 @@ export function MapReportView({
   );
   return (
     <div class="mreport">
-      {title && <h3 class="mr-title">{title}</h3>}
+      {title && (
+        <h3 class="mr-title" data-paint="panel" data-thin>
+          {title}
+        </h3>
+      )}
       {under}
       <div class="mr-medals">
         {medal('Time', `${r.time.toFixed(0)} s`, 'green,4')}
@@ -351,6 +383,12 @@ export function MapReportView({
         <div class="mr-panel" data-paint="panel">
           <h4 class="lf-h">Life {who} gained</h4>
           <Gained rows={r.gained} held={r.replenish?.held ?? 0} />
+        </div>
+      )}
+      {r.flaskGains && (
+        <div class="mr-panel" data-paint="panel">
+          <h4 class="lf-h">Flask charges {who} gained</h4>
+          <FlaskGains rows={r.flaskGains} />
         </div>
       )}
     </div>

@@ -41,6 +41,9 @@ export type DotShare = { side: Side | undefined; dps: number };
  */
 export type GainRow = { name: string; life: number; replenish: boolean };
 
+/** Flask charges the worn flasks gained on a map from one source (all flasks together). */
+export type FlaskGainRow = { name: string; charges: number };
+
 /** What an enemy's hit aimed at the character was: an attack (evasion and attack block) or a spell (spell block, spell dodge). */
 export type AimKind = 'attack' | 'spell';
 /** What became of the hits of one kind aimed at the character. */
@@ -70,6 +73,8 @@ export type Ledger = {
   heldBack: number;
   /** Life gained, by source. */
   gained: Map<string, GainRow>;
+  /** Flask charges gained, by source. */
+  flaskGains: Map<string, number>;
 };
 
 /** The finished report of a map (or a whole Crawl), biggest first. */
@@ -86,6 +91,8 @@ export type MapReport = {
   replenish?: { won: number; held: number };
   /** Life gained, by source, most first (none in reports from before 2026-11-08). */
   gained?: GainRow[];
+  /** Flask charges gained, by source, most first (none in reports from before 2026-12-07). */
+  flaskGains?: FlaskGainRow[];
 };
 
 export function newLedger(): Ledger {
@@ -99,6 +106,7 @@ export function newLedger(): Ledger {
     replenished: 0,
     heldBack: 0,
     gained: new Map(),
+    flaskGains: new Map(),
   };
 }
 
@@ -248,6 +256,30 @@ export function noteGain(a: Actor, name: string, life: number, replenish = false
 }
 
 const byLife = (a: GainRow, b: GainRow) => b.life - a.life;
+const byCharges = (a: FlaskGainRow, b: FlaskGainRow) => b.charges - a.charges;
+
+type FlaskLike = { spec: { maxCharges: number }; charges: number };
+
+/**
+ * A flask gains `total` charges (up to its maximum; by default what the sources put in). `from` names the sources and what each
+ * put in; what the flask actually gained goes on the report, shared among those that put something in.
+ */
+export function gainFlaskCharges(
+  s: Side,
+  f: FlaskLike,
+  from: [string, number][],
+  total = from.reduce((t, [, n]) => t + Math.max(0, n), 0),
+): void {
+  const parts = from.filter(([, n]) => n > 0);
+  const put = parts.reduce((t, [, n]) => t + n, 0);
+  if (!(total > 0) || !(put > 0)) return;
+  const before = f.charges;
+  f.charges = Math.min(f.spec.maxCharges, f.charges + total);
+  const got = f.charges - before;
+  if (!(got > 0)) return;
+  const m = s.ledger.flaskGains;
+  for (const [name, n] of parts) m.set(name, (m.get(name) ?? 0) + (got * n) / put);
+}
 
 /** The monster that hit, named by its kind (a pack of the same kind is one row); a boss by its own name. */
 export function monsterSrc(a: Actor): DmgSrc {
@@ -326,6 +358,7 @@ export function buildReport(w: World, s: Side): MapReport {
     aims: { attack: { ...l.aims.attack }, spell: { ...l.aims.spell } },
     replenish: { won: l.replenished, held: l.heldBack },
     gained: [...l.gained.values()].map((r) => ({ ...r })).sort(byLife),
+    flaskGains: [...l.flaskGains].map(([name, charges]) => ({ name, charges })).sort(byCharges),
   };
 }
 
@@ -382,6 +415,12 @@ export function combineReports(parts: MapReport[]): MapReport {
           else m.set(r.name, { ...r });
         }
       return [...m.values()].sort(byLife);
+    })(),
+    flaskGains: (() => {
+      const m = new Map<string, number>();
+      for (const part of parts)
+        for (const r of part.flaskGains ?? []) m.set(r.name, (m.get(r.name) ?? 0) + r.charges);
+      return [...m].map(([name, charges]) => ({ name, charges })).sort(byCharges);
     })(),
   };
 }

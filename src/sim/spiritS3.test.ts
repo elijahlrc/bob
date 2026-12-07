@@ -214,12 +214,12 @@ describe('the curses and marks with their reference effects', () => {
     noteLifeLost(world.sides[0].player, world.sides[0].player.def.maxLife, world.t);
     world.sides[0].player.mana = 0;
     applyHex(world, dummy, 'critMark', 2, 1, 20);
-    expect(hexKill(world, dummy)).toBe(0);
+    expect(hexKill(world, dummy)).toEqual([]);
     expect(world.sides[0].player.life).toBeGreaterThan(20);
     expect(world.sides[0].player.mana).toBeGreaterThan(20);
     const again = createDummyWorld(holding(['crushingBlow']), { distance: 3 });
     applyHex(again.world, again.dummy, 'flaskMark', 30, 1, 5);
-    expect(hexKill(again.world, again.dummy)).toBe(1);
+    expect(hexKill(again.world, again.dummy)).toEqual([['Mark of Plenty', 1]]);
   });
 
   it('a hit on Mark of Plenty gives life and mana, and its evasion is lower', () => {

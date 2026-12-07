@@ -30,6 +30,7 @@ import {
   monsterSrc,
   noteDamage,
   noteDealt,
+  gainFlaskCharges,
   noteAimed,
   noteHit,
   noteGain,
@@ -320,6 +321,8 @@ export function applyDamage(w: World, dst: Actor, dmg: number[], src?: DmgSrc): 
   if (!dst.alive || dst.phaseT > 0 || dst.burrowT > 0) return 0;
   // Just after a Revive the character cannot be hurt (docs/WAYSIDE.md 7).
   if (dst.isPlayer && invulnerable(dst.side!)) return 0;
+  // A Retreat has pulled the character out: the rest of the tick's blows do not land.
+  if (dst.isPlayer && dst.side!.id === 0 && w.status === 'abandoned') return 0;
   // A veiled monster that is hit is seen for a moment.
   if (!dst.isPlayer && dst.revealT < 1) dst.revealT = 1;
   if (dst.mon) {
@@ -1500,6 +1503,12 @@ function noteCause(
 
 /** The ailments a kill can be "by" (the tree's flask charges for kills by burning, poison or bleeding). */
 type DotKind = 'ignite' | 'bleed' | 'poison';
+/** The map report's name for the tree's flask charges on a kill by burning, poison or bleeding. */
+const DOT_KILL: Record<DotKind, string> = {
+  ignite: 'Kills by burning',
+  bleed: 'Kills by bleeding',
+  poison: 'Kills by poison',
+};
 /**
  * Which ailment dealt a tick of damage over time: the largest of burning, bleeding and poison, when it is also more than the
  * skills' debuffs give; none when the skills' debuffs lead or nothing does. A hit records no kind, so a kill by a hit is by none.
@@ -1525,26 +1534,32 @@ function killGains(
   w: World,
   fs: Side,
   kind: keyof typeof FLASK_KILL_WEIGHT,
-  hexFlasks: number,
+  hexFlasks: [string, number][],
   dot?: DotKind,
 ): void {
   const p = fs.player;
   const kctx = playerCtx(w, fs);
   // The tree's charges for a kill by burning, poison or bleeding (docs/tree/design/F-flasks.md): 100 is a charge.
   const byDot = dot ? fs.char.db.sum('base', `flaskChargesKilledBy.${dot}`, kctx) / 100 : 0;
-  const perKill = FLASK_CHARGES_PER_KILL + fs.char.db.inc('flaskCharges', kctx) + hexFlasks + byDot;
   const weight = FLASK_KILL_WEIGHT[kind] * fs.char.db.more('flaskCharges', kctx);
-  // A flask "of Gleaning" adds its own share to what every flask gets.
-  for (const f of fs.flasks)
-    f.charges = Math.min(
-      f.spec.maxCharges,
-      f.charges + weight * Math.max(0, perKill + f.spec.chargesPerKill),
-    );
+  // What each source puts in a kill, named for the map report.
+  const from: [string, number][] = [
+    ['Flask charges on kill', FLASK_CHARGES_PER_KILL + fs.char.db.inc('flaskCharges', kctx)],
+    ...hexFlasks,
+    ...(dot ? [[DOT_KILL[dot], byDot] as [string, number]] : []),
+  ];
+  // A flask "of Gleaning" adds its own share to what it gets.
+  for (const f of fs.flasks) {
+    const own: [string, number][] = [...from, ['Flasks of Gleaning', f.spec.chargesPerKill]];
+    // As before: the sum is floored at nothing, then weighed.
+    const sum = own.reduce((t, [, n]) => t + n, 0);
+    if (sum > 0) gainFlaskCharges(fs, f, own, weight * sum);
+  }
   // The Thirsting Cup: the flask in the belt's first slot gains half a charge for every kill (relic 3).
   if (hasRelic(fs.build, 'thirstingCup')) {
     const first = fs.build.flasks[0];
     const f = first && fs.flasks.find((x) => x.spec.uid === first.uid);
-    if (f) f.charges = Math.min(f.spec.maxCharges, f.charges + THIRSTING_CHARGES);
+    if (f) gainFlaskCharges(fs, f, [['The Thirsting Cup', THIRSTING_CHARGES]]);
   }
   // Life on kill, flat or a share, draws on the replenish pool, as life on hit does (src/sim/replenish.ts).
   const lok =
@@ -1582,12 +1597,14 @@ function minionKilledBy(
   bannerStage(w, killer, 'kill');
   refreshOnKill(killer);
   // (A minion is of normal rarity, and a mark on it gives nothing: `hexKill` asks `hunted` whose kill it is.)
-  killGains(w, killer, 'normal', 0);
+  killGains(w, killer, 'normal', []);
   if (!cause.minion) fireTriggers(w, killer, { on: 'kill', target: a, tags: cause.tags });
 }
 
 export function killActor(w: World, a: Actor): void {
   if (!a.alive) return;
+  // A character a Retreat pulled out is out of the map: a blow that would finish it (a culling strike) misses too.
+  if (a.isPlayer && a.side!.id === 0 && w.status === 'abandoned') return;
   // What a kill gives is the side's whose damage last struck it, and with none named, the one that fights the monster (the
   // character it hunts).
   const fs = (causes.get(a)?.side ?? hunted(w, a).side)!;
@@ -1642,7 +1659,7 @@ export function killActor(w: World, a: Actor): void {
             : 'normal';
     // Killing an enemy under a hex that fills flasks (Mark of Plenty) doubles what the flasks gain.
     const cause0 = causes.get(a);
-    const hexFlasks = cause0?.minion ? 0 : hexKill(w, a);
+    const hexFlasks = cause0?.minion ? [] : hexKill(w, a);
     spreadHexes(w, fs, a);
     killGains(w, fs, kind, hexFlasks, cause0?.dot);
     if (w.opts.loot) {

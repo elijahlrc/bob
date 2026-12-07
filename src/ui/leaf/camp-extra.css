@@ -1051,3 +1051,10 @@ html.leaf .sister .item-card {
     grid-template-columns: repeat(auto-fill, minmax(140px, 1fr));
   }
 }
+
+/* The popup after a Retreat pulled the character out: a heading and a button, no wider than they need. */
+.modal-card.escape-card {
+  width: auto;
+  max-width: calc(94 * var(--vw, 1vw));
+  align-items: center;
+}

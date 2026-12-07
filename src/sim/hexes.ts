@@ -139,10 +139,10 @@ export function hexHit(w: World, s: Side, dst: Actor, melee = false): void {
 
 /**
  * The player kills an enemy under hexes of its own: what each gives (life and mana back, a chance of a charge). Returns how
- * many of the hexes make its flasks fill more.
+ * much each hex makes its flasks fill more, by its name.
  */
-export function hexKill(w: World, dead: Actor): number {
-  let flasks = 0;
+export function hexKill(w: World, dead: Actor): [string, number][] {
+  const flasks: [string, number][] = [];
   const p = hunted(w, dead);
   const l0 = p.life;
   const m0 = p.mana;
@@ -162,7 +162,7 @@ export function hexKill(w: World, dead: Actor): number {
       );
     if (give.charge && w.rngTrig.chance(atLevel(give.charge.chance, h.level) / 100))
       gainCharge(w, hunted(w, dead).side!, give.charge.kind);
-    if (give.flasks) flasks += give.flasks;
+    if (give.flasks) flasks.push([HEXES[h.id].name, give.flasks]);
   }
   noteRecover(p, 'life', p.life - l0);
   noteRecover(p, 'mana', p.mana - m0);

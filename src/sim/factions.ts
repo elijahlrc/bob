@@ -15,6 +15,7 @@ import { spawnMonster } from './world';
 import { hunted } from './side';
 import { restlessRises } from './dangers';
 import type { Side } from './side';
+import { gainFlaskCharges } from './ledger';
 
 /**
  * Behaviours of the Rot and the Hollow (EXPANSION 5.8, 5.9 and 7.3): corpses and what uses them, ground zones,
@@ -411,8 +412,9 @@ export function onMonsterDeath(w: World, a: Actor): void {
   }
   // A thief that dies gives back what it took.
   if (a.theft.stolen > 0) {
-    const f = hunted(w, a).side!.flasks.find((x) => x.spec.uid === a.theft.stolenFlask);
-    if (f) f.charges = Math.min(f.spec.maxCharges, f.charges + a.theft.stolen);
+    const side = hunted(w, a).side!;
+    const f = side.flasks.find((x) => x.spec.uid === a.theft.stolenFlask);
+    if (f) gainFlaskCharges(side, f, [['Taken back from thieves', a.theft.stolen]]);
     a.theft.stolen = 0;
   }
   // A Core Golem leaves burning, chilled or shocked ground behind (6 s).

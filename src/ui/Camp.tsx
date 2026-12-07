@@ -47,6 +47,7 @@ import { EffectsBar } from './EffectsBar';
 import { waysideOf } from '../run/wayside';
 import { reprieveDef } from '../data/reprieves';
 import { Satchel } from './Satchel';
+import { EscapeNotice, escapedBy } from './EscapeNotice';
 import { Tip } from './Tip';
 import { stopDef } from '../data/stops';
 import { TreeView } from './TreeView';
@@ -762,7 +763,9 @@ export function Camp({ c }: { c: Controller }) {
       {t === 'report' && last?.report && (
         <MapReportView
           r={last.report}
-          title={`Map ${run.history[run.history.length - 1]?.map ?? ''} · ${last.status}`}
+          title={`Map ${run.history[run.history.length - 1]?.map ?? ''} · ${
+            escapedBy(last) ? `escaped by ${reprieveDef(escapedBy(last)!).name}` : last.status
+          }`}
         />
       )}
       {t === 'next' && (
@@ -783,6 +786,7 @@ export function Camp({ c }: { c: Controller }) {
   const walkLine = (firstWalk || walkEnded) && WALK_LINE[shown];
   return (
     <div class="screen camp tabbed">
+      <EscapeNotice res={last} />
       <div class="camp-main">
         <div
           class="tabs"

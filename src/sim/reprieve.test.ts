@@ -110,6 +110,17 @@ describe('a Retreat (docs/WAYSIDE.md 7.2 and 7.3)', () => {
     for (const f of w.sides[0].flasks) expect(f.charges).toBe(f.spec.maxCharges);
   });
 
+  it('holds against the other blows of the same tick', () => {
+    const { w } = worldOn(7, ['ferryToken']);
+    const p = w.sides[0].player;
+    applyDamage(w, p, LETHAL());
+    const life = p.life;
+    applyDamage(w, p, LETHAL());
+    expect(w.status).toBe('abandoned');
+    expect(p.alive).toBe(true);
+    expect(p.life).toBe(life);
+  });
+
   it('does nothing on a tenth map: the character dies', () => {
     for (const map of [10, 20, 100]) {
       const { w } = worldOn(map, ['ferryToken']);
