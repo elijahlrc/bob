@@ -337,6 +337,22 @@ function ctxOf(tags: number, conds: number, statValue: (s: StatId) => number, an
 }
 
 /** §6.5 step 3: conversion and gain with ancestry. */
+/**
+ * The damage types a character's rules forbid it to deal ("deals no chaos damage", "no physical damage", "no elemental
+ * damage", Searing Avatar's fire only), in hits, ailments, damage over time and the effects it causes outside a skill.
+ */
+export function noDamageOf(db: ModDB, ctx: ModCtx): (type: number) => boolean {
+  const avatar = db.flag('avatarOfFire', ctx);
+  const noEle = db.flag('noElementalDamage', ctx);
+  const noPhys = db.flag('noPhysicalDamage', ctx);
+  const noChaos = db.flag('noChaosDamage', ctx);
+  return (t) =>
+    (avatar && t !== FIRE) ||
+    (noEle && t !== PHYS && t !== CHAOS) ||
+    (noPhys && t === PHYS) ||
+    (noChaos && t === CHAOS);
+}
+
 export function convertChunks(base: Chunk[], db: ModDB, ctx: ModCtx): Chunk[] {
   const pending: Chunk[][] = Array.from({ length: NT }, () => []);
   for (const c of base) pending[c.type].push(c);
@@ -405,6 +421,8 @@ export function buildProfile(inp: ProfileInput): SkillProfile {
   const noEle = db.flag('noElementalDamage', baseCtx);
   const noPhys = db.flag('noPhysicalDamage', baseCtx);
   const noChaos = db.flag('noChaosDamage', baseCtx);
+  // These rules reach damage over time too: poison is chaos, bleeding physical, ignite fire.
+  const dealsNo = noDamageOf(db, baseCtx);
   const spellBit = tagBit('spell');
   const idleHands = db.flag('idleHands', baseCtx);
   // An attack with the shield, not the weapon: only the skill's own damage counts.
@@ -468,10 +486,16 @@ export function buildProfile(inp: ProfileInput): SkillProfile {
     // Brute Force also makes the bleed and poison of melee hits stronger (they take no melee tag of their own).
     const meleeAilments =
       baseTags & tagBit('melee') ? 1 + db.sum('base', 'meleeAilmentMore', baseCtx) / 100 : 1;
-    const ak = (tag: SkillTag, anc: number) => {
-      const c = ctxOf(ailTags(tag), ownConds, statValue, anc);
+    const ak = (tag: SkillTag, type: number) => {
+      if (dealsNo(type)) return 0;
+      const c = ctxOf(ailTags(tag), ownConds, statValue, 1 << type);
+      // The crown's rule reaches the ailments of an attack too (increases only, as on the hit).
+      const dmg = spellIncOnAttacks
+        ? Math.max(0, 1 + db.inc('damage', { ...c, tags: maskOr(c.tags, spellBit) })) *
+          db.more('damage', c)
+        : db.mult('damage', c);
       return (
-        db.mult('damage', c) *
+        dmg *
         (1 + Math.max(-0.9, db.sum('base', 'dotMulti', c) / 100)) *
         (tag === 'bleed' || tag === 'poison' ? meleeAilments : 1)
       );
@@ -484,7 +508,7 @@ export function buildProfile(inp: ProfileInput): SkillProfile {
         type: c.type,
         min: c.min,
         max: c.max,
-        k: [ak('ignite', 1 << FIRE), ak('bleed', 1 << PHYS), ak('poison', 1 << CHAOS)],
+        k: [ak('ignite', FIRE), ak('bleed', PHYS), ak('poison', CHAOS)],
       });
       let m = db.mult('damage', cctx);
       if (spellIncOnAttacks) {
@@ -592,9 +616,10 @@ export function buildProfile(inp: ProfileInput): SkillProfile {
     ? {
         spec: skill.dot,
         type: DAMAGE_TYPES.indexOf(skill.dot.type),
-        dps:
-          levelValue(skill.dot.dps, skill.level, true) *
-          dotMult(DAMAGE_TYPES.indexOf(skill.dot.type), tagMask(skill.dot.scales ?? [])),
+        dps: dealsNo(DAMAGE_TYPES.indexOf(skill.dot.type))
+          ? 0
+          : levelValue(skill.dot.dps, skill.level, true) *
+            dotMult(DAMAGE_TYPES.indexOf(skill.dot.type), tagMask(skill.dot.scales ?? [])),
         seconds: skill.dot.seconds * lasting,
       }
     : null;
@@ -810,7 +835,7 @@ export function buildProfile(inp: ProfileInput): SkillProfile {
           }
         : null,
     decay:
-      decayBase > 0
+      decayBase > 0 && !dealsNo(CHAOS)
         ? { dps: decayBase * dotMult(CHAOS, 0), seconds: DECAY_SECONDS * lasting }
         : null,
     perPoison:

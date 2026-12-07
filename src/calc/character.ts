@@ -146,7 +146,13 @@ import {
 } from './items';
 import { referenceMonster } from './monster';
 import { LEGACY, statLevel, type Difficulty } from '../data/difficulty';
-import { buildProfile, formedProfile, type HandStats, type SkillProfile } from './skill';
+import {
+  buildProfile,
+  formedProfile,
+  noDamageOf,
+  type HandStats,
+  type SkillProfile,
+} from './skill';
 import { TOTEM_FIRST_SHOT, deploySecondsOf, shotDistance, totemInterval } from './deploy';
 import { deployedEffects, setStanding } from './deployed';
 import { carriedSeconds, renewalGap } from './dot';
@@ -466,6 +472,13 @@ export class Character {
    * Whether a skill gem is among the main skills: a damage skill, or a summon cast like one (Call Furies), which leaves
    * `primary` the weapon's attack. The no-skill warnings read this, not `primary`.
    */
+  private noDamage?: (type: number) => boolean;
+  /** Whether the character's rules forbid it to deal damage of this type (`noDamageOf`): its explosions, auras and thorns too. */
+  dealsNo(type: number): boolean {
+    this.noDamage ??= noDamageOf(this.db, { tags: 0, ancestry: 0, conds: 0, statValue: () => 0 });
+    return this.noDamage(type);
+  }
+
   get hasMainSkill(): boolean {
     return this.mains.some((e) => e.choice.gemUid !== null);
   }

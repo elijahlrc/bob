@@ -237,6 +237,47 @@ describe('damage rules on the skill profile', () => {
     expect(chunks(b).every((c) => c.type !== 0)).toBe(true);
   });
 
+  it('"no chaos damage" stops poison and chaos damage over time too', () => {
+    const profile = (b: Build) => {
+      const c = new Character(b, { areaLevel: 30 });
+      return c.profile(c.primary);
+    };
+    const poison = mod('chance.poison', 'base', 100);
+    const none = mod('noChaosDamage', 'flag', 1);
+    const poisons = (b: Build) => profile(b).hands[0].ailChunks.map((c) => c.k[2]);
+    const opts = { main: 'mace2_3' };
+    expect(poisons(buildWith('vanguard', [poison], opts)).some((k) => k > 0)).toBe(true);
+    expect(poisons(buildWith('vanguard', [poison, none], opts)).every((k) => k === 0)).toBe(true);
+    const plague = { gems: ['creepingPlague'] };
+    expect(profile(buildWith('mystic', [], plague)).skillDot!.dps).toBeGreaterThan(0);
+    expect(profile(buildWith('mystic', [none], plague)).skillDot!.dps).toBe(0);
+  });
+
+  it("the character's effects outside a skill obey the same rules", () => {
+    const ch = (mods: Mod[]) => new Character(buildWith('vanguard', mods), { areaLevel: 30 });
+    expect([0, 1, 2, 3, 4].map((t) => ch([]).dealsNo(t))).toEqual([
+      false,
+      false,
+      false,
+      false,
+      false,
+    ]);
+    expect([0, 1, 2, 3, 4].map((t) => ch([mod('noChaosDamage', 'flag', 1)]).dealsNo(t))).toEqual([
+      false,
+      false,
+      false,
+      false,
+      true,
+    ]);
+    expect([0, 1, 2, 3, 4].map((t) => ch([mod('avatarOfFire', 'flag', 1)]).dealsNo(t))).toEqual([
+      true,
+      true,
+      true,
+      false,
+      true,
+    ]);
+  });
+
   it('spell damage increases apply to attacks only with the rule, and "more" does not', () => {
     const inc = mod('damage', 'inc', 100, { tags: ['spell'] });
     const more = mod('damage', 'more', 100, { tags: ['spell'] });
@@ -248,6 +289,19 @@ describe('damage rules on the skill profile', () => {
     expect(plain).toBeCloseTo(base);
     expect(ruled).toBeGreaterThan(base * 1.3);
     expect(ruledMore).toBeCloseTo(base);
+  });
+
+  it('with the rule, spell damage increases reach the ailments of an attack too', () => {
+    const bleed = (b: Build) => {
+      const c = new Character(b, { areaLevel: 30 });
+      return c.profile(c.primary).hands[0].ailChunks[0].k[1];
+    };
+    const inc = mod('damage', 'inc', 100, { tags: ['spell'] });
+    const rule = mod('spellIncAppliesToAttacks', 'flag', 1);
+    const opts = { main: 'mace2_3' };
+    const plain = bleed(buildWith('vanguard', [inc], opts));
+    expect(plain).toBeGreaterThan(0);
+    expect(bleed(buildWith('vanguard', [inc, rule], opts))).toBeGreaterThan(plain * 1.3);
   });
 
   it('minimum and maximum damage scale separately', () => {

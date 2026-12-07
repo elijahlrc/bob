@@ -1356,6 +1356,8 @@ export function rawHit(
   via?: string,
   reflector?: number,
 ): void {
+  // What the character's rules forbid it to deal ("deals no chaos damage"), it deals here neither.
+  if (owner && by === 'player' && owner.char.dealsNo(type)) return;
   noteCause(dst, 0, by === 'minion', [], owner ?? undefined);
   const dmg = [0, 0, 0, 0, 0];
   dmg[type] = amount;
