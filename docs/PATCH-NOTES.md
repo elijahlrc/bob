@@ -4,6 +4,16 @@ Player-facing notes, newest first, shown on the Patch notes screen of the main m
 would notice. Plain text: no markdown emphasis or code, no first person, no file names or internal terms, nothing that did not
 change, and our own names only. Dash bullets under plain headings.
 
+## 2026-12-07
+
+- A new prefix on body armour, weapons, shields and quivers gives critical strike chance and item quantity.
+- Chests now give more, about as many items as a rare monster drops, and use your item rarity and quantity.
+- Items that keep you from dealing a damage type, such as the Lantern Circlet, now also cover your ailments, damage over time and damage dealt outside your skills.
+- Spellsworn Circlet and Many-Eyed Circlet now also raise the damage of your attacks' bleeding, poison and burning.
+- Another hit in the same instant can no longer kill you after a Ferry Token fires.
+- The Last map tab lists the flask charges you gained and where they came from.
+- The Knucklebone Man's gear cards no longer hide affixes or let text run over their frames.
+
 ## 2026-12-05
 
 - The High scores screen and the end of a run now show a Last 30 days list beside the all-time one.
